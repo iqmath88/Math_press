@@ -1895,3 +1895,69 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
     max-inline-size: 100% !important;
   }
 }
+
+/* Professional Workspace: screen-only, so native print and raster sheet
+   geometry are not changed by the compact chrome. */
+@media screen {
+  .app-shell .topbar {
+    grid-template-columns: max-content minmax(0,1fr) max-content max-content max-content;
+    gap: 6px;
+    padding: 3px 10px;
+  }
+  .app-shell .brand { gap: 5px; min-width: 0; }
+  .app-shell .brand-mark { padding: 4px; }
+  .app-shell .rb-strip {
+    direction: rtl;
+    gap: 6px;
+    padding: 3px 8px;
+    flex-wrap: nowrap;
+  }
+  .app-shell .rb-tabs {
+    min-inline-size: 0;
+    flex: 1 1 auto;
+    overflow-x: auto;
+    scrollbar-width: thin;
+    flex-wrap: nowrap;
+  }
+  .app-shell .rb-tab { flex: 0 0 auto; white-space: nowrap; }
+  .app-shell .rb-quick { flex: 0 0 auto; flex-wrap: nowrap; gap: 4px; }
+  .app-shell .rb-panel { padding: 6px 10px; max-block-size: min(34dvh, 260px); overflow: auto; }
+  .app-shell .ribbon button:disabled {
+    opacity: 1;
+    color: var(--studio-muted);
+    background: var(--studio-glass);
+    border-style: dashed;
+    cursor: not-allowed;
+  }
+  .app-shell :is(.ribbon,.topbar,.studio-properties) :is(button,select):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -2px;
+  }
+  .app-shell .ribbon select { direction: rtl; }
+  .app-shell .compact-design-toggle { min-inline-size: 44px; }
+}
+@media screen and (pointer: coarse) {
+  .app-shell :is(.rb-strip,.rb-panel,.topbar,.focus-controls) :is(button,select) {
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+  .app-shell .rb-panel .rb-line { gap: 6px; }
+  .app-shell .rb-panel .rb-big { min-inline-size: 64px; }
+  .app-shell .rb-quick .wide { white-space: nowrap; }
+}
+@media screen and (max-width: 800px) {
+  .app-shell .topbar {
+    grid-template-columns: minmax(0,1fr) max-content max-content;
+    gap: 4px;
+    padding: 3px 6px;
+  }
+  .app-shell .topbar .brand { grid-column: 1; grid-row: 1; }
+  .app-shell .topbar .document-title-input { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+  .app-shell .topbar .save-status { font-size: 11px; }
+  .app-shell .rb-strip { flex-wrap: wrap; }
+  .app-shell .rb-tabs, .app-shell .rb-quick { flex: 1 1 100%; overflow-x: auto; }
+}
+@media screen and (prefers-contrast: more) {
+  .app-shell { --studio-muted: var(--studio-text); --studio-rule: var(--studio-text); }
+  .app-shell :is(.topbar,.rb-strip,.rb-panel) { background-image: none; backdrop-filter: none; }
+}
