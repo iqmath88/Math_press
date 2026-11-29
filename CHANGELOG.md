@@ -1,5 +1,11 @@
 # سجل تغييرات MathPress
 
+## v0.8.0-alpha.14
+
+- Keep editable content in ProseMirror while scheduling MathDoc persistence from the latest editor snapshot.
+- Scope raster cloning to the active export sheet and report clone-and-font time separately.
+- Refine academic identity headings and the solved-example question template.
+
 ## v0.7.0-rc.1 — Professional Publishing Studio
 
 - Reuse portable templates and identities across installations.

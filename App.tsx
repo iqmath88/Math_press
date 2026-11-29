@@ -1,5 +1,5 @@
 import { localizeImages, portableImages } from "./imageAssets";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
 import { Sigma, Check, AlertTriangle, Trash2, FileText, RotateCcw, Moon, Sun, Layers } from "lucide-react";
 import type { EducationalStyle } from "./educationalStyles";
@@ -36,7 +36,7 @@ export default function App() {
   const [migrationBackups, setMigrationBackups] = useState<Map<string, unknown>>(() => new Map());
   const [editorRevision, setEditorRevision] = useState(0);
   const latest = useRef(doc);
-  latest.current = doc;
+  const saveTimer = useRef<number>();
   const queue = useRef({ snapshot: null as MathPressDocument | null, tail: Promise.resolve() });
   const [saveState, setSaveState] = useState<SaveState>("saving");
   const [notice, setNotice] = useState(`مرحبًا بك في MathPress v${VERSION}`);
@@ -130,17 +130,24 @@ export default function App() {
     if (showLibrary) void refreshLibrary();
   }, [showLibrary, refreshLibrary, saveState]);
 
-  useEffect(() => {
+  const scheduleSave = useCallback((snapshot: MathPressDocument) => {
+    latest.current = snapshot;
     setSaveState("saving");
-    const timer = window.setTimeout(() => persist(doc), 650);
-    return () => window.clearTimeout(timer);
-  }, [doc, persist]);
+    window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => persist(snapshot), 650);
+  }, [persist]);
+
+  useLayoutEffect(() => {
+    // Editor state owns the live content. UI settings can change independently.
+    scheduleSave({ ...doc, content: latest.current.content });
+  }, [doc, scheduleSave]);
+  useEffect(() => () => window.clearTimeout(saveTimer.current), []);
 
   useEffect(() => {
     const flush = () => persist(latest.current);
     const hide = () => { if (document.visibilityState === "hidden") flush(); };
     const warn = (e: BeforeUnloadEvent) => {
-      if (saveState !== "saved") { flush(); e.preventDefault(); e.returnValue = ""; }
+      if (queue.current.snapshot !== latest.current || saveState !== "saved") { flush(); e.preventDefault(); e.returnValue = ""; }
     };
     document.addEventListener("visibilitychange", hide);
     window.addEventListener("pagehide", flush);
@@ -154,22 +161,26 @@ export default function App() {
 
   const replaceDocument = (next: MathPressDocument) => {
     persist(latest.current);
+    latest.current = next;
     setDoc(next);
     setEditorRevision(value => value + 1);
   };
 
-  const onContent = useCallback((content: JSONContent) => setDoc(old => ({ ...old, content })), []);
+  const onContent = useCallback((content: JSONContent) => {
+    scheduleSave({ ...latest.current, content });
+  }, [scheduleSave]);
   const onStyles = useCallback((educationalStyles: EducationalStyle[]) => {
     setDoc(old => ({ ...old, educationalStyles }));
   }, []);
   const onNumberStart = useCallback((numberingStart: number) => setDoc(old => ({ ...old, numberingStart })), []);
 
   const exportMathDoc = async () => {
+    const snapshot = latest.current;
     try {
-      const content = await portableImages(doc.content);
-      const blob = new Blob([JSON.stringify({ ...protectEducationalDocument(doc), content, updatedAt: new Date().toISOString() }, null, 2)], {type:"application/json;charset=utf-8"});
+      const content = await portableImages(snapshot.content);
+      const blob = new Blob([JSON.stringify({ ...protectEducationalDocument(snapshot), content, updatedAt: new Date().toISOString() }, null, 2)], {type:"application/json;charset=utf-8"});
       if (blob.size > MAX_IMPORT_BYTES) throw new Error("النسخة الاحتياطية أكبر من حد الاستيراد (32 ميغابايت).");
-      downloadBlob(blob, `${safeName(doc.title)}.mathdoc`);
+      downloadBlob(blob, `${safeName(snapshot.title)}.mathdoc`);
       setNotice("تم تجهيز نسخة المستند القابلة للتحرير.");
     } catch (error) { setNotice(error instanceof Error ? error.message : "تعذر تصدير المستند."); }
   };
@@ -299,7 +310,7 @@ export default function App() {
         <button type="button" onClick={()=>{
           const name = window.prompt("اسم القالب",doc.title)?.trim();
           if (!name) return;
-          const next = [...savedTemplates.filter(item=>item.name!==name),{name,content:doc.content,design:doc.creativeDesign,identity:doc.publishingIdentity}];
+          const next = [...savedTemplates.filter(item=>item.name!==name),{name,content:latest.current.content,design:doc.creativeDesign,identity:doc.publishingIdentity}];
           if (persistTemplates(next)) setNotice("تم حفظ القالب على هذا الجهاز.");
         }}>حفظ المستند قالبًا</button>
       </section>}

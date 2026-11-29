@@ -72,20 +72,45 @@ async function captureCatalog(browser) {
     await editor.evaluate(el=>{
       const types=["chapter","lesson","subtitle","definition","concept","law","theorem","proof","property","rule",
         "example","solution","note","warning","idea","ministerial-idea","ministerial-question","exercise","check","summary","homework","illustration","custom"];
-      el.editor.commands.setContent({type:"doc",content:types.map(kind=>({type:"educationBlock",attrs:{kind},content:[
-        {type:"paragraph",content:[{type:"text",text:"عينة تنسيق قابلة للتحرير — المشتقة والقيم القصوى."}]}
-      ]}))},true);
+      const text = value => ({ type: "paragraph", content: [{ type: "text", text: value }] });
+      const section = (kind, title, frame, content) => ({
+        type: "educationBlock", attrs: { kind, title, frame }, content
+      });
+      const math = latex => ({ type: "mathBlock", attrs: { latex } });
+      const samples = {
+        chapter: "التفاضل وتطبيقاته",
+        lesson: "القيم العظمى والصغرى المحلية",
+        definition: "القيمة الصغرى المحلية عند نقطة لا تزيد قيمة الدالة فيها على قيمها المجاورة.",
+        law: "مشتقة قوة صحيحة موجبة تساوي الأس مضروبًا في القوة التي تقلّ عنه بدرجة واحدة.",
+        theorem: "إذا تغيرت إشارة المشتقة من السالب إلى الموجب عند نقطة حرجة، فهي نقطة صغرى محلية.",
+        proof: "تتناقص الدالة إلى يسار النقطة الحرجة وتتزايد إلى يمينها وفق إشارة المشتقة.",
+        warning: "انعدام المشتقة وحده لا يضمن وجود قيمة قصوى.",
+        exercise: "أوجد نقطة القيمة الصغرى للدالة التربيعية بعد إكمال المربع.",
+      };
+      const content = types.map(kind => kind === "example" ? {
+        type: "educationBlock", attrs: { kind, exampleNumber: "1" }, content: [
+          section("custom", "السؤال", "floating", [text("أوجد القيمة الصغرى للدالة على مجموعة الأعداد الحقيقية."), math("f(x)=x^2-4x+5")]),
+          section("solution", "الحل", "steps", [text("نساوي المشتقة بالصفر، ثم نفحص إشارتها حول النقطة الحرجة."), math("f'(x)=2x-4=0")]),
+          section("summary", "النتيجة النهائية", "result", [text("تبلغ أصغر قيمة للدالة واحدًا عند س = ٢.")]),
+        ]
+      } : { type: "educationBlock", attrs: { kind }, content: [text(samples[kind] ?? "تطبيق على تحديد إشارة المشتقة قبل النقطة الحرجة وبعدها.")] });
+      el.editor.commands.setContent({ type: "doc", content }, true);
     });
     await page.locator(".document-title-input").fill("كتالوج الصناديق الأكاديمية");
     await page.getByRole("tab", { name: "ملف", exact: true }).click();
     const source = page.waitForEvent("download");
     await page.getByRole("button", { name: "تصدير المستند كملف قابل للتحرير" }).click();
-    await (await source).saveAs(join(output, "academic-box-catalog.mathdoc"));
+    const backup = join(output, "academic-box-catalog.mathdoc");
+    await (await source).saveAs(backup);
+    const exported = JSON.parse(await readFile(backup, "utf8"));
+    assert.equal(exported.title, "كتالوج الصناديق الأكاديمية");
+    assert.equal(exported.content.content.filter(node => node.type === "educationBlock").length, 23);
+    assert.equal(exported.content.content.find(node => node.attrs?.kind === "example").content.length, 3);
     await page.getByRole("button",{name:"طباعة / PDF",exact:true}).click();
     const preview=page.getByRole("region",{name:"معاينة الطباعة"});
     await preview.getByText(/صفحة A4/).waitFor();
     const marks = await page.locator(".print-sheet .academic-block-mark").allTextContents();
-    assert.equal(marks.length, 23);
+    assert.ok(marks.length >= 26);
     assert.equal(new Set(marks).size, 23);
     await page.screenshot({ path: join(output, "academic-box-catalog-preview.png") });
     const sheetCount = await page.locator(".print-sheet").count();

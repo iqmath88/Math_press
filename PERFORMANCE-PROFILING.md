@@ -207,3 +207,30 @@ Input median misses the +15% reference gate at each size. A separate
 preliminary three-build existing-field run overlapped unit tests and is
 not used for acceptance. Fraction, radical and source-LaTeX performance
 still require separate measurement.
+
+## Alpha.14 editor subscription checkpoint
+
+The application used to receive a new React document object on every committed
+content update. The editor now publishes a current content snapshot to the save
+scheduler and keeps the app's document settings independent. A MathLive draft
+still updates its field locally until accepted; the app refactor does not address
+MathLive's intrinsic input work, browser painting, or focus movement.
+
+First measurements used a shared Chromium host with two warmups and twenty
+recorded samples per version and size. Values are median / P95 in milliseconds.
+These runs isolate the app subscription change before PDF/design changes.
+
+| Operation and size | v0.6.1-rc.2 | alpha.13 | alpha.14 | Gate |
+| --- | ---: | ---: | ---: | --- |
+| Conversion, 10 | 25.39 / 44.24 | 32.97 / 51.54 | 35.16 / 49.90 | FAIL median |
+| Conversion, 50 | 37.75 / 77.39 | 36.64 / 62.98 | 31.61 / 71.23 | PASS |
+| Conversion, 100 | 63.44 / 84.75 | 56.25 / 88.38 | 48.44 / 99.63 | FAIL P95 |
+| Existing exponent input, 10 | 42.93 / 62.90 | 62.81 / 98.32 | 65.95 / 84.32 | FAIL |
+| Existing exponent input, 50 | 45.44 / 73.24 | 73.29 / 113.63 | 74.37 / 112.34 | FAIL |
+| Existing exponent input, 100 | 77.36 / 110.00 | 96.62 / 233.42 | 105.90 / 208.53 | FAIL |
+
+Existing equation input includes two animation frames; the stage measures opening,
+input, commit, Undo and Redo independently. At 100 pages the median commit was
+43.20 → 39.67 ms and Undo 41.22 → 23.27 ms, while the input median increased.
+These measurements support separating the commit and input bottlenecks. Complete
+the fraction, root and source-edit timing and the four appearance-mode runs.

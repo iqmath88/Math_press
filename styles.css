@@ -1775,3 +1775,34 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
   border-block-end: 1px solid currentColor;
 }
 .creative-block[data-education-block="proof"]:not([data-block-frame]) > .creative-block-content > :is(p,ol) { margin-block: .18em; }
+
+/* Identity accents stay on paper in print. Screen reflections are optional. */
+[data-creative-design="academic"] { --academic-heading-rule: solid; --academic-heading-weight: 700; }
+[data-creative-design="minimal"] { --academic-heading-rule: solid; --academic-heading-weight: 600; }
+[data-creative-design="emerald"] { --academic-heading-rule: dashed; --academic-heading-weight: 700; }
+[data-creative-design="ivory"] { --academic-heading-rule: double; --academic-heading-weight: 700; }
+[data-creative-design="classic"] { --academic-heading-rule: dotted; --academic-heading-weight: 700; }
+[data-creative-design="economy"] { --academic-heading-rule: solid; --academic-heading-weight: 600; }
+
+[data-creative-design] .creative-block:not([data-block-frame]) > .creative-block-label {
+  text-decoration: underline var(--academic-heading-rule, solid);
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: .24em;
+  text-decoration-thickness: 1px;
+  font-weight: var(--academic-heading-weight, 700);
+}
+.creative-block[data-education-block="example"] > .creative-block-content >
+.creative-block[data-block-frame="result"] > .creative-block-label {
+  font-weight: 700;
+  text-decoration: underline double;
+  text-underline-offset: .22em;
+}
+
+@media screen {
+  .app-shell:not([data-effects="low"]) .rb-strip {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 20%), 0 3px 10px rgb(9 29 58 / 8%);
+  }
+  .app-shell:not([data-effects="low"]) .studio-properties {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 12px 26px rgb(9 29 58 / 12%);
+  }
+}

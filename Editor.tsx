@@ -303,7 +303,8 @@ export default function DocumentEditor({ doc, onChange, onDesign, onIdentity, on
 
   useEffect(() => {
     if (!showPages || !editor || printOptions) return;
-    const timer = window.setTimeout(() => {
+    let timer: number;
+    const refresh = () => {
       const labels: string[] = [];
       const source = editor.view.dom;
       const breaks = [...source.querySelectorAll(".pg-header")].map(marker => marker.getBoundingClientRect().top);
@@ -315,9 +316,18 @@ export default function DocumentEditor({ doc, onChange, onDesign, onIdentity, on
         if (!labels[page]) labels[page] = block.textContent.trim().slice(0, 54);
       }
       setPageLabels(labels);
-    }, 200);
-    return () => clearTimeout(timer);
-  }, [editor, showPages, pageCount, doc.content, printOptions, zoom]);
+    };
+    const schedule = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(refresh, 200);
+    };
+    schedule();
+    editor.on("update", schedule);
+    return () => {
+      editor.off("update", schedule);
+      window.clearTimeout(timer);
+    };
+  }, [editor, showPages, pageCount, printOptions, zoom]);
 
   if (!editor) return null;
 

@@ -263,3 +263,26 @@ is established. For native iPad validation use the short/medium MathDoc
 and catalog in CI print-compatibility. The existing-field gate, physical
 printing, remaining academic polish and controlled speed gate prevent RC
 or production deployment. Main and the stable rollback base were not changed.
+
+## Alpha.14 checkpoint
+
+Continue in PR #16 from the alpha.13 base `85d3f9f`. Its full CI succeeded.
+The original dirty local checkout was preserved and work continued in a detached
+worktree based on the remote head. Main remained at `9f97846`.
+
+- ProseMirror owns the editable content. App schedules persistence from the latest
+  content snapshot and keeps document settings in React state. Exports, templates,
+  metadata changes, visibility flush and document replacement use the latest
+  snapshot. The page list listens for editor updates only while it is displayed.
+- Print Edition scopes the rasterizer's clone to its staged sheet and injects
+  the normalized stylesheet once into each clone. Clone/font readiness is timed
+  within the paint phase. Existing page-local cleanup and DPI rules remain.
+- Six document identities have heading rules layered on the existing fonts and
+  palettes. The example question includes editable givens and required fields.
+  The 23-type catalog includes a worked derivative problem with three styled
+  sections. The catalog browser test verifies the freshly edited MathDoc export.
+- The conversion median at 10 pages and P95 at 100 pages still exceed the 15%
+  reference gate. Warm existing-equation input remains over budget. See
+  PERFORMANCE-PROFILING.md. Do not mark this branch Ready or publish it.
+- Actual iPad testing, physical printing, full theme-by-theme visual review and
+  the open performance gates remain release requirements.

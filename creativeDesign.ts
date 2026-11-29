@@ -61,7 +61,7 @@ export const blockFrames = ["header", "side", "floating", "double", "steps", "co
 
 export function solvedExample(number?: number): JSONContent {
   const example = educationBlock("example", [
-    { ...educationBlock("custom", [paragraph("اكتب منطوق المثال هنا.")]),
+    { ...educationBlock("custom", [paragraph("اكتب منطوق المثال هنا."), paragraph("المعطيات: "), paragraph("المطلوب: ")]),
       attrs: {kind:"custom", title:"السؤال", accent:"#9e2431", frame:"floating"} },
     { ...educationBlock("solution", [paragraph("اكتب خطوات الحل هنا.")]),
       attrs: { kind:"solution", title:"الحل", accent:"#193c6b", frame:"steps" } },

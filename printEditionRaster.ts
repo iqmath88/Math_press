@@ -72,7 +72,7 @@ type ExportOptions = {
   grayscale: boolean;
   signal: AbortSignal;
   onProgress: (done: number) => void;
-  onTimings?: (timings: { prepareMs: number; paintMs: number; encodeMs: number; serializeMs: number }) => void;
+  onTimings?: (timings: { prepareMs: number; cloneMs: number; paintMs: number; encodeMs: number; serializeMs: number }) => void;
 };
 
 export async function renderPrintEdition(paper: HTMLElement, options: ExportOptions) {
@@ -88,7 +88,7 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
   let compressedBytes = 0;
   const embeddedImages = new Map<string, PDFImage>();
   const equations = new Map<string, string>();
-  const timings = { prepareMs: 0, paintMs: 0, encodeMs: 0, serializeMs: 0 };
+  const timings = { prepareMs: 0, cloneMs: 0, paintMs: 0, encodeMs: 0, serializeMs: 0 };
   const sheets = Array.from(paper.querySelectorAll<HTMLElement>(".print-sheet")).slice(first - 1, last);
   if (sheets.length !== last - first + 1) throw new Error("تغيّر عدد صفحات المعاينة.");
   for (const sheet of sheets) {
@@ -169,11 +169,16 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
           width: tile.width / scale, height: tile.height / scale,
           backgroundColor: "#ffffff",
           logging: false,
-          ignoreElements: element => element.id === "root" ||
+          // The staged sheet is the only body subtree used for rasterization.
+          // The normalized stylesheet below already contains all style rules.
+          ignoreElements: element =>
+            (element.parentElement === owner.body && element !== wrapper) ||
+            element.tagName === "STYLE" ||
             (element.tagName === "LINK" && element.getAttribute("rel") === "stylesheet"),
           onclone: async cloned => {
             cloned.head.append(cloned.importNode(stylesheet, true));
             await cloned.fonts.ready;
+            timings.cloneMs += performance.now() - paintStart;
           },
         });
         signal.throwIfAborted();
