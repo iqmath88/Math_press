@@ -1962,3 +1962,27 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
   }
   .app-shell[data-theme="light"][data-effects="low"] > .topbar { background:#243e80; backdrop-filter:none; }
 }
+
+@media screen {
+  .page-design-dialog [data-page-design] { scroll-margin-block-start: 12px; }
+  .page-design-symbol { font-size: 24px; line-height: 1; }
+  .page-design-sample {
+    position: relative; width: min(100%, 230px); margin: 12px auto;
+    background-color: white; background-size: 100% 100%; background-repeat: no-repeat;
+    border: 1px solid #b5c2d8; box-shadow: 0 4px 14px #15284920;
+    color: #17264f; overflow: hidden;
+  }
+  .page-design-safe {
+    position: absolute; display: flex; flex-direction: column; align-items: center;
+    justify-content: space-between; border: 1px dashed #8095b5;
+    padding: 4px; font-size: 10px; text-align: center; isolation: isolate;
+  }
+  .page-design-watermark {
+    position: absolute; inset-inline: 0; margin-inline: auto; top: 50%;
+    text-align: center; overflow-wrap: anywhere; pointer-events: none; z-index: -1;
+  }
+  .page-design-watermark img { width: 100%; height: auto; display: block; }
+  .page-design-dialog .modal-actions {
+    position: sticky; bottom: 0; padding: 8px 0; background: var(--studio-glass, white);
+  }
+}
