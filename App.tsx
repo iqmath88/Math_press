@@ -9,7 +9,7 @@ import { createDocument, parseDocument, protectEducationalDocument } from "./doc
 import { creativeTemplates, makeTemplate, readDocumentIdentity, type SavedCreativeTemplate } from "./creativeDesign";
 import { deleteDocument, loadLibrary, saveDocument } from "./storage";
 import DocumentEditor from "./Editor";
-import PageSettingsDialog from "./PageSettingsDialog";
+import PageSettingsDialog, { type PageDesignSection } from "./PageSettingsDialog";
 import { MAX_IMPORT_BYTES, preservesSuppliedContent, validateImportedContent } from "./importValidation";
 import type { ImportResult } from "./docxImport";
 
@@ -98,7 +98,7 @@ export default function App() {
         setNotice("تم استيراد القالب دون استبدال المستند المفتوح.");
     } catch { setNotice("تعذّر استيراد القالب. احتُفظ بالمستند والمكتبة."); }
   };
-  const [showPageSettings, setShowPageSettings] = useState(false);
+  const [showPageSettings, setShowPageSettings] = useState<PageDesignSection | false>(false);
   const [importing, setImporting] = useState(false);
   const [report, setReport] = useState<{ title: string; result: ImportResult } | null>(null);
 
@@ -349,7 +349,7 @@ export default function App() {
             onOpenFile: f => { void openMathDoc(f); },
             onOpenWord: f => { void openWord(f); },
             onPrint: print,
-            onPageSettings: () => setShowPageSettings(true),
+            onPageSettings: (section: PageDesignSection = "layout") => setShowPageSettings(section),
             onQuickPage: q => setDoc(old => ({
               ...old,
               page: {
@@ -366,6 +366,7 @@ export default function App() {
 
       {showPageSettings && (
         <PageSettingsDialog
+          section={showPageSettings}
           doc={doc}
           onClose={() => setShowPageSettings(false)}
           onApply={patch => { setDoc(old => ({ ...old, ...patch })); setShowPageSettings(false); setNotice("تم تطبيق إعدادات الصفحة."); }}
