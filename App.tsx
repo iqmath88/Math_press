@@ -1,6 +1,6 @@
 import { normalizeNewContent, westernDigits } from "./numerals";
 import { localizeImages, portableImages } from "./imageAssets";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
 import { Sigma, Check, AlertTriangle, Trash2, FileText, RotateCcw, Moon, Sun, Layers } from "lucide-react";
 import type { EducationalStyle } from "./educationalStyles";
@@ -12,6 +12,8 @@ import DocumentEditor from "./Editor";
 import PageSettingsDialog, { type PageDesignSection } from "./PageSettingsDialog";
 import { MAX_IMPORT_BYTES, preservesSuppliedContent, validateImportedContent } from "./importValidation";
 import type { ImportResult } from "./docxImport";
+
+const CoverStudio = lazy(() => import("./CoverStudio"));
 
 const VERSION = import.meta.env.VITE_APP_VERSION;
 
@@ -72,6 +74,7 @@ export default function App() {
   }, [lowEffects]);
   const [showLibrary, setShowLibrary] = useState(false);
   const [showTemplates,setShowTemplates] = useState(false);
+  const [showCoverStudio,setShowCoverStudio] = useState(false);
   const [templateQuery,setTemplateQuery] = useState("");
   const [savedTemplates,setSavedTemplates] = useState<SavedCreativeTemplate[]>(() => {
     try {
@@ -398,6 +401,7 @@ export default function App() {
 
       {showTemplates && <section className="creative-gallery library-panel no-print" aria-label="مكتبة القوالب">
         <div className="panel-heading"><strong>مكتبة القوالب</strong><button type="button" onClick={()=>setShowTemplates(false)}>إغلاق</button></div>
+        <button type="button" className="primary-action" onClick={()=>setShowCoverStudio(true)}>استوديو الأغلفة الاحترافية</button>
         <label>البحث <input type="search" value={templateQuery} onChange={event=>setTemplateQuery(event.target.value)}/></label>
         <div className="creative-gallery-grid">
           {creativeTemplates.filter(item=>`${item.name} ${item.category}`.includes(templateQuery)).map(item=>
@@ -504,6 +508,8 @@ export default function App() {
           }}
         />
       </main>
+
+      {showCoverStudio && <Suspense fallback={<div className="modal-backdrop no-print"><div className="modal" role="status">جارٍ تحميل استوديو الأغلفة…</div></div>}><CoverStudio onClose={()=>setShowCoverStudio(false)}/></Suspense>}
 
       {showPageSettings && (
         <PageSettingsDialog
