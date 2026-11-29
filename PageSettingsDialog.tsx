@@ -51,6 +51,10 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
   };
 
   const t = parseMm(top), b = parseMm(bottom), l = parseMm(left), r = parseMm(right);
+  const paperSizes: Record<string, [number, number]> = { A4:[210,297], A5:[148,210], A3:[297,420], Letter:[215.9,279.4], Legal:[215.9,355.6] };
+  const dimensions = paperSizes[size] ?? paperSizes.A4;
+  const [previewWidth, previewHeight] = orientation === "portrait" ? dimensions : [dimensions[1], dimensions[0]];
+  const dragMark = useRef<{ x:number; y:number; size:number; mode:"size"|"position" } | null>(null);
   const valid = t !== null && b !== null && l !== null && r !== null && (!watermark || !!readWatermark(watermark));
 
   const apply = () => {
@@ -156,15 +160,25 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
         <div className="setting-block">
           <strong>معاينة تقريبية لتصميم الصفحة</strong>
           <div className="page-design-sample" aria-label="معاينة الإطار والعلامة المائية والهوامش"
-            style={{aspectRatio: orientation === "portrait" ? "210 / 297" : "297 / 210", backgroundImage: background ? `url("${background}")` : undefined}}>
-            <div className="page-design-safe" style={{top:`${(t ?? m.top)/297*100}%`,bottom:`${(b ?? m.bottom)/297*100}%`,left:`${(l ?? m.left)/210*100}%`,right:`${(r ?? m.right)/210*100}%`}}>
+            style={{aspectRatio: `${previewWidth} / ${previewHeight}`, backgroundImage: background ? `url("${background}")` : undefined}}>
+            <div className="page-design-safe" style={{top:`${(t ?? m.top)/previewHeight*100}%`,bottom:`${(b ?? m.bottom)/previewHeight*100}%`,left:`${(l ?? m.left)/previewWidth*100}%`,right:`${(r ?? m.right)/previewWidth*100}%`}}>
               <small>{header}</small><span>مساحة الكتابة</span><small>{footer} {numbers ? "1" : ""}</small>
-              {watermark?.value && <div className="page-design-watermark" style={{opacity:watermark.opacity,transform:`rotate(${watermark.rotation}deg)`,color:watermark.color,width:`${watermark.size}%`,alignSelf:watermark.position === "top" ? "start" : watermark.position === "bottom" ? "end" : "center"}}>
-                {watermark.kind === "image" ? <img src={watermark.value} alt="" /> : watermark.value}
+              {watermark?.value && <div className="page-design-watermark-control" style={{width:watermark.kind==="image"?`${watermark.size}%`:"90%",top:watermark.position==="top"?"16%":watermark.position==="bottom"?"84%":"50%"}}>
+                <div className="page-design-watermark-art" style={{opacity:watermark.opacity,transform:`rotate(${watermark.rotation}deg)`,color:watermark.color,fontSize:watermark.kind==="text"?`${watermark.size*.32}px`:undefined}}>
+                  {watermark.kind === "image" ? <img src={watermark.value} alt="" draggable={false}/> : watermark.value}
+                </div>
+                <button type="button" className="watermark-move-grip" aria-label="نقل العلامة بين أعلى ووسط وأسفل" title="اسحب لتغيير موضع العلامة"
+                  onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);dragMark.current={x:e.clientX,y:e.clientY,size:watermark.size,mode:"position"};}}
+                  onPointerMove={e=>{if(dragMark.current?.mode!=="position")return;const rect=e.currentTarget.closest(".page-design-safe")?.getBoundingClientRect();if(!rect?.height)return;const ratio=(e.clientY-rect.top)/rect.height;setWatermark(w=>w?{...w,position:ratio<.33?"top":ratio>.67?"bottom":"center"}:w);}}
+                  onPointerUp={()=>{dragMark.current=null;}} onPointerCancel={()=>{dragMark.current=null;}} onLostPointerCapture={()=>{dragMark.current=null;}}>↕</button>
+                <button type="button" className="watermark-size-grip" aria-label="تغيير حجم العلامة المائية بالسحب" title="اسحب لتغيير الحجم"
+                  onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);dragMark.current={x:e.clientX,y:e.clientY,size:watermark.size,mode:"size"};}}
+                  onPointerMove={e=>{const drag=dragMark.current;if(drag?.mode!=="size")return;const rect=e.currentTarget.closest(".page-design-safe")?.getBoundingClientRect();if(!rect?.width)return;const size=Math.max(12,Math.min(90,Math.round(drag.size+(e.clientX-drag.x)*200/rect.width)));setWatermark(w=>w?{...w,size}:w);}}
+                  onPointerUp={()=>{dragMark.current=null;}} onPointerCancel={()=>{dragMark.current=null;}} onLostPointerCapture={()=>{dragMark.current=null;}}>↔</button>
               </div>}
             </div>
           </div>
-          <p className="muted">المعاينة تقريبية؛ راجع معاينة الطباعة للأبعاد النهائية.</p>
+          <p className="muted">اسحب ↕ لاختيار أعلى أو وسط أو أسفل، واسحب ↔ لتغيير الحجم مع حفظ التناسب. المعاينة تقريبية؛ راجع معاينة الطباعة للأبعاد النهائية.</p>
         </div>
 
         {orientation === "landscape" && (
