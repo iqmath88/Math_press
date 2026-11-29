@@ -30,6 +30,16 @@ async function run() {
     await page.getByRole("button", { name: "تصدير المستند كملف قابل للتحرير" }).click();
     const backup = await download;
     const reference = JSON.parse(await readFile(await backup.path(), "utf8"));
+    if (engine === chromium) {
+      const fixture = JSON.parse(await readFile(join(__dirname, "experiments", "fixtures", "workbook-10.mathdoc"), "utf8"));
+      const chapters = Array.from({ length: 5 }, (_, i) => [
+        ...(i ? [{ type: "pageBreak" }] : []),
+        ...fixture.content.content,
+      ]).flat();
+      const medium = { ...fixture, id: randomUUID(), title: "ملزمة اختبار iPad · 50 صفحة",
+        content: { type: "doc", content: chapters } };
+      await writeFile(join(output, "ipad-workbook-50.mathdoc"), JSON.stringify(medium));
+    }
     for (const n of engine === chromium ? [4, 1, 6, 10, 50, 100] : [4, 1, 10, 50, 100]) {
       const workbook = n === 6 || n === 10 ? JSON.parse(await readFile(join(__dirname, "experiments", "fixtures", "workbook-10.mathdoc"), "utf8")) : null;
       const chapter = workbook?.content.content;

@@ -188,3 +188,22 @@ field, typing +1 into an exponent expression through two animation
 frames, committing, Undo and Redo. This mode retains raw samples and
 per-stage statistics. It covers the representative exponent path with
 framework/automation overhead, not all equation structures or iPad.
+
+A clean final-build comparison against rc.2 used 20 rounds per size for
+the existing-field exponent path. Each cell is median / nearest-rank
+P95 in ms. Input includes two RAF callbacks. These are end-to-end
+automation times, not isolated durations inside MathLive.
+
+| Pages / build | Open | Input to frames | Commit | Undo | Redo |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 10 rc.2 | 52.30 / 82.27 | 40.06 / 53.80 | 8.56 / 14.81 | 14.28 / 20.41 | 14.08 / 21.96 |
+| 10 alpha.13 | 55.27 / 68.31 | 60.02 / 71.11 | 13.83 / 23.24 | 15.90 / 21.41 | 16.02 / 24.20 |
+| 50 rc.2 | 60.41 / 104.95 | 46.45 / 63.66 | 9.78 / 33.05 | 13.69 / 33.41 | 18.94 / 31.41 |
+| 50 alpha.13 | 82.56 / 136.63 | 66.25 / 85.72 | 12.26 / 25.23 | 16.46 / 27.13 | 15.39 / 30.20 |
+| 100 rc.2 | 67.54 / 86.34 | 39.30 / 65.32 | 12.20 / 36.00 | 31.92 / 47.01 | 15.90 / 47.00 |
+| 100 alpha.13 | 70.07 / 130.66 | 70.17 / 74.96 | 11.21 / 36.42 | 19.19 / 27.49 | 12.52 / 71.04 |
+
+Input median misses the +15% reference gate at each size. A separate
+preliminary three-build existing-field run overlapped unit tests and is
+not used for acceptance. Fraction, radical and source-LaTeX performance
+still require separate measurement.

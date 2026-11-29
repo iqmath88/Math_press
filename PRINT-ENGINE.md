@@ -327,3 +327,19 @@ temporary allocation on the common path, not Blob's internal capture or
 the raster/serialization resource costs. Quality and existing tile limits
 are unchanged. No controlled 50/100/200 wall-time or total RSS improvement
 is claimed for this change.
+
+Final local Chromium/Linux 300-DPI checks exported the expanded teaching
+workbook at all three sizes. Each run opened a fresh browser and verified
+physical page count and 2480×3508 embedded image dimensions. Single-run
+timings below exclude preparing the print preview and include download.
+
+| Pages | alpha.11 time | Alpha.13 time | PDF bytes | Alpha.13 sampled JS heap peak |
+| ---: | ---: | ---: | ---: | ---: |
+| 50 | 18.41 s | 16.26 s | 14,077,809 | 81.68 MB |
+| 100 | 65.58 s | 40.63 s | 28,209,883 | 101.45 MB |
+| 200 | 139.81 s | 139.11 s | 56,487,265 | 155.97 MB |
+
+The alpha.11 100-page run overlapped QA, so it cannot support a speedup
+claim. No multiple-run Median/P95 or total renderer memory reduction
+was established. The 15/30/75-second requirements and 40% memory gate are
+still open. The Chromium 600-DPI regression also passed with 210 tiles.

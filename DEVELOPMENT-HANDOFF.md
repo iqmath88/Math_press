@@ -247,3 +247,19 @@ Undo/Redo separately on the exponent fixture. PDF Blob creation avoids an
 extra full-output copy where buffer ownership permits. Device printing,
 controlled long PDF comparison, all equation cases, and remaining design
 gates keep production unapproved. Prior recovery point: c6b14284.
+
+Independent Chromium input measurements on the exponent path now show
+the existing-equation median above the gate at 10, 50 and 100 pages.
+The 600-DPI regression passed with 210 tiles. The iPad QA bundle adds
+ipad-workbook-50.mathdoc beside calculus-6.mathdoc and the catalog.
+Open, edit and undo/redo in the short document, then open Properties and
+confirm selection. Export short at 600 DPI and medium at 300 DPI. Save
+to Files, open both in an independent reader, and print one page.
+
+Final 300-DPI local workloads completed at 50, 100 and 200 pages;
+PRINT-ENGINE.md records their wall time, file sizes and sampled heap.
+All miss the speed thresholds, and no comparable total memory reduction
+is established. For native iPad validation use the short/medium MathDoc
+and catalog in CI print-compatibility. The existing-field gate, physical
+printing, remaining academic polish and controlled speed gate prevent RC
+or production deployment. Main and the stable rollback base were not changed.
