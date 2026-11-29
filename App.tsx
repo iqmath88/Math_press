@@ -56,6 +56,7 @@ export default function App() {
   const [startupError, setStartupError] = useState(false);
   const [recovery, setRecovery] = useState<Library["recovery"]>([]);
   const [saveState, setSaveState] = useState<SaveState>("new");
+  const [lastSavedAt, setLastSavedAt] = useState<string | null>(null);
   const [notice, setNotice] = useState(`مرحبًا بك في MathPress v${VERSION}`);
   const [dark, setDark] = useState(() => {
     try { return localStorage.getItem("mathpress-studio-theme") === "dark"; } catch { return false; }
@@ -135,11 +136,12 @@ export default function App() {
       const library = await loadLibrary();
       if (cancelled()) return;
       showStored(library);
-      revisions.current = library.revisions;
+      revisions.current = new Map(library.revisions);
       const active = library.documents.find(item => item.id === library.activeId);
       if (active) {
         latest.current = committed.current = active;
         setDoc(active);
+        setLastSavedAt(library.revisions.get(active.id) || active.updatedAt);
         setSaveState("saved");
       }
       setShowLibrary((!active && library.documents.length > 0) || library.recovery.length > 0);
@@ -181,6 +183,7 @@ export default function App() {
           if (recoveryToAccept.current === acceptedRecovery) recoveryToAccept.current = undefined;
         }
         if (latest.current === snapshot && draft.current === readDraft) {
+          if (!math) setLastSavedAt(stamp);
           needsSave.current = false;
           setSaveState(math ? "recovery" : "saved");
         }
@@ -241,7 +244,7 @@ export default function App() {
     do {
       if (!await flush() || request !== selectionRequest.current) return false;
     } while (needsSave.current);
-    if (stored) revisions.current.set(next.id, libraryRevisions.current.get(next.id) === "" ? "" : next.updatedAt);
+    if (stored) revisions.current.set(next.id, libraryRevisions.current.get(next.id) ?? next.updatedAt);
     if (recover && (revisions.current.get(next.id) ?? null) !== recover.base) {
       setNotice("تغيّرت النسخة المحفوظة. استعد المسودة كنسخة مستقلة أو صدّرها.");
       return false;
@@ -250,6 +253,7 @@ export default function App() {
     latest.current = committed.current = next;
     draft.current = null;
     setDoc(next);
+    setLastSavedAt(stored ? (revisions.current.get(next.id) || next.updatedAt) : null);
     setEditorRevision(value => value + 1);
     if (stored && !migrationRequired.current.has(next.id)) {
       setSaveState("saved");
@@ -277,8 +281,10 @@ export default function App() {
   }, []);
   const onNumberStart = useCallback((numberingStart: number) => setDoc(old => ({ ...old, numberingStart })), []);
 
-  const exportMathDoc = async (snapshot = latest.current) => {
+  const exportMathDoc = async (source?: MathPressDocument) => {
     try {
+      const activeDraft = source ? null : draft.current?.();
+      const snapshot = source ?? (activeDraft ? {...latest.current, content: activeDraft} : latest.current);
       const content = await portableImages(snapshot.content);
       const blob = new Blob([JSON.stringify({ ...protectEducationalDocument(snapshot), content, updatedAt: new Date().toISOString() }, null, 2)], {type:"application/json;charset=utf-8"});
       if (blob.size > MAX_IMPORT_BYTES) throw new Error("النسخة الاحتياطية أكبر من حد الاستيراد (32 ميغابايت).");
@@ -371,7 +377,7 @@ export default function App() {
             aria-pressed={lowEffects} onClick={() => setLowEffects(value => !value)}><Layers size={18} /></button>
         </div>
         <button type="button" className="workspace-templates" title="مكتبة قوالب المستندات" aria-expanded={showTemplates} onClick={()=>setShowTemplates(value=>!value)}>القوالب</button>
-        <div className={`save-status ${saveState}`} aria-live="polite">{status.icon}<span>{status.label}</span></div>
+        <div className={`save-status ${saveState}`} aria-live="polite">{status.icon}<span>{status.label}{saveState === "saved" && lastSavedAt && <small dir="ltr" style={{display:"block"}}>{new Date(lastSavedAt).toLocaleTimeString("ar-IQ",{numberingSystem:"latn",hour12:false})}</small>}</span></div>
       </header>
       <dialog ref={buildInfo} className="build-information no-print" aria-labelledby="build-information-title">
         <h2 id="build-information-title">معلومات الإصدار</h2>
@@ -471,7 +477,8 @@ export default function App() {
               void flush().then(ok => { if (ok) setNotice("تم حفظ المستند محليًا."); });
             },
             onSaveCopy: () => {
-              const original = latest.current;
+              const math = draft.current?.();
+              const original = math ? {...latest.current,content:math} : latest.current;
               void replaceDocument({ ...original, id: crypto.randomUUID(), title: `${original.title} (نسخة)` });
             },
             onExport: () => { void exportMathDoc(); },
