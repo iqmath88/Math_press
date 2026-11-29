@@ -464,3 +464,5 @@ The report that a user's work disappeared on refresh does not demonstrate deleti
 The follow-up adds a standalone save-copy action and covers copying while an edit is still pending. Manual save and export also accept a revision when MathLive focus is temporarily within the contextual controls.
 
 The Word batch brings supported section changes into the existing page-break model and retains numbering continuity or documented section restarts. It warns for odd/even parity, column breaks and unsupported compound labels. PDF timing now separates staging font and image waits, clone time, post-clone raster work, embedding and Blob creation. Rendering and compression settings remain as in RC.2.
+
+The release lifecycle test now verifies startup restore without visiting the library. It waits for the replacement editor node before editing or counting MathLive nodes because switching drains the previous document's save queue.
