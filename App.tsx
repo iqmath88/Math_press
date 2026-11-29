@@ -379,6 +379,11 @@ export default function App() {
         <button type="button" className="workspace-templates" title="مكتبة قوالب المستندات" aria-expanded={showTemplates} onClick={()=>setShowTemplates(value=>!value)}>القوالب</button>
         <div className={`save-status ${saveState}`} aria-live="polite">{status.icon}<span>{status.label}</span>{saveState === "saved" && lastSavedAt && <time className="last-saved-time" dateTime={lastSavedAt} title="وقت آخر حفظ ناجح" dir="ltr">{new Date(lastSavedAt).toLocaleTimeString("ar-IQ",{numberingSystem:"latn",hour12:false})}</time></div>
       </header>
+      {saveState === "error" && <section className="save-recovery-alert no-print" role="alert">
+        <span>لم يكتمل حفظ التعديلات. لا تغلق الصفحة قبل تصدير نسخة من عملك.</span>
+        <button type="button" onClick={() => void exportMathDoc()}>تنزيل نسخة احتياطية الآن</button>
+        <button type="button" onClick={() => void flush()}>إعادة محاولة الحفظ</button>
+      </section>}
       <dialog ref={buildInfo} className="build-information no-print" aria-labelledby="build-information-title">
         <h2 id="build-information-title">معلومات الإصدار</h2>
         <dl>
