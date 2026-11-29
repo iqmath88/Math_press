@@ -49,7 +49,7 @@ async function lesson(page, capture) {
   await page.getByRole("group",{name:"خصائص الشكل"}).getByLabel("التسمية").fill("مثلث المماس");
   await shape.getByText("مثلث المماس").waitFor();
   await page.getByRole("group",{name:"خصائص الشكل"}).getByLabel("قياس خط البُعد").fill("٦ سم");
-  await shape.getByText("٦ سم",{exact:true}).waitFor();
+  await shape.getByText("6 سم",{exact:true}).waitFor();
   await page.getByRole("group",{name:"خصائص الشكل"}).getByLabel("العرض (مم)").fill("32");
   const png = await editor.evaluate(async (el, paste)=>{
     const canvas = document.createElement("canvas");
@@ -132,7 +132,7 @@ async function lesson(page, capture) {
   assert.doesNotMatch(serialized,/mathpress-asset:/);
   assert.match(serialized,/مثلث المماس/);
   assert.match(serialized,/"cropTop":7/);
-  assert.match(serialized,/٦ سم/);
+  assert.match(serialized,/6 سم/);
   if (capture) await media.saveAs(join(output,"applied-derivatives.mathdoc"));
   await page.reload();
   await page.getByRole("tab",{name:"ملف",exact:true}).click();
@@ -401,7 +401,7 @@ async function captureMediaDesign(browser) {
     await page.getByRole("region",{name:"معاينة الطباعة"}).getByText(/صفحة A4/).waitFor();
     assert.equal(await page.locator(".print-sheet").count(),1);
     await page.locator(".print-sheet .studio-image img[src]").waitFor();
-    await page.locator(".print-sheet .studio-shape").getByText("٦ سم",{exact:true}).waitFor();
+    await page.locator(".print-sheet .studio-shape").getByText("6 سم",{exact:true}).waitFor();
     await page.pdf({path:join(output,"media-design.pdf"),preferCSSPageSize:true});
   } finally {await page.close();}
 }

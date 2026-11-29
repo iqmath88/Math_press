@@ -378,3 +378,11 @@ decorations. The decorations are copied into the print layout and are not
 stored in MathDoc. Only changed text ranges are rescanned during ordinary
 editing. Chromium PDF review confirmed that `[0, 4]` is rendered in its
 authored order after the fix.
+
+Focused 10-page Chromium comparison against alpha.14 (20 samples plus two
+warmups per build, median/P95 in ms): conversion 34.03/52.95 → 26.76/48.11;
+editing an existing exponent 57.28/83.58 → 57.18/83.38. The original
+alpha.14 release gates were outside this run. Chromium and WebKit passed the
+new interaction scenario in the first CI run. The existing Creative Studio
+scenario has been updated to assert Western digits for the shape dimension
+while still entering Arabic-Indic digits as input.

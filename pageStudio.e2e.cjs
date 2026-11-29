@@ -91,7 +91,7 @@ async function captureCatalog(browser) {
         type: "educationBlock", attrs: { kind, exampleNumber: "1" }, content: [
           section("custom", "السؤال", "floating", [text("أوجد القيمة الصغرى للدالة على مجموعة الأعداد الحقيقية."), math("f(x)=x^2-4x+5")]),
           section("solution", "الحل", "steps", [text("نساوي المشتقة بالصفر، ثم نفحص إشارتها حول النقطة الحرجة."), math("f'(x)=2x-4=0")]),
-          section("summary", "النتيجة النهائية", "result", [text("تبلغ أصغر قيمة للدالة واحدًا عند س = ٢.")]),
+          section("summary", "النتيجة النهائية", "result", [text("تبلغ أصغر قيمة للدالة واحدًا عند س = 2.")]),
         ]
       } : { type: "educationBlock", attrs: { kind }, content: [text(samples[kind] ?? "تطبيق على تحديد إشارة المشتقة قبل النقطة الحرجة وبعدها.")] });
       el.editor.commands.setContent({ type: "doc", content }, true);

@@ -1,7 +1,7 @@
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const { execFileSync } = require("node:child_process");
-const { readFile, mkdir } = require("node:fs/promises");
+const { readFile, mkdir, writeFile } = require("node:fs/promises");
 const { join } = require("node:path");
 const { chromium, webkit, devices } = require("playwright-core");
 
@@ -147,6 +147,7 @@ async function run() {
     await page.locator('.print-sheet bdi[dir="ltr"]').getByText("[0, 4]", { exact: true }).waitFor();
     if (output && engine === chromium) {
       await mkdir(output, { recursive: true });
+      await writeFile(join(output, "interaction-reference.mathdoc"), JSON.stringify(backup, null, 2));
       await preview.getByRole("button", { name: "تصدير PDF تجريبي" }).click();
       const dialog = page.getByRole("dialog", { name: "تصدير PDF نقطي تجريبي" });
       await dialog.getByRole("button", { name: "الصفحة الحالية" }).click();
