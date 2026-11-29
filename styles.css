@@ -1986,3 +1986,23 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
     position: sticky; bottom: 0; padding: 8px 0; background: var(--studio-glass, white);
   }
 }
+
+@media screen {
+  .page-design-watermark-control { position:absolute; left:50%; transform:translate(-50%,-50%); min-width:24px; outline:1px dashed #4865a4; z-index:1; }
+  .page-design-watermark-art { text-align:center; overflow-wrap:anywhere; pointer-events:none; }
+  .page-design-watermark-art img { display:block; width:100%; height:auto; }
+  .page-design-watermark-control :is(.watermark-move-grip,.watermark-size-grip) {
+    position:absolute; touch-action:none; user-select:none; min-width:44px; min-height:44px; padding:0; color:#23458e; background:#f4f8ff; border:1px solid #9baed2; border-radius:8px;
+  }
+  .watermark-move-grip { top:-22px; left:50%; transform:translateX(-50%); cursor:grab; }
+  .watermark-size-grip { right:-22px; bottom:-22px; cursor:ew-resize; }
+  .page-design-sample { width:min(100%,300px); }
+  .app-shell[data-theme="light"]:not([data-effects="low"]) .rb-strip {
+    background:linear-gradient(130deg,#ffffffed,#dce9ffdc 65%,#f1e7c8bc);
+    border-block-end:1px solid #c7b17a;
+    box-shadow:inset 0 1px 0 white,0 3px 10px #284b8c15;
+  }
+  .app-shell[data-theme="light"]:not([data-effects="low"]) .rb-panel {
+    background:linear-gradient(150deg,#f9fcff,#e3edff 80%,#f8f1df);
+  }
+}
