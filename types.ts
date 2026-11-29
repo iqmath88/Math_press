@@ -25,6 +25,8 @@ export type MathPressDocument = {
   showPageNumbers: boolean;
   /** صورة تُرسم خلف كل صفحة (ورق رسمي، إطار، علامة مائية) كـ data URL، أو null. */
   background: string | null;
+  /** Optional independent A4 cover, stored as a portable PNG. */
+  coverImage?: string;
   numberingStart?: number;
   watermark?: Watermark;
   pageFrame?: PageFrame;
