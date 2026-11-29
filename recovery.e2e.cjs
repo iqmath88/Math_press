@@ -42,10 +42,12 @@ async function test() {
     await waitSaved(page);
     const before = (await readRecords(page)).find(record => record.format === "mathpress");
     assert.equal(before.title, "مراجعة جبر");
+    assert.equal(await page.locator(".last-saved-time").getAttribute("datetime"), before.updatedAt);
     await page.reload();
     await root(page).getByText(text.trim()).waitFor();
     await root(page).locator('math-field').waitFor();
     assert.equal(await title(page).inputValue(), before.title);
+    assert.equal(await page.locator(".last-saved-time").getAttribute("datetime"), before.updatedAt);
     assert.equal((await readRecords(page)).filter(record => record.format === "mathpress").length, 1);
 
     // An unaccepted MathLive draft is recoverable without replacing the committed equation.
