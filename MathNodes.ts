@@ -201,13 +201,14 @@ function createMathNode(name: "mathInline" | "mathBlock") {
           const pos = nodePos();
           if (editor.isDestroyed || pos === null || dom.closest("[inert]")) return;
           const latex = current.attrs.latex as string;
-          if (mf.value === latex) return;
+          const value = mf.value;
+          if (value === latex) return;
           if (!accept || !hasDraft) {
             mf.value = latex;
             return;
           }
           const { view } = editor;
-          view.dispatch(closeHistory(view.state.tr.setNodeMarkup(pos, undefined, { ...current.attrs, latex: mf.value })));
+          view.dispatch(closeHistory(view.state.tr.setNodeMarkup(pos, undefined, { ...current.attrs, latex: value })));
           view.dispatch(closeHistory(view.state.tr).setMeta("addToHistory", false));
         };
 
@@ -327,7 +328,7 @@ function createMathNode(name: "mathInline" | "mathBlock") {
           }, { signal: draftFocus.signal });
         };
         mf.addEventListener("input", () => {
-          if (mf.value !== current.attrs.latex) trackDraft();
+          if (!draftFocus && mf.value !== current.attrs.latex) trackDraft();
         }, options);
         mf.addEventListener("compositionstart", trackDraft, capture);
         mf.addEventListener("keydown", ev => {

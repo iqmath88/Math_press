@@ -1786,7 +1786,7 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
 
 [data-creative-design] .creative-block:not([data-block-frame]) > .creative-block-label {
   text-decoration: underline var(--academic-heading-rule, solid);
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-decoration-color: currentColor;
   text-underline-offset: .24em;
   text-decoration-thickness: 1px;
   font-weight: var(--academic-heading-weight, 700);
