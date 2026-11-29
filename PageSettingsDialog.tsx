@@ -2,11 +2,14 @@ import { westernDigits } from "./numerals";
 import {defaultFurniture,readPageFurniture,furniturePresets} from "./pageFurniture";
 import WatermarkSettings from "./WatermarkSettings";
 import {readWatermark} from "./watermark";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fileToDataUrl } from "./imageUtil";
 import type { MathPressDocument } from "./types";
 
+export type PageDesignSection = "layout" | "background" | "watermark" | "furniture";
+
 type Props = {
+  section?: PageDesignSection;
   doc: MathPressDocument;
   onApply: (patch: Pick<MathPressDocument, "page" | "headerText" | "footerText" | "showPageNumbers" | "background" | "watermark" | "pageFurniture">) => void;
   onClose: () => void;
@@ -20,7 +23,12 @@ function parseMm(value: string): number | null {
   return Number.isFinite(n) && n >= MIN && n <= MAX ? n : null;
 }
 
-export default function PageSettingsDialog({ doc, onApply, onClose }: Props) {
+export default function PageSettingsDialog({ doc, onApply, onClose, section = "layout" }: Props) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const target = dialogRef.current?.querySelector<HTMLElement>(`[data-page-design="${section}"]`);
+    if (target && section !== "layout") target.scrollIntoView?.({ block: "start" });
+  }, [section]);
   const m = doc.page.marginsMm;
   const [orientation, setOrientation] = useState(doc.page.orientation);
   const [top, setTop] = useState(String(m.top));
@@ -68,9 +76,9 @@ export default function PageSettingsDialog({ doc, onApply, onClose }: Props) {
 
   return (
     <div className="modal-backdrop no-print" onClick={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label="إعدادات الصفحة" onClick={e => e.stopPropagation()}>
-        <strong>إعدادات الصفحة</strong>
-        <label>حجم الورق <select value={size} onChange={event=>setSize(event.target.value as typeof size)}>
+      <div ref={dialogRef} className="modal page-design-dialog" role="dialog" aria-modal="true" aria-label="إعدادات الصفحة" onClick={e => e.stopPropagation()}>
+        <strong>تصميم وإعدادات الصفحة</strong>
+        <label data-page-design="layout">حجم الورق <select value={size} onChange={event=>setSize(event.target.value as typeof size)}>
           <option>A4</option><option>A5</option><option>A3</option><option>Letter</option><option>Legal</option>
         </select></label>
 
@@ -106,8 +114,8 @@ export default function PageSettingsDialog({ doc, onApply, onClose }: Props) {
         </label>
         <label className="check"><input type="checkbox" checked={numbers} onChange={e => setNumbers(e.target.checked)} /> إظهار ترقيم الصفحات</label>
 
-        <div className="setting-block">
-          <span className="setting-title">خلفية الصفحة (ورق رسمي، إطار، علامة مائية)</span>
+        <div className="setting-block" data-page-design="background">
+          <span className="setting-title">إطار الصفحة / خلفية شخصية</span>
           <div className="grow-row">
             <label className="file-btn">
               {background ? "تغيير الصورة" : "اختيار صورة"}
@@ -116,12 +124,12 @@ export default function PageSettingsDialog({ doc, onApply, onClose }: Props) {
             {background && <button type="button" onClick={() => setBackground(null)}>إزالة الخلفية</button>}
           </div>
           {background && <img className="bg-thumb" src={background} alt="معاينة الخلفية" />}
-          <p className="muted">تُمدَّد الصورة على كامل الصفحة وتتكرر في كل صفحة. يُفضَّل أن تكون بنسبة A4.</p>
+          <p className="muted">تُمدَّد صورة الإطار على كامل الصفحة وتتكرر في كل صفحة. اختر صورة بنسبة الورق، واضبط الهوامش أعلاه لتجنب الزخارف. يمكنك إيقاف الترقيم إذا تداخل مع الإطار.</p>
           {bgError && <div className="gerror" role="alert">{bgError}</div>}
         </div>
 
-        <details className="setting-block">
-          <summary>خيارات الرأس والتذييل</summary>
+        <details className="setting-block" data-page-design="furniture" open={section === "furniture" || undefined}>
+          <summary>خيارات الرأس والتذييل والترقيم</summary>
           <label>قالب الرأس والتذييل <select aria-label="قالب الرأس والتذييل" value={furniture?.preset ?? ""} onChange={event=>{
             const theme=furniturePresets.find(item=>item[0]===event.target.value);
             setFurniture({...defaultFurniture,...furniture,preset:theme?.[0],rule:theme?.[2] ?? furniture?.rule ?? false});
@@ -144,7 +152,20 @@ export default function PageSettingsDialog({ doc, onApply, onClose }: Props) {
           <label><input type="checkbox" checked={furniture?.rule ?? false} onChange={e=>setFurniture({...defaultFurniture,...furniture,rule:e.target.checked})}/> خط فاصل للرأس والتذييل</label>
           <button type="button" onClick={()=>setFurniture(undefined)}>استعادة الإعداد البسيط</button>
         </details>
-        <WatermarkSettings value={watermark} onChange={setWatermark}/>
+        <div data-page-design="watermark"><WatermarkSettings value={watermark} onChange={setWatermark}/></div>
+        <div className="setting-block">
+          <strong>معاينة تقريبية لتصميم الصفحة</strong>
+          <div className="page-design-sample" aria-label="معاينة الإطار والعلامة المائية والهوامش"
+            style={{aspectRatio: orientation === "portrait" ? "210 / 297" : "297 / 210", backgroundImage: background ? `url("${background}")` : undefined}}>
+            <div className="page-design-safe" style={{top:`${(t ?? m.top)/297*100}%`,bottom:`${(b ?? m.bottom)/297*100}%`,left:`${(l ?? m.left)/210*100}%`,right:`${(r ?? m.right)/210*100}%`}}>
+              <small>{header}</small><span>مساحة الكتابة</span><small>{footer} {numbers ? "1" : ""}</small>
+              {watermark?.value && <div className="page-design-watermark" style={{opacity:watermark.opacity,transform:`rotate(${watermark.rotation}deg)`,color:watermark.color,width:`${watermark.size}%`,alignSelf:watermark.position === "top" ? "start" : watermark.position === "bottom" ? "end" : "center"}}>
+                {watermark.kind === "image" ? <img src={watermark.value} alt="" /> : watermark.value}
+              </div>}
+            </div>
+          </div>
+          <p className="muted">المعاينة تقريبية؛ راجع معاينة الطباعة للأبعاد النهائية.</p>
+        </div>
 
         {orientation === "landscape" && (
           <p className="muted">ملاحظة: بعض المتصفحات (خصوصًا Safari على الآيباد) قد تتجاهل الاتجاه الأفقي عند الطباعة؛ إن حدث ذلك اختر الاتجاه الأفقي من نافذة الطباعة نفسها.</p>
