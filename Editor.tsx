@@ -677,7 +677,7 @@ export default function DocumentEditor({ doc, onChange, onDesign, onIdentity, on
           <p>اكتب <bdi>$…$</bdi> لمعادلة سطرية أو <bdi>$$…$$</bdi> لمعادلة مستقلة.</p>
           <p>{doc.page.size} · {landscape ? "أفقي" : "عمودي"}</p>
           <label><input type="checkbox" checked={showMargins} onChange={e => setShowMargins(e.target.checked)} /> حدود مساحة الكتابة</label>
-          <button type="button" onClick={actions.onPageSettings}>إعدادات الهوامش والصفحة</button>
+          <button type="button" onClick={() => actions.onPageSettings("layout")}>إعدادات الهوامش والصفحة</button>
           <button type="button" onClick={() => setShowParagraphFormat(true)}>خصائص الفقرة</button>
         </aside>}
       <div className={`page-stage${focusMode ? " document-focus" : ""}`} ref={stageRef}>
