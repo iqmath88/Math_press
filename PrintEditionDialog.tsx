@@ -13,13 +13,15 @@ type Props = {
   documentName: string;
   currentPage: number;
   hasWatermark: boolean;
+  coverImage?: string;
   blocked: boolean;
   onClose: () => void;
 };
 
-export default function PrintEditionDialog({ paper, pages, widthMm, heightMm, paperSize, options, onOptions, documentName, currentPage, hasWatermark, blocked, onClose }: Props) {
+export default function PrintEditionDialog({ paper, pages, widthMm, heightMm, paperSize, options, onOptions, documentName, currentPage, hasWatermark, coverImage, blocked, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const job = useRef<AbortController>();
+  const [includeCover,setIncludeCover]=useState(!!coverImage);
   const [first, setFirst] = useState(1);
   const [last, setLast] = useState(pages);
   const [dpi, setDpi] = useState(DEFAULT_PRINT_DPI);
@@ -50,14 +52,15 @@ export default function PrintEditionDialog({ paper, pages, widthMm, heightMm, pa
     setResult(undefined);
     try {
       const { renderPrintEdition } = await import("./printEditionRaster");
-      const blob = await renderPrintEdition(paper, {
+      let blob = await renderPrintEdition(paper, {
         widthMm, heightMm, first, last, dpi, grayscale: !!options.grayscale, signal: controller.signal, onProgress: setProgress,
         onTimings: timings => window.dispatchEvent(new CustomEvent("mathpress-pdf-timings", { detail: timings })),
       });
       controller.signal.throwIfAborted();
+      if(coverImage&&includeCover){const {PDFDocument}=await import("pdf-lib");const pdf=await PDFDocument.load(await blob.arrayBuffer());const image=await pdf.embedPng(coverImage);const page=pdf.insertPage(0,[210/25.4*72,297/25.4*72]);page.drawImage(image,{x:0,y:0,width:page.getWidth(),height:page.getHeight()});blob=new Blob([new Uint8Array(await pdf.save()).buffer],{type:"application/pdf"});controller.signal.throwIfAborted();}
       const name = filename.trim().replace(/[\\/:*?"<>|]/g, "-").replace(/\.pdf$/i, "") || "MathPress";
       const file = new File([blob], name + ".pdf", { type: blob.type });
-      setResult({ file, url: URL.createObjectURL(file), count: last - first + 1 });
+      setResult({ file, url: URL.createObjectURL(file), count: last - first + 1 + (coverImage&&includeCover?1:0) });
     } catch (cause) {
       setError(controller.signal.aborted ? "أُلغي التصدير." : cause instanceof Error ? cause.message : "تعذر إنشاء PDF.");
     } finally {
@@ -71,6 +74,7 @@ export default function PrintEditionDialog({ paper, pages, widthMm, heightMm, pa
     <h2 id="print-edition-title">تصدير PDF نقطي تجريبي</h2>
     <p>{pages} صفحة {paperSize} · {widthMm > heightMm ? "أفقي" : "عمودي"} · {widthMm} × {heightMm} مم</p>
     <p>تتحول الصفحات إلى صور داخل PDF. البحث ونسخ النص غير متاحين. قد تختلف بعض التأثيرات البصرية.</p>
+    {coverImage&&<label><input type="checkbox" checked={includeCover} disabled={busy} onChange={e=>setIncludeCover(e.target.checked)}/> إضافة الغلاف المستقل A4 (300 DPI، دون ترقيم، بالألوان الأصلية)</label>}
     {blocked && <p role="alert">عالج تحذيرات المعاينة قبل التصدير.</p>}
     <div className="grow-row">
       <label>اسم الملف <input value={filename} onChange={e => setFilename(e.target.value)} disabled={busy} /></label>
