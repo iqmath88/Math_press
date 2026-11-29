@@ -466,3 +466,11 @@ The follow-up adds a standalone save-copy action and covers copying while an edi
 The Word batch brings supported section changes into the existing page-break model and retains numbering continuity or documented section restarts. It warns for odd/even parity, column breaks and unsupported compound labels. PDF timing now separates staging font and image waits, clone time, post-clone raster work, embedding and Blob creation. Rendering and compression settings remain as in RC.2.
 
 The release lifecycle test now verifies startup restore without visiting the library. It waits for the replacement editor node before editing or counting MathLive nodes because switching drains the previous document's save queue.
+
+## Current preview checkpoint — Cover Studio 5.1 (2026-11-30)
+
+- Code checkpoint: `1ca50f90e8491741f308ac3af308a592481be537`; package version remains `0.8.0-rc.3`. PR #16 remains draft; its base is `feature/v0.7.0-creative-studio`, not main.
+- Both Actions runs [46314702121](https://github.com/iqmath88/Math_press/actions/runs/46314702121) and [46314695819](https://github.com/iqmath88/Math_press/actions/runs/46314695819) succeeded; Vercel reported success for this code checkpoint. The subsequent documentation commits do not alter application code.
+- Cover implementation: CoverStudio.tsx, CoverGeometry.tsx, coverPhoto.ts, coverDocument.test.ts, CoverGeometry.test.ts and coverPhoto.test.ts. Free-design photo/text/shape layers preserve original images within import budgets; edge-background cleanup is not AI portrait segmentation. Cover presets and active drafts use a separate IndexedDB database. Undo history is session-local.
+- MathDoc 6 can hold a portable A4 300 DPI cover PNG snapshot, optionally prepended during independent PDF export. The editable cover scene is not yet embedded in MathDoc. Direct cover PDF has strip rendering through 600 DPI; PNG export is limited to 300 DPI. Real iPad memory, image filters, export parity, seams, offline recovery and physical print need dedicated verification.
+- Do not merge to production before real-device, print, persistence and performance gates are satisfied. Continue with targeted cover E2E tests, document-specific editable cover assets, grouping, and performance measurement. Existing native Safari print limitations remain; independent PDF is the recommended route.
