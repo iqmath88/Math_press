@@ -105,6 +105,7 @@ export function parseDocument(raw: unknown): MathPressDocument | null {
   const m = page?.marginsMm;
   const margins = m && [m.top, m.right, m.bottom, m.left].every(n => typeof n === "number" && n >= 0 && n < 60)
     ? m : DEFAULT_PAGE.marginsMm;
+  if (d.coverImage !== undefined && (d.schemaVersion !== 6 || typeof d.coverImage !== "string" || d.coverImage.length > 12_000_000 || !/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(d.coverImage))) return null;
   const pageFrame = readPageFrame(d.pageFrame);
   if (d.pageFrame !== undefined && (!pageFrame || d.schemaVersion !== 6)) return null;
   const furniture = readPageFurniture(d.pageFurniture);
@@ -132,6 +133,7 @@ export function parseDocument(raw: unknown): MathPressDocument | null {
     ...(typeof d.numberingStart === "number" && Number.isInteger(d.numberingStart) && d.numberingStart >= 1 && d.numberingStart <= 9999
       ? { numberingStart: d.numberingStart } : {}),
     ...(typeof d.creativeDesign === "string" && designs.some(([id])=>id===d.creativeDesign) ? {creativeDesign:d.creativeDesign} : {}),
+    ...(typeof d.coverImage === "string" ? {coverImage:d.coverImage} : {}),
     ...(furniture ? {pageFurniture:furniture} : {}),
     ...(watermark ? {watermark} : {}),
     ...(pageFrame ? {pageFrame} : {}),
@@ -149,7 +151,7 @@ export const publishingBoxFields = ["frame","font","size","exampleNumber",...adv
 /** Protect additions from readers that cannot preserve their attributes. */
 export function protectEducationalDocument(doc: MathPressDocument): MathPressDocument {
   if (doc.schemaVersion === 6) return doc;
-  if (doc.pageFrame || doc.watermark || doc.pageFurniture || doc.page.size==="Letter" || doc.page.size==="Legal") return {...doc,schemaVersion:6};
+  if (doc.coverImage || doc.pageFrame || doc.watermark || doc.pageFurniture || doc.page.size==="Letter" || doc.page.size==="Legal") return {...doc,schemaVersion:6};
 
   let version = doc.publishingIdentity || doc.page.size !== "A4" ? 5 : doc.schemaVersion;
   const nodes = [doc.content];
