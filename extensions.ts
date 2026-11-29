@@ -11,11 +11,13 @@ import FontFamily from "@tiptap/extension-font-family";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import Placeholder from "@tiptap/extension-placeholder";
-import Image from "@tiptap/extension-image";
+import { StudioShape } from "./StudioShape";
+import { StudioImage } from "./StudioImage";
 import Table from "@tiptap/extension-table";
 import TableRow from "@tiptap/extension-table-row";
 import TableCell from "@tiptap/extension-table-cell";
 import TableHeader from "@tiptap/extension-table-header";
+import { CreativeBlock } from "./CreativeBlock";
 import { MathBlock, MathInline } from "./MathNodes";
 import { Pagination } from "./Pagination";
 import { DocumentSearch } from "./DocumentSearch";
@@ -81,20 +83,6 @@ const FontSize = Extension.create({
     return {
       setFontSize: size => ({ chain }) => chain().setMark("textStyle", { fontSize: size }).run(),
       unsetFontSize: () => ({ chain }) => chain().setMark("textStyle", { fontSize: null }).removeEmptyTextStyle().run()
-    };
-  }
-});
-
-/** صورة بعرض قابل للتحكم (نسبة مئوية). */
-const ResizableImage = Image.extend({
-  addAttributes() {
-    return {
-      ...this.parent?.(),
-      width: {
-        default: null,
-        parseHTML: el => (el as HTMLElement).style.width || null,
-        renderHTML: attrs => (attrs.width ? { style: `width:${attrs.width}` } : {})
-      }
     };
   }
 });
@@ -191,6 +179,24 @@ const TrailingParagraph = Extension.create({
   }
 });
 
+const tableCellDesign = {
+  fill: {
+    default:null, parseHTML:(el:HTMLElement)=>el.dataset.cellFill ?? null,
+    renderHTML:(attrs:Record<string,unknown>)=>typeof attrs.fill==="string" && /^#[0-9a-f]{6}$/i.test(attrs.fill)
+      ? {"data-cell-fill":attrs.fill,style:`background-color:${attrs.fill}`} : {}
+  },
+  borderInk: {
+    default:null, parseHTML:(el:HTMLElement)=>el.dataset.cellBorder ?? null,
+    renderHTML:(attrs:Record<string,unknown>)=>typeof attrs.borderInk==="string" && /^#[0-9a-f]{6}$/i.test(attrs.borderInk)
+      ? {"data-cell-border":attrs.borderInk,style:`border-color:${attrs.borderInk}`} : {}
+  },
+  cellAlign: {
+    default:null, parseHTML:(el:HTMLElement)=>el.dataset.cellAlign ?? null,
+    renderHTML:(attrs:Record<string,unknown>)=>["start","center","end"].includes(String(attrs.cellAlign))
+      ? {"data-cell-align":attrs.cellAlign,style:`text-align:${attrs.cellAlign}`} : {}
+  }
+};
+
 export function buildExtensions() {
   return [
     StarterKit.configure({ document: false, heading: { levels: [1, 2, 3] }, codeBlock: false }),
@@ -205,14 +211,16 @@ export function buildExtensions() {
     Highlight.configure({ multicolor: true }),
     TextAlign.configure({ types: ["heading", "paragraph"] }),
     Direction,
-    ResizableImage.configure({ inline: false, allowBase64: true }),
+    StudioShape,
+    StudioImage.configure({ inline: false, allowBase64: true }),
     Table.configure({ resizable: false }),
     TableRow,
     TableHeader,
-    TableCell,
+    TableCell.extend({addAttributes(){return {...this.parent?.(),...tableCellDesign};}}),
     Placeholder.configure({ placeholder: "ابدأ الكتابة هنا…" }),
     MathInline,
     MathBlock,
+    CreativeBlock,
     GraphNode,
     Columns,
     Column,

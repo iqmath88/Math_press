@@ -137,6 +137,93 @@ describe("DOCX import", () => {
     expect(d[2].content!.length).toBe(2);
   });
 
+  it("retains explicit page breaks in RTL lists and reports unknown drawings", async () => {
+    const list = '<w:bidi/><w:numPr><w:numId w:val="1"/></w:numPr>';
+    const body = p(r("بند سابق"), list) +
+      p(r("بند جديد"), '<w:pageBreakBefore/>' + list) +
+      p(r("قبل") + '<w:r><w:br w:type="page"/></w:r>' + r("بعد"), list) +
+      p('<w:r><w:drawing/></w:r>');
+    const result = await importDocx(await makeDocx(body));
+    const blocks = result.content.content!;
+    expect(blocks.map(block => block.type)).toEqual(["bulletList", "pageBreak", "bulletList", "pageBreak", "paragraph", "paragraph"]);
+    expect(blocks[2].attrs?.dir).toBe("rtl");
+    expect(blocks[4].content?.[0].text).toBe("بعد");
+    expect(result.stats).toMatchObject({ images: 0, unresolvedImages: 1 });
+    expect(result.warnings.join(" ")).toContain("[صورة]");
+  });
+
+  it("keeps discretionary hyphens and reports private-use glyphs", async () => {
+    const result = await importDocx(await makeDocx(p(
+      '<w:r><w:t>نص</w:t><w:noBreakHyphen/><w:t>متصل</w:t><w:softHyphen/><w:sym w:char="2212"/><w:sym w:char="F061"/></w:r>'
+    )));
+    expect(result.content.content?.[0].content?.[0].text).toBe("نص\u2011متصل\u00ad−[رمز Word]");
+    expect(result.warnings.join(" ")).toContain("خط خاص");
+  });
+
+  it("continues Word numbering after manual breaks and respects start overrides", async () => {
+    const item = (id: number, value: string, pageBreak = "") =>
+      p(r(value), `${pageBreak}<w:bidi/><w:numPr><w:numId w:val="${id}"/></w:numPr>`);
+    const zip = await JSZip.loadAsync(await makeDocx(item(2, "أ") +
+      item(2, "ب", "<w:pageBreakBefore/>") + item(3, "ج") + item(2, "د")));
+    zip.file("word/numbering.xml", `<w:numbering ${NS}>
+      <w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="4"/><w:numFmt w:val="decimal"/></w:lvl></w:abstractNum>
+      <w:num w:numId="2"><w:abstractNumId w:val="0"/></w:num>
+      <w:num w:numId="3"><w:abstractNumId w:val="0"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="12"/></w:lvlOverride></w:num>
+    </w:numbering>`);
+    const result = await importDocx(await zip.generateAsync({ type: "arraybuffer" }));
+    expect(result.content.content?.map(node => node.type === "pageBreak" ? "break" : node.attrs?.start))
+      .toEqual([4, "break", 5, 12, 6]);
+  });
+
+  it("preserves the new section's page break and continues numbered items", async () => {
+    const item = (value: string, section = "") =>
+      p(r(value), `<w:bidi/><w:numPr><w:numId w:val="2"/></w:numPr>${section}`);
+    const data = item("أ", '<w:sectPr><w:type w:val="continuous"/></w:sectPr>') +
+      item("ب") + '<w:sectPr><w:type w:val="nextPage"/></w:sectPr>';
+    const result = await importDocx(await makeDocx(data));
+    expect(result.content.content?.map(node => [node.type, node.attrs?.start]))
+      .toEqual([["orderedList", 1], ["pageBreak", undefined], ["orderedList", 2]]);
+    expect(result.warnings.join(" ")).toContain("إعدادات صفحة مشتركة");
+  });
+
+  it("warns about section parity and honors explicit section numbering restarts", async () => {
+    const item = (value: string, section = "") =>
+      p(r(value), `<w:numPr><w:numId w:val="2"/></w:numPr>${section}`);
+    const data = item("أ", '<w:sectPr/>') + item("ب", '<w:sectPr/>') +
+      item("ج") + '<w:sectPr><w:type w:val="oddPage"/></w:sectPr>';
+    const zip = await JSZip.loadAsync(await makeDocx(data));
+    zip.file("word/numbering.xml", `<w:numbering ${NS} xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml">
+      <w:abstractNum w:abstractNumId="0" w15:restartNumberingAfterBreak="1">
+        <w:lvl w:ilvl="0"><w:start w:val="3"/><w:numFmt w:val="decimal"/></w:lvl>
+      </w:abstractNum>
+      <w:num w:numId="2"><w:abstractNumId w:val="0"/></w:num>
+    </w:numbering>`);
+    const result = await importDocx(await zip.generateAsync({ type: "arraybuffer" }));
+    expect(result.content.content?.map(node => node.type === "pageBreak" ? "break" : node.attrs?.start))
+      .toEqual([3, "break", 3, "break", 3]);
+    expect(result.warnings.join(" ")).toContain("صفحة فردية أو زوجية");
+  });
+
+  it("keeps distinct nested list markers and reports unsupported compound formats", async () => {
+    const item = (value: string, id: number, level: number) =>
+      p(r(value), `<w:numPr><w:numId w:val="${id}"/><w:ilvl w:val="${level}"/></w:numPr>`);
+    const zip = await JSZip.loadAsync(await makeDocx(item("أ", 1, 0) + item("ب", 1, 1) + item("ج", 2, 1)));
+    zip.file("word/numbering.xml", `<w:numbering ${NS}>
+      <w:abstractNum w:abstractNumId="0">
+        <w:lvl w:ilvl="0"><w:numFmt w:val="decimal"/></w:lvl>
+        <w:lvl w:ilvl="1"><w:numFmt w:val="lowerLetter"/><w:lvlText w:val="%1.%2."/></w:lvl>
+      </w:abstractNum>
+      <w:abstractNum w:abstractNumId="1"><w:lvl w:ilvl="1"><w:numFmt w:val="none"/></w:lvl></w:abstractNum>
+      <w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>
+      <w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num>
+    </w:numbering>`);
+    const result = await importDocx(await zip.generateAsync({ type: "arraybuffer" }));
+    const nested = result.content.content?.[0].content?.[0].content?.slice(1);
+    expect(nested?.map(node => [node.type, node.attrs?.listNumbering ?? null]))
+      .toEqual([["orderedList", null], ["orderedList", "none"]]);
+    expect(result.warnings.join(" ")).toContain("المركّبة");
+  });
+
   it("detects lists whose numbering comes from the paragraph style (e.g. List Bullet)", async () => {
     const buf = await makeDocx(p(r("أ"), `<w:pStyle w:val="ListBullet"/>`) + p(r("ب"), `<w:pStyle w:val="ListBullet2"/>`));
     const z = await JSZip.loadAsync(buf);

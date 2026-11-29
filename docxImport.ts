@@ -61,7 +61,7 @@ const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
 const WP = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
 
 export type ImportStats = {
-  paragraphs: number; headings: number; lists: number; tables: number; images: number; equations: number; mathType: number;
+  paragraphs: number; headings: number; lists: number; tables: number; images: number; equations: number; mathType: number; unresolvedImages: number;
 };
 export type ImportResult = {
   content: JSONContent;
@@ -87,7 +87,8 @@ type StyleInfo = { name: string; outline: number | null; num: { numId: string; l
 
 type Ctx = {
   styles: Map<string, StyleInfo>;
-  numbering: Map<string, boolean>; // "numId:ilvl" => ordered
+  numbering: Map<string, ListNumbering>;
+  nextListNumber: Map<string, number>;
   rels: Map<string, string>;
   zip: JSZip;
   baseSz: number; // نقطة
@@ -149,8 +150,11 @@ function readStyles(doc: Document | null) {
   return { map, baseSz, baseCs };
 }
 
-function readNumbering(doc: Document | null): Map<string, boolean> {
-  const out = new Map<string, boolean>();
+const W15 = "http://schemas.microsoft.com/office/word/2012/wordml";
+type ListNumbering = { ordered: boolean; start: number; restartAt: number; restartAfterSection: boolean; format: string; compound: boolean };
+
+function readNumbering(doc: Document | null): Map<string, ListNumbering> {
+  const out = new Map<string, ListNumbering>();
   if (!doc) return out;
   const root = doc.documentElement;
   const abstracts = new Map<string, Element>();
@@ -159,9 +163,25 @@ function readNumbering(doc: Document | null): Map<string, boolean> {
     const numId = n.getAttributeNS(W, "numId") ?? "";
     const abs = abstracts.get(wVal(wChild(n, "abstractNumId")) ?? "");
     if (!abs) continue;
-    for (const lvl of kids(abs).filter(c => isW(c, "lvl"))) {
-      const ilvl = lvl.getAttributeNS(W, "ilvl") ?? "0";
-      out.set(`${numId}:${ilvl}`, wVal(wChild(lvl, "numFmt")) !== "bullet");
+    const restartAfterSection = ["1", "true", "on"].includes(abs.getAttributeNS(W15, "restartNumberingAfterBreak") ?? "");
+    const levels = new Map(kids(abs).filter(c => isW(c, "lvl"))
+      .map(lvl => [lvl.getAttributeNS(W, "ilvl") ?? "0", { lvl, start: null as string | null }]));
+    for (const override of kids(n).filter(c => isW(c, "lvlOverride"))) {
+      const level = override.getAttributeNS(W, "ilvl") ?? "0";
+      const lvl = wChild(override, "lvl") ?? levels.get(level)?.lvl;
+      if (lvl) levels.set(level, { lvl, start: wVal(wChild(override, "startOverride")) });
+    }
+    for (const [level, { lvl, start }] of levels) {
+      const value = Number(start ?? wVal(wChild(lvl, "start")) ?? 1);
+      const restart = Number(wVal(wChild(lvl, "lvlRestart")) ?? level);
+      const format = wVal(wChild(lvl, "numFmt")) ?? "decimal";
+      const label = wVal(wChild(lvl, "lvlText")) ?? "";
+      out.set(`${numId}:${level}`, {
+        ordered: format !== "bullet", format, compound: (label.match(/%[1-9]/g)?.length ?? 0) > 1,
+        start: Number.isSafeInteger(value) && value >= 0 ? value : 1,
+        restartAfterSection,
+        restartAt: Number.isInteger(restart) && restart >= 0 && restart <= Number(level) ? restart : Number(level)
+      });
     }
   }
   return out;
@@ -245,7 +265,18 @@ async function runPieces(run: Element, ctx: Ctx, allowLayout: boolean): Promise<
     switch (c.localName) {
       case "t": text(c.textContent ?? ""); break;
       case "tab": text(" "); break;
-      case "noBreakHyphen": text("-"); break;
+      case "noBreakHyphen": text("\u2011"); break;
+      case "softHyphen": text("\u00ad"); break;
+      case "sym": {
+        const char = c.getAttributeNS(W, "char");
+        const code = char && /^[0-9a-f]{4}$/i.test(char) ? parseInt(char, 16) : 0;
+        if (code >= 32 && !(code >= 0xd800 && code <= 0xf8ff)) text(String.fromCharCode(code));
+        else {
+          ctx.warnings.add("بعض رموز Word تعتمد على خط خاص. راجع مواضع [رمز Word] في المستند.");
+          text("[رمز Word]");
+        }
+        break;
+      }
       case "br": {
         const type = c.getAttributeNS(W, "type");
         if (type === "page" && allowLayout) out.push({ kind: "block", node: { type: "pageBreak" } });
@@ -257,12 +288,13 @@ async function runPieces(run: Element, ctx: Ctx, allowLayout: boolean): Promise<
         const rid = blip?.getAttributeNS(R, "embed");
         const ext = c.getElementsByTagNameNS(WP, "extent")[0];
         const cx = Number(ext?.getAttribute("cx") ?? 0);
-        ctx.stats.images++;
         const src = rid ? await loadImage(ctx, rid) : null;
         if (src) {
+          ctx.stats.images++;
           const pct = cx > 0 ? Math.max(10, Math.min(100, Math.round((cx / 6264000) * 100))) : 60;
           out.push({ kind: "block", node: { type: "image", attrs: { src, width: `${pct}%` } } });
         } else {
+          ctx.stats.unresolvedImages++;
           out.push({ kind: "inline", node: { type: "text", text: "[صورة]", marks: [{ type: "highlight", attrs: { color: "#fde68a" } }] } });
         }
         break;
@@ -276,8 +308,8 @@ async function runPieces(run: Element, ctx: Ctx, allowLayout: boolean): Promise<
           ctx.stats.mathType++;
           out.push({ kind: "inline", node: { type: "text", text: "[معادلة MathType]", marks: [{ type: "highlight", attrs: { color: "#fde68a" } }] } });
         } else if (rid) {
-          ctx.stats.images++;
           const src = await loadImage(ctx, rid);
+          if (src) ctx.stats.images++; else ctx.stats.unresolvedImages++;
           out.push(src
             ? { kind: "block", node: { type: "image", attrs: { src } } }
             : { kind: "inline", node: { type: "text", text: "[صورة]", marks: [{ type: "highlight", attrs: { color: "#fde68a" } }] } });
@@ -329,6 +361,7 @@ type ParaInfo = {
   blocks: JSONContent[];
   heading: number | null;
   list: { numId: string; level: number } | null;
+  direction: "rtl" | "ltr";
 };
 
 async function convertParagraph(p: Element, ctx: Ctx, allowLayout: boolean): Promise<ParaInfo> {
@@ -357,14 +390,14 @@ async function convertParagraph(p: Element, ctx: Ctx, allowLayout: boolean): Pro
   }
   const direct = numPr && numId ? { numId, level: Number(wVal(wChild(numPr, "ilvl")) ?? 0) || 0 } : null;
   const chosen = direct ?? inherited;
-  const list = !heading && chosen && chosen.numId !== "0" ? chosen : null;
+  const list = !heading && chosen && chosen.numId !== "0" ? { ...chosen, level: Math.max(0, Math.min(8, Math.trunc(chosen.level))) } : null;
 
   const pieces = await inlineChildren(p, ctx, allowLayout);
   const blocks: JSONContent[] = [];
   if (wFlag(wChild(pPr, "pageBreakBefore")) && allowLayout) blocks.push({ type: "pageBreak" });
 
   const plain = pieces.filter(x => x.kind === "inline").map(x => x.node.text ?? "").join("");
-  const bidi = !!wChild(pPr, "bidi");
+  const bidi = wFlag(wChild(pPr, "bidi"));
   const arabic = (plain.match(new RegExp(ARABIC.source, "g")) ?? []).length;
   const latin = (plain.match(/[A-Za-z]/g) ?? []).length;
   const rtl = bidi || (arabic > 0 && arabic >= latin);
@@ -412,26 +445,31 @@ async function convertParagraph(p: Element, ctx: Ctx, allowLayout: boolean): Pro
   }
 
   if (heading) ctx.stats.headings++; else if (!list) ctx.stats.paragraphs++;
-  return { blocks, heading, list };
+  return { blocks, heading, list, direction: rtl ? "rtl" : "ltr" };
 }
 
 /* -------------------------------- القوائم -------------------------------- */
 
-type ListItem = { level: number; ordered: boolean; numId: string; blocks: JSONContent[] };
+type ListItem = { level: number; ordered: boolean; numId: string; direction: "rtl" | "ltr"; start?: number; hideNumber?: boolean; blocks: JSONContent[] };
 
 function buildList(items: ListItem[]): JSONContent {
-  type Frame = { level: number; list: JSONContent };
-  const mk = (ordered: boolean): JSONContent => ({ type: ordered ? "orderedList" : "bulletList", content: [] });
+  type Frame = { item: ListItem; list: JSONContent };
+  const mk = (item: ListItem): JSONContent => ({ type: item.ordered ? "orderedList" : "bulletList", attrs: { dir: item.direction, ...(item.ordered ? { start: item.start ?? 1 } : {}), ...(item.hideNumber ? { listNumbering: "none" } : {}) }, content: [] });
   const stack: Frame[] = [];
   for (const it of items) {
-    while (stack.length > 1 && it.level < stack[stack.length - 1].level) stack.pop();
-    if (!stack.length) stack.push({ level: it.level, list: mk(it.ordered) });
-    else if (it.level > stack[stack.length - 1].level) {
+    while (stack.length > 1) {
+      const previous = stack[stack.length - 1].item;
+      if (it.level > previous.level || (it.level === previous.level && it.ordered === previous.ordered &&
+        it.numId === previous.numId && it.direction === previous.direction)) break;
+      stack.pop();
+    }
+    if (!stack.length) stack.push({ item: it, list: mk(it) });
+    else if (it.level > stack[stack.length - 1].item.level) {
       const parent = stack[stack.length - 1].list;
       const last = parent.content![parent.content!.length - 1];
-      const nested = mk(it.ordered);
+      const nested = mk(it);
       if (last) last.content!.push(nested);
-      stack.push({ level: it.level, list: nested });
+      stack.push({ item: it, list: nested });
     }
     const blocks = it.blocks.length ? [...it.blocks] : [{ type: "paragraph" }];
     if (blocks[0].type !== "paragraph") blocks.unshift({ type: "paragraph" });
@@ -486,8 +524,29 @@ async function convertTable(tbl: Element, ctx: Ctx): Promise<JSONContent | null>
 
 /* --------------------------------- الجسم --------------------------------- */
 
+function sectionStartsAfter(children: Element[]) {
+  const boundaries = new Map<Element, string>();
+  let nextSection: Element | null = null;
+  for (let i = children.length - 1; i >= 0; i--) {
+    const child = children[i];
+    if (isW(child, "sectPr")) {
+      nextSection = child;
+      continue;
+    }
+    const end = isW(child, "p") ? wChild(wChild(child, "pPr"), "sectPr") : null;
+    if (!end) continue;
+    // The paragraph stores the section it closes. The following section
+    // declares whether it starts on a new page or continues on this one.
+    if (nextSection || i < children.length - 1)
+      boundaries.set(child, wVal(wChild(nextSection, "type")) ?? "nextPage");
+    nextSection = end;
+  }
+  return boundaries;
+}
+
 async function convertBody(children: Element[], ctx: Ctx, allowLayout: boolean): Promise<JSONContent[]> {
   const out: JSONContent[] = [];
+  const sectionBoundaries = allowLayout ? sectionStartsAfter(children) : new Map<Element, string>();
   let pending: ListItem[] = [];
   const flushList = () => {
     if (pending.length) { ctx.stats.lists++; out.push(buildList(pending)); pending = []; }
@@ -496,13 +555,54 @@ async function convertBody(children: Element[], ctx: Ctx, allowLayout: boolean):
     if (isW(el, "p")) {
       const info = await convertParagraph(el, ctx, allowLayout);
       if (info.list) {
-        const ordered = ctx.numbering.get(`${info.list.numId}:${info.list.level}`) ?? false;
+        const { numId, level } = info.list;
+        const key = `${numId}:${level}`;
+        const numbering = ctx.numbering.get(key);
+        const ordered = numbering?.ordered ?? false;
+        if (numbering && (numbering.compound || !["decimal", "bullet", "none"].includes(numbering.format)))
+          ctx.warnings.add("بعض علامات القوائم المخصّصة أو المركّبة تُعرض كأرقام مستقلة؛ راجع ترقيم الفروع مع الأصل.");
+        // Word uses one counter per numbering instance and level. A page
+        // break ends a rendered list but does not create a new Word instance.
+        for (let deeper = level + 1; deeper <= 8; deeper++) {
+          const counter = `${numId}:${deeper}`;
+          if (ctx.numbering.get(counter)?.restartAt === level + 1) ctx.nextListNumber.delete(counter);
+        }
+        const start = ordered ? ctx.nextListNumber.get(key) ?? numbering?.start ?? 1 : undefined;
+        if (start !== undefined) ctx.nextListNumber.set(key, start + 1);
         // تغيّر نظام الترقيم عند المستوى الأعلى يبدأ قائمة جديدة (نقطية ثم مرقمة مثلًا).
-        if (pending.length && info.list.level <= pending[0].level && (info.list.numId !== pending[0].numId || ordered !== pending[0].ordered)) flushList();
-        pending.push({ level: info.list.level, ordered, numId: info.list.numId, blocks: info.blocks.filter(b => b.type !== "pageBreak") });
+        if (pending.length && info.list.level <= pending[0].level && (numId !== pending[0].numId || ordered !== pending[0].ordered || info.direction !== pending[0].direction)) flushList();
+        const item = { level, ordered, numId, start, hideNumber: numbering?.format === "none", direction: info.direction };
+        const breakAt = info.blocks.findIndex(block => block.type === "pageBreak");
+        if (breakAt === -1) pending.push({ ...item, blocks: info.blocks });
+        else {
+          if (breakAt > 0) pending.push({ ...item, blocks: info.blocks.slice(0, breakAt) });
+          flushList();
+          out.push(info.blocks[breakAt]);
+          const remainder = info.blocks.slice(breakAt + 1);
+          if (breakAt === 0 && !remainder.some(block => block.type === "pageBreak"))
+            pending.push({ ...item, blocks: remainder });
+          else {
+            out.push(...remainder);
+            ctx.warnings.add("حُفظ فاصل داخل عنصر قائمة؛ راجع تسلسل الترقيم وتنسيق استمرار العنصر.");
+          }
+        }
       } else {
         flushList();
         out.push(...info.blocks);
+      }
+      const sectionStart = sectionBoundaries.get(el);
+      if (sectionStart) {
+        flushList();
+        for (const key of ctx.nextListNumber.keys()) {
+          if (ctx.numbering.get(key)?.restartAfterSection) ctx.nextListNumber.delete(key);
+        }
+        if (["nextPage", "oddPage", "evenPage"].includes(sectionStart) && out.at(-1)?.type !== "pageBreak")
+          out.push({ type: "pageBreak" });
+        if (["oddPage", "evenPage"].includes(sectionStart))
+          ctx.warnings.add("نُقل فاصل القسم إلى صفحة جديدة دون فرض صفحة فردية أو زوجية.");
+        if (sectionStart === "nextColumn")
+          ctx.warnings.add("لم يُنقل فاصل عمود القسم لأن المستند يستخدم عمودًا واحدًا.");
+        ctx.warnings.add("يستخدم MathPress إعدادات صفحة مشتركة للأقسام المستوردة.");
       }
     } else if (isW(el, "tbl")) {
       flushList();
@@ -593,8 +693,8 @@ export async function importDocx(buffer: ArrayBuffer): Promise<ImportResult> {
 
   const ctx: Ctx = {
     styles: styles.map, numbering, rels, zip, baseSz: styles.baseSz, baseCs: styles.baseCs,
-    stats: { paragraphs: 0, headings: 0, lists: 0, tables: 0, images: 0, equations: 0, mathType: 0 },
-    warnings: new Set(), images: new Map()
+    stats: { paragraphs: 0, headings: 0, lists: 0, tables: 0, images: 0, equations: 0, mathType: 0, unresolvedImages: 0 },
+    warnings: new Set(), images: new Map(), nextListNumber: new Map()
   };
 
   const body = kids(docXml.documentElement).find(c => isW(c, "body"));
@@ -602,6 +702,8 @@ export async function importDocx(buffer: ArrayBuffer): Promise<ImportResult> {
   let content = await convertBody(kids(body), ctx, true);
   if (!content.length) content = [{ type: "paragraph" }];
 
+  if (ctx.stats.unresolvedImages > 0)
+    ctx.warnings.add(`${ctx.stats.unresolvedImages} عنصر رسم أو صورة تعذّر نقله؛ تظهر علامة [صورة] في موضعه.`);
   if (ctx.stats.mathType > 0) {
     ctx.warnings.add(
       `${ctx.stats.mathType} معادلة بصيغة MathType لم تُحوَّل (وُضعت مكانها علامة [معادلة MathType]). في Word: من تبويب MathType اختر «Convert Equations» وحوّلها إلى «Office Math»، ثم احفظ الملف وأعد استيراده.`

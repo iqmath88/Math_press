@@ -1,5 +1,18 @@
 # MathPress — محرر الرياضيات الاحترافي
 
+## v0.8.0-rc.3 preview
+
+See the [Arabic guide](GUIDE-AR.md) and [device acceptance checklist](RC-ACCEPTANCE.md) for publishing, backup and recovery.
+
+
+### v0.8.0-alpha.15 preview
+
+Page settings include five physical page frames, optional safe-area guides, logo
+background cleanup and a local publishing identity library. Identities store
+appearance settings in IndexedDB and can be transferred as JSON. Use independent
+PDF export for printing from Safari while native print remains experimental.
+
+
 محرر مستندات عربي (RTL) للملازم والملخصات الرياضية، يعمل كتطبيق ويب تقدمي (PWA) على Windows وiPad، ويحفظ كل شيء محليًا على الجهاز.
 
 ## الإصدار 0.5.1
@@ -85,3 +98,7 @@ npm run build
 - استيراد ألوان المعادلات من Word (الأحمر/الكحلي…) كـ `\textcolor`.
 - خلفية الصفحة: تُستخرج صورة الرأس (الإطار/الورق الرسمي) تلقائيًا عند استيراد Word، أو تُرفع من «إعدادات الصفحة»؛ تتكرر في كل صفحة وتُطبع.
 - ترقيم الصفحات يُطفأ تلقائيًا عند وجود خلفية مستوردة (يمكن تشغيله من الإعدادات).
+
+### Professional Publishing Studio release candidate
+
+The release candidate combines editable educational boxes, publishing identities and an offline template gallery. Personal templates export as MathDoc with original images embedded. Publishing identities can also be transferred as JSON. See [Creative Studio](CREATIVE-STUDIO.md) for MathDoc compatibility and [release checks](GLASS-STUDIO-FOLLOWUP.md) for upgrade and manual acceptance.

@@ -25,12 +25,9 @@ const { chromium } = require("playwright-core");
     await page.close({ runBeforeUnload: false });
     page = await context.newPage();
     await page.goto(url);
-    await tab("ملف").click();
-    await button("المستندات المحفوظة على هذا الجهاز").click();
-    await page.locator(".library-open").filter({ hasText: "نسخة اعتماد الاسترداد" }).click();
     await source().getByText("نص محفوظ قبل إغلاق النافذة").waitFor();
-
     const original = await page.getByLabel("عنوان المستند").inputValue();
+    assert.equal(original, "نسخة اعتماد الاسترداد");
     await tab("ملف").click();
     await page.locator('input[accept^=".mathdoc"]').setInputFiles({
       name: "unsupported.mathdoc", mimeType: "application/json",
@@ -57,9 +54,19 @@ const { chromium } = require("playwright-core");
         usedBytes: (await cdp.send("Runtime.getHeapUsage")).usedSize
       };
     }
+    async function openBlank() {
+      const previous = await source().elementHandle();
+      try {
+        await button("مستند فارغ").click();
+        await page.waitForFunction(former => {
+          const next = document.querySelector(".editor-source .mp-editor");
+          return next && next !== former;
+        }, previous);
+      } finally { await previous.dispose(); }
+    }
     async function stress(rounds) {
       for (let round = 0; round < rounds; round++) {
-        await button("مستند فارغ").click();
+        await openBlank();
         await source().evaluate((node, index) => {
           node.editor.commands.setContent({
             type: "doc", content: Array.from({ length: 12 }, (_, i) => ({
@@ -68,7 +75,7 @@ const { chromium } = require("playwright-core");
           });
         }, round);
         assert.equal(await source().locator("math-field").count(), 12);
-        await button("مستند فارغ").click();
+        await openBlank();
         assert.equal(await source().locator("math-field").count(), 0);
       }
       await page.getByText("محفوظ محليًا", { exact: true }).waitFor();

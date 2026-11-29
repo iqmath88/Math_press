@@ -34,3 +34,31 @@ MathLive داخل NodeView يدوي (بلا React). الخطوط تُضمَّن 
 ## العمل المتبقي
 
 يتطلب الإصدار المستقر تقسيم الفقرات والقوائم والجداول الطويلة داخل الكتلة، واستمرار الترقيم وتكرار رؤوس الجداول، والتحقق من أثر ذلك على المؤشر والتراجع. يحتاج الاسترداد بعد توقف التطبيق ومراجعة TipTap واختبار الأجهزة الفعلية إلى تحقق إضافي.
+
+## Editor and publishing boundary
+
+React document settings and the last complete persistence snapshot have
+different lifecycles. ProseMirror manages editable content, selection and
+history. A committed document update synchronously refreshes the saved
+snapshot and schedules IndexedDB persistence. Rendering the application shell
+does not require routing the content through App state. Settings changes
+compose with the latest content. Explicit export, new-document and print
+actions finish an active visible equation draft before taking the snapshot or
+replacing the editor. Cancellation still restores the previously accepted
+value. Thumbnail-label work subscribes only while the page list is visible.
+
+Print Edition remains lazy and receives the prepared print paper. Per-page
+temporary DOM is separate from the editable document. The raster clone
+receives the active sheet and normalized style rules. Each canvas and its
+image object URLs are released after the page, including on cancellation.
+
+### Release candidate import boundary
+
+DOCX import creates a new document after parsing. It preserves explicit list
+page breaks as document blocks rather than hiding them in list markup.
+The import report identifies unsupported images and embedded equations.
+A generated classroom fixture checks the Word-to-editor-to-backup-to-print
+path. Main and production remain gated on RC acceptance.
+
+## RC.3 document persistence
+The editor mounts after IndexedDB bootstrap. Revision checks and active-document metadata share the document transaction. Recovery records use reserved keys in the existing store so the IndexedDB and MathDoc schema versions remain unchanged. See DATA-PERSISTENCE-AND-RECOVERY.md.

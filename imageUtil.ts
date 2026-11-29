@@ -23,9 +23,9 @@ export async function fileToDataUrl(file: File, maxDim = 1600): Promise<string> 
   const ctx = canvas.getContext("2d");
   if (!ctx) return original;
   ctx.fillStyle = "#fff";
-  if (file.type !== "image/png") ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (file.type === "image/jpeg") ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  return file.type === "image/png" ? canvas.toDataURL("image/png") : canvas.toDataURL("image/jpeg", 0.9);
+  return file.type === "image/jpeg" ? canvas.toDataURL("image/jpeg", 0.9) : canvas.toDataURL("image/png");
 }
 
 /** يصغّر صورة data URL إلى بعد أقصى (للخلفيات الكبيرة)، ويُبقي الأصل إن تعذّر الأمر. */

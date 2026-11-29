@@ -1,3 +1,8 @@
+import { Save } from "lucide-react";
+import QuickCommands, { type QuickCommand } from "./QuickCommands";
+import { educationBlock, solvedExample } from "./creativeDesign";
+import type {Transaction} from "@tiptap/pm/state";
+import { NodeSelection } from "@tiptap/pm/state";
 import { useEffect, useReducer, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
@@ -9,7 +14,8 @@ import {
   RectangleHorizontal, RectangleVertical, ChevronUp, ChevronDown, FileUp, FileText
 } from "lucide-react";
 import type { PageSettings } from "./types";
-import { fileToDataUrl } from "./imageUtil";
+import type { PageDesignSection } from "./PageSettingsDialog";
+import { storeImage } from "./imageAssets";
 import { returnFromMath } from "./MathNodes";
 import type { MathfieldElement } from "mathlive";
 
@@ -32,10 +38,13 @@ export type RibbonActions = {
   onNewBlank?: () => void;
   onLibrary: () => void;
   onExport: () => void;
+  onSave: () => void;
+  onSaveCopy?: () => void;
   onOpenFile: (file: File) => void;
   onOpenWord: (file: File) => void;
   onPrint: () => void;
-  onPageSettings: () => void;
+  onNormalizeNumbers?: () => void;
+  onPageSettings: (section?: PageDesignSection) => void;
   onQuickPage: (patch: { orientation?: "portrait" | "landscape"; marginMm?: number }) => void;
 };
 
@@ -48,6 +57,7 @@ type Props = {
   educationalTools?: ReactNode;
   onProperties?: () => void;
   propertiesOpen?: boolean;
+  designToggle?: ReactNode;
   viewTools?: ReactNode;
   paragraphTools?: ReactNode;
   mathTools?: ReactNode;
@@ -104,10 +114,23 @@ function Group(props: { title: string; children: ReactNode; rows?: boolean }) {
 
 const Row = ({ children }: { children: ReactNode }) => <div className="rb-line">{children}</div>;
 
-export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, educationalTools, viewTools, paragraphTools, mathTools, onGraph, onError, onProperties, propertiesOpen }: Props) {
+export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, educationalTools, viewTools, paragraphTools, mathTools, onGraph, onError, onProperties, propertiesOpen, designToggle }: Props) {
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const [tab, setTab] = useState<TabId>("home");
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches);
+  const [commandsOpen, setCommandsOpen] = useState(false);
+  useEffect(() => {
+    const dom = editor.view.dom;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey &&
+          event.code === "KeyK" && event.target === dom && !event.isComposing) {
+        event.preventDefault();
+        setCommandsOpen(true);
+      }
+    };
+    dom.addEventListener("keydown", onKeyDown);
+    return () => dom.removeEventListener("keydown", onKeyDown);
+  }, [editor]);
   const fileRef = useRef<HTMLInputElement>(null);
   const openRef = useRef<HTMLInputElement>(null);
   const wordRef = useRef<HTMLInputElement>(null);
@@ -115,8 +138,11 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
 
   // الشريط يحدّث نفسه عند كل تغيير في المحرر، فلا يحتاج المحرر إلى إعادة رسم كاملة مع كل ضغطة مفتاح.
   useEffect(() => {
-    editor.on("transaction", rerender);
-    return () => { editor.off("transaction", rerender); };
+    const refresh = ({transaction}:{transaction:Transaction}) => {
+      if (transaction.docChanged || transaction.selectionSet || transaction.storedMarksSet) rerender();
+    };
+    editor.on("transaction", refresh);
+    return () => { editor.off("transaction", refresh); };
   }, [editor]);
 
   const chain = () => editor.chain().focus();
@@ -145,9 +171,17 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
 
   const pickImage = async (file?: File) => {
     if (!file) return;
+    const { doc, selection } = editor.state;
     try {
-      const src = await fileToDataUrl(file);
-      if (!editor.isDestroyed) chain().setImage({ src, alt: file.name }).run();
+      const src = await storeImage(file);
+      if (editor.isDestroyed) return;
+      if (editor.state.doc !== doc) {
+        onError("تغيّر المستند أثناء قراءة الصورة. أعد الإدراج في الموضع المطلوب.");
+        return;
+      }
+      const target = selection instanceof NodeSelection ? selection.to : { from: selection.from, to: selection.to };
+      if (!chain().insertContentAt(target, { type: "image", attrs: { src, alt: file.name } }).run())
+        onError("تعذر إدراج الصورة في الموضع المحدد.");
     } catch (e) {
       onError(e instanceof Error ? e.message : "تعذر إدراج الصورة");
     }
@@ -161,7 +195,7 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
     { id: "home", label: "الرئيسية" },
     { id: "insert", label: "إدراج" },
     ...(mathTools ? [{ id: "math" as const, label: "رياضيات" }] : []),
-    ...(educationalTools ? [{ id: "styles" as const, label: "أنماط" }] : []),
+    ...(educationalTools ? [{ id: "styles" as const, label: "تصميم" }] : []),
     { id: "layout", label: "الصفحة" },
     ...(viewTools ? [{ id: "view" as const, label: "عرض" }] : []),
     ...(ctx ? [{ id: "ctx" as TabId, label: CTX_LABEL[ctx], ctx: true }] : [])
@@ -172,11 +206,34 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
     else { setTab(id); setCollapsed(false); }
   };
 
+  const commands: QuickCommand[] = commandsOpen ? [
+    { label: "معادلة سطرية", keywords: "equation inline math", run: () => { chain().insertMathInline().run(); } },
+    { label: "معادلة مستقلة", keywords: "equation display math", run: () => { chain().insertMathBlock().run(); } },
+    { label: "إدراج جدول", keywords: "table grid", run: () => { chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(); } },
+    { label: "إدراج صورة", keywords: "image photo", run: () => fileRef.current?.click() },
+    { label: "إدراج مثلث هندسي", keywords: "shape geometry triangle شكل", run: () => { chain().insertContent({ type: "studioShape", attrs: { kind: "triangle" } }).run(); } },
+    { label: "إدراج رسم بياني", keywords: "graph plot", run: () => onGraph() },
+    { label: "إدراج مثال محلول", keywords: "worked solved example", run: () => { chain().insertContent(solvedExample()).run(); } },
+    ...([["definition", "تعريف", "definition"], ["law", "قانون", "law formula"], ["exercise", "تمرين", "exercise practice"]] as const)
+      .map(([kind, label, keywords]) => ({ label: "إدراج " + label, keywords, run: () => { chain().insertContent(educationBlock(kind)).run(); } })),
+    { label: "إدراج فاصل صفحة", keywords: "page break", run: () => { chain().insertPageBreak().run(); } },
+  ] : [];
   return (
     <div className="ribbon no-print">
+      {commandsOpen && <QuickCommands commands={commands} close={command => {
+        setCommandsOpen(false);
+        if (command) command.run();
+        else editor.commands.focus(undefined, { scrollIntoView: false });
+      }} />}
       <input
         ref={fileRef} className="visually-hidden" type="file" accept="image/*"
-        onChange={e => { void pickImage(e.target.files?.[0]); e.target.value = ""; }}
+        onChange={event => {
+          const input = event.currentTarget;
+          const file = input.files?.[0];
+          void pickImage(file).finally(() => {
+            if (input.files?.[0] === file) input.value = "";
+          });
+        }}
       />
       <div className="rb-strip">
         <div className="rb-tabs" role="tablist" aria-label="الأقسام">
@@ -186,20 +243,19 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
               className={`rb-tab${tab === t.id ? " on" : ""}${t.ctx ? " ctx" : ""}`}
               onMouseDown={e => e.preventDefault()}
               onClick={() => selectTab(t.id)}
+              title={t.label}
             >{t.label}</button>
           ))}
         </div>
         <div className="rb-quick">
+          {designToggle}
           {actions.onNewBlank && <Btn label="مستند فارغ" onClick={actions.onNewBlank}><FilePlus2 size={18} /></Btn>}
           {mathTools && <>
-            <Btn label="معادلة سطرية" onClick={() => {
+            <Btn label="معادلة سطرية" wide onClick={() => {
               const field = document.activeElement;
               if (field?.matches("math-field") && editor.view.dom.contains(field)) returnFromMath(field as MathfieldElement);
               chain().insertMathInline().run();
-            }}><Sigma size={18} /></Btn>
-            <Btn label="لوحة الرياضيات" active={tab === "math" && !collapsed} onClick={() => selectTab("math")}>
-              <Code2 size={18} /><span>رياضيات</span>
-            </Btn>
+            }}><Sigma size={18} /><span>معادلة</span></Btn>
           </>}
           <Btn label="تراجع" disabled={!editor.can().undo()} onClick={() => chain().undo().run()}><Undo2 size={18} /></Btn>
           <Btn label="إعادة" disabled={!editor.can().redo()} onClick={() => chain().redo().run()}><Redo2 size={18} /></Btn>
@@ -217,6 +273,8 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
         <div className="rb-panel" role="tabpanel">
           {tab === "file" && (<>
             <Group title="المستند">
+              <Big label="حفظ المستند" text="حفظ" onClick={actions.onSave}><Save size={24} /></Big>
+              {actions.onSaveCopy && <Big label="حفظ نسخة مستقلة" text="حفظ نسخة" onClick={actions.onSaveCopy}><FilePlus2 size={24} /></Big>}
               <Big label="مستند جديد" text="جديد" onClick={actions.onNew}><FilePlus2 size={24} /></Big>
               <Big label="المستندات المحفوظة على هذا الجهاز" text="مستنداتي" onClick={actions.onLibrary}><FolderOpen size={24} /></Big>
               <Big label="فتح ملف .mathdoc" text="فتح ملف" onClick={() => openRef.current?.click()}><FileUp size={24} /></Big>
@@ -233,12 +291,25 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
             </Group>
             <Group title="تصدير وطباعة">
               <Big label="تصدير المستند كملف قابل للتحرير" text="تصدير المستند" onClick={actions.onExport}><Download size={24} /></Big>
+              {actions.onNormalizeNumbers && <Big label="تحويل جميع الأرقام إلى الإنجليزية" text="تحويل جميع الأرقام إلى الإنجليزية" onClick={actions.onNormalizeNumbers}><span aria-hidden="true">123</span></Big>}
               <Big label="طباعة أو حفظ PDF" text="طباعة / PDF" onClick={actions.onPrint}><Printer size={24} /></Big>
             </Group>
           </>)}
 
-          {tab === "styles" && educationalTools}
-          {tab === "view" && viewTools}
+          {tab === "styles" && <>
+            <Group title="تصميم الصفحة">
+              <Big label="إدراج علامة مائية" text="علامة مائية" onClick={() => actions.onPageSettings("watermark")}><span aria-hidden="true" className="page-design-symbol">◈</span></Big>
+              <Big label="إدراج إطار الصفحة" text="إطار الصفحة" onClick={() => actions.onPageSettings("background")}><RectangleVertical size={24} /></Big>
+              <Big label="خلفية الصفحة" text="خلفية الصفحة" onClick={() => actions.onPageSettings("background")}><ImagePlus size={24} /></Big>
+              <Big label="الرأس والتذييل والترقيم" text="الرأس والتذييل" onClick={() => actions.onPageSettings("furniture")}><SeparatorHorizontal size={24} /></Big>
+              <Big label="الهوامش ومساحة الكتابة" text="الهوامش" onClick={() => actions.onPageSettings("layout")}><SlidersHorizontal size={24} /></Big>
+            </Group>
+            {educationalTools}
+          </>}
+          {tab === "view" && <>
+            {viewTools}
+            <Group title="الأوامر"><Btn label="الأوامر السريعة" wide onClick={() => setCommandsOpen(true)}>الأوامر السريعة</Btn></Group>
+          </>}
           {tab === "math" && mathTools}
           {tab === "home" && (<>
             {paragraphTools}
@@ -362,8 +433,16 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
               <Btn wide label="إضافة عمود بعد" onClick={() => chain().addColumnAfter().run()}>+ عمود بعد</Btn>
               <Btn wide label="حذف الصف" onClick={() => chain().deleteRow().run()}>حذف صف</Btn>
               <Btn wide label="حذف العمود" onClick={() => chain().deleteColumn().run()}>حذف عمود</Btn>
-              <Btn wide label="دمج أو فصل الخلايا" onClick={() => chain().mergeOrSplit().run()}>دمج/فصل</Btn>
               <Btn wide label="صف العناوين" onClick={() => chain().toggleHeaderRow().run()}>صف العناوين</Btn>
+              <Btn wide label="دمج الخلايا المحددة" disabled={!editor.can().mergeCells()} onClick={() => chain().mergeCells().run()}>دمج</Btn>
+              <Btn wide label="تقسيم الخلية" disabled={!editor.can().splitCell()} onClick={() => chain().splitCell().run()}>تقسيم</Btn>
+              <label>خلفية الخلايا <input type="color" aria-label="خلفية الخلايا" defaultValue="#ffffff"
+                onChange={event=>chain().setCellAttribute("fill",event.target.value).run()} /></label>
+              <label>حدود الخلايا <input type="color" aria-label="حدود الخلايا" defaultValue="#94a3b8"
+                onChange={event=>chain().setCellAttribute("borderInk",event.target.value).run()} /></label>
+              <select aria-label="محاذاة الخلايا" value="" onChange={event=>chain().setCellAttribute("cellAlign",event.target.value || null).run()}>
+                <option value="">محاذاة الخلايا</option><option value="start">البداية</option><option value="center">الوسط</option><option value="end">النهاية</option>
+              </select>
               <Btn wide label="حذف الجدول" onClick={() => chain().deleteTable().run()}>حذف الجدول</Btn>
             </Group>
           )}

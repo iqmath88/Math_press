@@ -66,7 +66,7 @@ const samples = [
     const button = name => page.getByRole("button", { name, exact: true });
     const tab = name => page.getByRole("tab", { name, exact: true });
     await button("مستند فارغ").click();
-    await tab("أنماط").click();
+    await tab("تصميم").click();
     const source = page.locator(".editor-source .mp-editor");
     await source.locator("p").first().click();
     await button("هيكل امتحان").click();
@@ -86,7 +86,7 @@ const samples = [
     await page.getByLabel("حدود مساحة الكتابة").check();
     assert.equal(await page.locator(".studio-margins").count(), 1);
     const paperColor = await page.locator(".paper").evaluate(node => getComputedStyle(node).backgroundColor);
-    await button("الوضع الداكن").click();
+    await button("التبديل إلى الوضع الداكن").click();
     assert.equal(await page.locator(".app-shell").getAttribute("data-theme"), "dark");
     assert.equal(await page.locator(".paper").evaluate(node => getComputedStyle(node).backgroundColor), paperColor);
     await page.screenshot({ path: join(output, `studio-${engine.name()}-dark.png`) });
@@ -100,7 +100,7 @@ const samples = [
     const currentTitle = await page.getByLabel("عنوان المستند").inputValue();
     await page.locator('input[accept^=".mathdoc"]').setInputFiles({
       name: "future.mathdoc", mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify({ ...exported, schemaVersion: 5, title: "عنوان مستقبلي" }))
+      buffer: Buffer.from(JSON.stringify({ ...exported, schemaVersion: 7, title: "عنوان مستقبلي" }))
     });
     await page.getByText(/يتطلب هذا المستند إصدارًا أحدث/).waitFor();
     assert.equal(await page.getByLabel("عنوان المستند").inputValue(), currentTitle);

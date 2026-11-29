@@ -46,7 +46,7 @@ const { randomUUID } = require("node:crypto");
       .filter({ has: page.locator("math-field") })
       .first();
     await newMath.hover();
-    await newMath.getByRole("button", { name: "تعديل المعادلة" }).click();
+    await newMath.getByRole("button", { name: "تعديل المعادلة — مصدر LaTeX", exact: true }).click();
     await dialog
       .getByRole("textbox", { name: "مصدر LaTeX" })
       .fill(String.raw`\sqrt{a^2+b^2}`);
@@ -58,7 +58,7 @@ const { randomUUID } = require("node:crypto");
       .locator(".math-inline math-field")
       .evaluateAll((nodes) => nodes.map((n) => n.value));
     assert.ok(values.some((value) => value.includes("sqrt")));
-    await page.getByRole("tab", { name: "أنماط", exact: true }).click();
+    await page.getByRole("tab", { name: "تصميم", exact: true }).click();
     await page.getByRole("button", { name: "خطوات الحل", exact: true }).click();
     const steps = page.locator(".mp-editor ol").last();
     await steps.locator("li").first().click();
@@ -75,7 +75,7 @@ const { randomUUID } = require("node:crypto");
     await dialog.getByRole("textbox", { name: "مصدر LaTeX" }).fill(String.raw`\frac{3}{7}`);
     await dialog.getByRole("button", { name: "إدراج داخل السطر" }).click();
     assert.equal(await steps.locator("li").last().locator("math-field").evaluate(field => field.value), String.raw`\frac{3}{7}`);
-    await page.getByRole("tab", { name: "أنماط", exact: true }).click();
+    await page.getByRole("tab", { name: "تصميم", exact: true }).click();
     await page.getByLabel("إدراج قالب تعليمي").selectOption("exercise");
     await page.getByLabel("رقم البداية").fill("7");
     await page.getByRole("button", { name: "إعادة الترقيم" }).click();

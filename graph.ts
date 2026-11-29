@@ -1,3 +1,4 @@
+import { westernDigits } from "./numerals";
 import { compileExpr, evalNumber } from "./expr";
 import { parsePoints, type GraphItem, type GraphSpec, type ParsedPoint } from "./graphSpec";
 
@@ -175,7 +176,7 @@ export function mountGraph(box: HTMLElement, initial: GraphSpec, onDrawn?: (erro
         boundingbox: [spec.xmin, spec.ymax, spec.xmax, spec.ymin],
         axis: spec.axes,
         grid: spec.grid,
-        keepAspectRatio: false,
+        keepAspectRatio: spec.equal,
         showCopyright: false,
         showNavigation: false,
         showInfobox: false,
@@ -184,6 +185,13 @@ export function mountGraph(box: HTMLElement, initial: GraphSpec, onDrawn?: (erro
         renderer: "svg"
       });
       lastErrors = drawItems(board, spec);
+      for (const label of box.querySelectorAll("svg text")) {
+        if (/^\s*[-−+]?[\p{Nd}]+(?:[.,٫][\p{Nd}]+)?\s*$/u.test(label.textContent ?? "")) {
+          label.textContent = westernDigits(label.textContent ?? "");
+          label.setAttribute("direction", "ltr");
+          label.setAttribute("unicode-bidi", "isolate");
+        }
+      }
     } catch (e) {
       lastErrors = [e instanceof Error ? e.message : "تعذر إنشاء الرسم"];
     }

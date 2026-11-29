@@ -1,9 +1,22 @@
+import { pageFrameUrl } from "./pageFrame";
+import { Palette } from "lucide-react";
+import {createWatermarkLayer,watermarkOnPage} from "./watermark";
+import DocumentIdentity from "./DocumentIdentity";
+import { closeHistory } from "@tiptap/pm/history";
+import { Fragment } from "@tiptap/pm/model";
+import { NodeSelection, Selection, type Transaction } from "@tiptap/pm/state";
+import BlockStyleLibrary from "./BlockStyleLibrary";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import type { JSONContent } from "@tiptap/core";
 import type { MathfieldElement } from "mathlive";
-import type { MathPressDocument } from "./types";
+import { paperDimensions, type MathPressDocument } from "./types";
+import StudioMediaControls from "./StudioMediaControls";
+import { blockTypes, blockFonts, blockFrames, designVariables, designs, educationBlock, solvedExample, type PublishingIdentity } from "./creativeDesign";
+import { createEditorSnapshot } from "./editorSnapshot";
+import { normalizeDocumentNumbers, WesternNumerals, westernDigits } from "./numerals";
+import { SmartMathInput } from "./SmartMathInput";
 import { buildExtensions } from "./extensions";
 import { EDIT_GRAPH_EVENT, type EditGraphDetail } from "./GraphNode";
 import { sanitizeSpec, type GraphSpec } from "./graphSpec";
@@ -13,7 +26,7 @@ import SearchPanel from "./SearchPanel";
 import ParagraphFormatDialog, { selectedParagraphFormat } from "./ParagraphFormat";
 import EducationalInsert from "./EducationalInsert";
 import MathTools from "./MathTools";
-import { EDIT_MATH_EVENT, mathFormat } from "./MathNodes";
+import { EDIT_MATH_EVENT, MATH_DRAFT_EVENT, mathFormat, returnFromMath, type MathDraftReader } from "./MathNodes";
 import PrintPreview, { type PrintOptions } from "./PrintPreview";
 import StyleManager from "./StyleManager";
 import {
@@ -23,6 +36,9 @@ import {
 type Props = {
   doc: MathPressDocument;
   onChange: (content: JSONContent) => void;
+  onDraft: (snapshot: (() => JSONContent | null) | null) => void;
+  onDesign: (design?: string) => void;
+  onIdentity: (identity?: PublishingIdentity) => void;
   onStyles: (styles: EducationalStyle[]) => void;
   onNumberStart: (numberingStart: number) => void;
   onNotice: (message: string) => void;
@@ -31,10 +47,37 @@ type Props = {
 
 type ZoomMode = number | "width" | "page";
 
-export default function DocumentEditor({ doc, onChange, onStyles, onNumberStart, onNotice, actions }: Props) {
+function educationalBlock(selection: Selection, outermost = false) {
+  const head = selection.$from;
+  for (let index = 1; index <= head.depth; index++) {
+    const depth = outermost ? index : head.depth - index + 1;
+    const node = head.node(depth);
+    if (node.type.name === "educationBlock") return { node, pos: head.before(depth) };
+  }
+  return null;
+}
+
+function isMediaSelection(selection: Selection) {
+  return selection instanceof NodeSelection && ["image", "studioShape", "graph"].includes(selection.node.type.name);
+}
+
+export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIdentity, onStyles, onNumberStart, onNotice, actions }: Props) {
   const m = doc.page.marginsMm;
   const landscape = doc.page.orientation === "landscape";
-  const extensions = useMemo(() => buildExtensions(), []);
+  const [paperWidth,paperHeight] = paperDimensions(doc.page.size,landscape);
+  const [smartMath, setSmartMath] = useState(() => {
+    try { return localStorage.getItem("mathpress-smart-math") !== "off"; }
+    catch { return true; }
+  });
+  const smartMathRef = useRef(smartMath);
+  const activeDraftField = useRef<MathfieldElement | null>(null);
+  const extensions = useMemo(() => [...buildExtensions(), SmartMathInput.configure({ enabled: () => smartMathRef.current }), WesternNumerals], []);
+  const toggleSmartMath = (enabled: boolean) => {
+    smartMathRef.current = enabled;
+    setSmartMath(enabled);
+    try { localStorage.setItem("mathpress-smart-math", enabled ? "on" : "off"); }
+    catch { /* This session keeps the selected setting. */ }
+  };
   const [pageCount, setPageCount] = useState(1);
   const [printOptions, setPrintOptions] = useState<PrintOptions | null>(null);
   const [zoomMode, setZoomMode] = useState<ZoomMode>(1);
@@ -43,9 +86,24 @@ export default function DocumentEditor({ doc, onChange, onStyles, onNumberStart,
   const [showPages, setShowPages] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [wordCount, setWordCount] = useState(0);
+  const snapshotOf = useMemo(createEditorSnapshot, []);
   const stageRef = useRef<HTMLDivElement>(null);
+  const watermarkRef = useRef<HTMLDivElement>(null);
   const paperRef = useRef<HTMLElement>(null);
   const zoom = printOptions ? 1 : typeof zoomMode === "number" ? zoomMode : fitZoom;
+  useEffect(() => {
+    const host=watermarkRef.current;
+    if (!host || !doc.watermark || printOptions) return;
+    const watermark=doc.watermark;
+    host.replaceChildren(...Array.from({length:pageCount},(_,index)=>{
+      const page=document.createElement("div");
+      page.className="watermark-editor-sheet";
+      page.style.insetBlockStart=`calc(${index} * (var(--ph) + var(--gap)))`;
+      if(watermarkOnPage(watermark,index+1)) page.append(createWatermarkLayer(watermark));
+      return page;
+    }));
+    return ()=>host.replaceChildren();
+  },[doc.watermark,pageCount,printOptions]);
   const [showSearch, setShowSearch] = useState(false);
   const [showParagraphFormat, setShowParagraphFormat] = useState(false);
   const [copiedParagraph, setCopiedParagraph] = useState<ReturnType<typeof selectedParagraphFormat> | undefined>(undefined);
@@ -63,12 +121,17 @@ export default function DocumentEditor({ doc, onChange, onStyles, onNumberStart,
   const previewRef = useRef<MathfieldElement | null>(null);
 
   const [pageLabels, setPageLabels] = useState<string[]>([]);
+  const [showCreative, setShowCreative] = useState(false);
+  const [showBoxGallery, setShowBoxGallery] = useState(false);
+  const [galleryDock, setGalleryDock] = useState<HTMLDivElement | null>(null);
+  const [, refreshCreativeSelection] = useState(0);
   const [properties, setProperties] = useState(false);
   const [showMargins, setShowMargins] = useState(false);
   const printOrigin = useRef<{ block: Element | null; offset: number; x: number; y: number; stageX: number; stageY: number } | null>(null);
 
   const editor = useEditor({
     extensions,
+    shouldRerenderOnTransaction: false,
     content: doc.content,
     editorProps: {
       handleKeyDown: (_view, event) => {
@@ -81,8 +144,32 @@ export default function DocumentEditor({ doc, onChange, onStyles, onNumberStart,
       },
       attributes: { dir: "rtl", lang: "ar", spellcheck: "true", class: "mp-editor", "aria-label": "محتوى المستند" }
     },
-    onUpdate: ({ editor: ed }) => onChange(ed.getJSON())
+    onUpdate: ({ editor: ed }) => {
+      const snapshot = snapshotOf(ed.state.doc);
+      setWordCount(snapshot.words);
+      onChange(snapshot.content);
+    }
   });
+
+  useEffect(() => {
+    if (!editor) return;
+    const root = editor.view.dom;
+    const inspectDraft = (event: Event) => {
+      const reader = (event as CustomEvent<MathDraftReader | null>).detail;
+      activeDraftField.current = reader && event.target instanceof Element
+        ? event.target.querySelector<MathfieldElement>("math-field")
+        : null;
+      onDraft(reader ? () => {
+        if (editor.isDestroyed) return null;
+        const draft = reader();
+        const node = draft && editor.state.doc.nodeAt(draft.pos);
+        if (!node || !draft || !["mathInline", "mathBlock"].includes(node.type.name)) return null;
+        return editor.state.tr.setNodeMarkup(draft.pos, undefined, { ...node.attrs, latex: draft.latex }).doc.toJSON();
+      } : null);
+    };
+    root.addEventListener(MATH_DRAFT_EVENT, inspectDraft);
+    return () => root.removeEventListener(MATH_DRAFT_EVENT, inspectDraft);
+  }, [editor, onDraft]);
 
   useEffect(() => {
     if (!editor) return;
@@ -91,20 +178,46 @@ export default function DocumentEditor({ doc, onChange, onStyles, onNumberStart,
     return () => { editor.storage.pagination.onPages = null; };
   }, [editor]);
 
+  useEffect(() => {
+    if (!editor) return;
+    const readContext = () => {
+      const { selection } = editor.state;
+      if (selection instanceof NodeSelection && isMediaSelection(selection))
+        return { kind: "media", pos: selection.from, attrs: selection.node.attrs };
+      const block = educationalBlock(selection);
+      if (!block) return null;
+      const parent = selection.$from.doc.resolve(block.pos).parent;
+      return { kind: "block", pos: block.pos, attrs: block.node.attrs,
+        example: parent.type.name === "educationBlock" && parent.attrs.kind === "example" ? parent : undefined };
+    };
+    let previous = readContext();
+    const refresh = ({ transaction }: { transaction: Transaction }) => {
+      if (!transaction.docChanged && !transaction.selectionSet) return;
+      const current = readContext();
+      if (previous?.kind === current?.kind && previous?.pos === current?.pos &&
+          previous?.attrs === current?.attrs && previous?.example === current?.example) return;
+      previous = current;
+      refreshCreativeSelection(value => value + 1);
+    };
+    editor.on("transaction", refresh);
+    return () => { editor.off("transaction", refresh); };
+  }, [editor]);
+
   // إعدادات الصفحة تصل إلى مقسّم الصفحات عبر تخزين الإضافة ثم يُعاد القياس.
   useEffect(() => {
     if (!editor) return;
     const st = editor.storage.pagination;
     st.footerText = doc.footerText;
     st.layout = {
-      pageHeightMm: landscape ? 210 : 297,
+      pageHeightMm: paperHeight,
       marginTopMm: m.top,
       marginBottomMm: m.bottom,
       headerText: doc.headerText,
-      showPageNumbers: doc.showPageNumbers
+      showPageNumbers: doc.showPageNumbers,
+      furniture:doc.pageFurniture
     };
     editor.commands.repaginate();
-  }, [editor, landscape, m.top, m.bottom, m.left, m.right, doc.headerText, doc.footerText, doc.showPageNumbers]);
+  }, [editor, paperHeight, paperWidth, m.top, m.bottom, m.left, m.right, doc.headerText, doc.footerText, doc.showPageNumbers, doc.pageFurniture]);
 
   // اتجاه الصفحة عند الطباعة (@page لا يقبل متغيرات CSS فنكتبه ديناميكيًا).
   useEffect(() => {
@@ -114,8 +227,8 @@ export default function DocumentEditor({ doc, onChange, onStyles, onNumberStart,
       style.id = "mp-page-style";
       document.head.appendChild(style);
     }
-    style.textContent = `@page{size:A4 ${landscape ? "landscape" : "portrait"};margin:0}`;
-  }, [landscape]);
+    style.textContent = `@page{size:${paperWidth}mm ${paperHeight}mm;margin:0}`;
+  }, [paperWidth, paperHeight]);
 
   const openGraph = useCallback((pos?: number) => {
     if (!editor) return;
@@ -143,12 +256,15 @@ export default function DocumentEditor({ doc, onChange, onStyles, onNumberStart,
       setLatexOpen(true);
     };
     dom.addEventListener(EDIT_GRAPH_EVENT, handler);
+    const imageHandler = (event: Event) => onNotice((event as CustomEvent<string>).detail);
+    dom.addEventListener("studio-image-error",imageHandler);
     dom.addEventListener(EDIT_MATH_EVENT, mathHandler);
     return () => {
       dom.removeEventListener(EDIT_GRAPH_EVENT, handler);
       dom.removeEventListener(EDIT_MATH_EVENT, mathHandler);
+      dom.removeEventListener("studio-image-error",imageHandler);
     };
-  }, [editor, openGraph]);
+  }, [editor, openGraph, onNotice]);
 
   useEffect(() => {
     if (!latexOpen || !previewRef.current) return;
@@ -163,8 +279,8 @@ export default function DocumentEditor({ doc, onChange, onStyles, onNumberStart,
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage || typeof zoomMode === "number" || printOptions) return;
-    const width = (landscape ? 297 : 210) * 96 / 25.4;
-    const height = (landscape ? 210 : 297) * 96 / 25.4;
+    const width = (paperWidth) * 96 / 25.4;
+    const height = (paperHeight) * 96 / 25.4;
     const fit = () => {
       const css = getComputedStyle(stage);
       const availableWidth = stage.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
@@ -182,26 +298,20 @@ export default function DocumentEditor({ doc, onChange, onStyles, onNumberStart,
       window.removeEventListener("resize", fit);
       window.visualViewport?.removeEventListener("resize", fit);
     };
-  }, [zoomMode, landscape, printOptions]);
+  }, [zoomMode, landscape, paperWidth, paperHeight, printOptions]);
 
   useEffect(() => {
     if (!editor) return;
-    const refreshWords = () => {
-      const content = editor.state.doc;
-      const text = content.textBetween(0, content.content.size, " ");
-      setWordCount(text.match(/[\p{L}\p{N}][\p{L}\p{N}\p{M}]*/gu)?.length ?? 0);
-    };
     const refreshPage = () => {
       const { from } = editor.state.selection;
       const starts = editor.storage.pagination.pageStarts as number[];
       setCurrentPage(1 + starts.filter(pos => pos <= from).length);
     };
-    editor.on("update", refreshWords);
     editor.on("transaction", refreshPage);
-    refreshWords();
+    setWordCount(snapshotOf(editor.state.doc).words);
     refreshPage();
-    return () => { editor.off("update", refreshWords); editor.off("transaction", refreshPage); };
-  }, [editor]);
+    return () => { editor.off("transaction", refreshPage); };
+  }, [editor, snapshotOf]);
 
   useEffect(() => {
     const source = paperRef.current?.querySelector<HTMLElement>(".editor-source");
@@ -224,7 +334,8 @@ export default function DocumentEditor({ doc, onChange, onStyles, onNumberStart,
 
   useEffect(() => {
     if (!showPages || !editor || printOptions) return;
-    const timer = window.setTimeout(() => {
+    let timer: number;
+    const refresh = () => {
       const labels: string[] = [];
       const source = editor.view.dom;
       const breaks = [...source.querySelectorAll(".pg-header")].map(marker => marker.getBoundingClientRect().top);
@@ -236,10 +347,37 @@ export default function DocumentEditor({ doc, onChange, onStyles, onNumberStart,
         if (!labels[page]) labels[page] = block.textContent.trim().slice(0, 54);
       }
       setPageLabels(labels);
-    }, 200);
-    return () => clearTimeout(timer);
-  }, [editor, showPages, pageCount, doc.content, printOptions, zoom]);
+    };
+    const schedule = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(refresh, 200);
+    };
+    schedule();
+    editor.on("update", schedule);
+    return () => {
+      editor.off("update", schedule);
+      window.clearTimeout(timer);
+    };
+  }, [editor, showPages, pageCount, printOptions, zoom]);
 
+  const finishActiveEquation = () => {
+    if (!editor) return;
+    const field = editor.view.dom.ownerDocument.activeElement;
+    const target = field?.matches("math-field") && editor.view.dom.contains(field)
+      ? field as MathfieldElement : activeDraftField.current;
+    if (target && editor.view.dom.contains(target)) returnFromMath(target);
+  };
+  useEffect(() => {
+    if (!editor) return;
+    const saveShortcut = (event: KeyboardEvent) => {
+      if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "s") return;
+      event.preventDefault();
+      finishActiveEquation();
+      actions.onSave();
+    };
+    window.addEventListener("keydown", saveShortcut, true);
+    return () => window.removeEventListener("keydown", saveShortcut, true);
+  });
   if (!editor) return null;
 
   const openNewLatex = (latex = "") => {
@@ -253,7 +391,7 @@ export default function DocumentEditor({ doc, onChange, onStyles, onNumberStart,
     editor.commands.focus();
   };
   const insertLatex = (kind: "inline" | "block", duplicate = false) => {
-    const latex = latexDraft.trim();
+    const latex = westernDigits(latexDraft.trim());
     if (!latex) return;
     if (!latexTarget) {
       if (kind === "inline") editor.chain().focus().insertMathInline(latex, false).run();
@@ -295,7 +433,36 @@ export default function DocumentEditor({ doc, onChange, onStyles, onNumberStart,
     setGraph(null);
   };
 
+  const findBlock = (outermost = false) => educationalBlock(editor.state.selection, outermost);
+  const selected = findBlock();
+  const mediaSelected = isMediaSelection(editor.state.selection);
+  const editBlock = (attrs: Record<string, unknown>) => {
+    const block = findBlock();
+    if (block) editor.view.dispatch(editor.state.tr.setNodeMarkup(block.pos, undefined, {...block.node.attrs,...attrs}));
+  };
+  const exampleSection = (() => {
+    if (!selected) return null;
+    const at = editor.state.doc.resolve(selected.pos);
+    return at.parent.type.name === "educationBlock" && at.parent.attrs.kind === "example"
+      ? { parent:at.parent, pos:at.start(), index:at.index() } : null;
+  })();
+  const moveExampleSection = (direction: -1 | 1) => {
+    if (!exampleSection) return;
+    const { parent, pos, index } = exampleSection;
+    const destination = index + direction;
+    if (destination < 0 || destination >= parent.childCount) return;
+    const children = Array.from({length:parent.childCount},(_,i)=>parent.child(i));
+    const [section] = children.splice(index,1);
+    children.splice(destination,0,section);
+    const target = pos + children.slice(0,destination).reduce((offset,node)=>offset+node.nodeSize,0);
+    const tr = editor.state.tr.replaceWith(pos,pos+parent.content.size,Fragment.from(children));
+    editor.view.dispatch(tr.setSelection(Selection.near(tr.doc.resolve(target+1))));
+    editor.view.focus();
+  };
   const paperStyle = {
+    ...designVariables(doc.creativeDesign ?? (doc.publishingIdentity ? "academic" : undefined)),
+    ...(doc.publishingIdentity ? {"--creative-accent":doc.publishingIdentity.accent,
+      "--creative-tint":doc.publishingIdentity.tint,"--creative-font":doc.publishingIdentity.font} : {}),
     "--editor-zoom": zoom,
     "--numbering-start": (doc.numberingStart ?? 1) - 1,
     "--pt": `${m.top}mm`,
@@ -303,25 +470,28 @@ export default function DocumentEditor({ doc, onChange, onStyles, onNumberStart,
     "--px": `${m.left}mm`,
     "--pl": `${m.left}mm`,
     "--pr": `${m.right}mm`,
-    "--pw": landscape ? "297mm" : "210mm",
-    "--ph": landscape ? "210mm" : "297mm"
+    "--pw": paperWidth+"mm",
+    "--ph": paperHeight+"mm"
   } as CSSProperties;
-  if (doc.background && printOptions?.backgrounds && !printOptions.economical) {
-    Object.assign(paperStyle, { "--print-background": `url("${doc.background}")` });
-  } else if (doc.background && !printOptions) {
-    // طبقة لكل صفحة؛ المسافة بين الصفحات على الشاشة 26px وتُصفَّر عند الطباعة (--gap)
-    const n = Math.max(1, Math.min(pageCount, 60));
-    const url = `url("${doc.background}")`;
-    const pos = Array.from({ length: n }, (_, k) => `0 calc(${k} * (var(--ph) + var(--gap)))`).join(",");
+  const paperImages = [
+    doc.pageFrame && pageFrameUrl(doc.pageFrame, paperWidth, paperHeight),
+    doc.background && `url("${doc.background}")`
+  ].filter(Boolean);
+  if (paperImages.length && printOptions?.backgrounds && !printOptions.economical) {
+    Object.assign(paperStyle, { "--print-background-image": paperImages.join(", ") });
+  } else if (paperImages.length && !printOptions) {
+    const count = Math.min(Math.max(pageCount, 1), 60);
     Object.assign(paperStyle, {
-      backgroundImage: Array(n).fill(url).join(","),
+      backgroundImage: Array.from({ length: count }, () => paperImages.join(", ")).join(", "),
       backgroundSize: "var(--pw) var(--ph)",
       backgroundRepeat: "no-repeat",
-      backgroundPosition: pos
+      backgroundPosition: Array.from({ length: count }, (_, page) =>
+        paperImages.map(() => `0 calc(${page} * (var(--ph) + var(--gap)))`).join(", ")).join(", ")
     });
   }
 
   const openPrint = () => {
+    finishActiveEquation();
     const { $from } = editor.state.selection;
     const block = $from.depth > 0 ? editor.view.nodeDOM($from.before($from.depth)) : null;
     printOrigin.current = {
@@ -349,7 +519,8 @@ export default function DocumentEditor({ doc, onChange, onStyles, onNumberStart,
     <>
       <style>{styleSheet}</style>
       {printOptions && <PrintPreview paper={paperRef} editor={editor} options={printOptions}
-        onChange={setPrintOptions} usableHeightMm={(landscape ? 210 : 297) - m.top - m.bottom}
+        onChange={setPrintOptions} documentName={doc.title} paperSize={doc.page.size} paperGeometry={{ width: paperWidth, height: paperHeight, ...m }}
+        watermark={doc.watermark} coverImage={doc.coverImage}
         selectedBlock={printOrigin.current?.block} selectedOffset={printOrigin.current?.offset}
         onClose={() => {
           const origin = printOrigin.current;
@@ -370,8 +541,29 @@ export default function DocumentEditor({ doc, onChange, onStyles, onNumberStart,
         editor={editor}
         onProperties={() => setProperties(value => !value)}
         propertiesOpen={properties}
+        designToggle={<button type="button" className="tb-btn compact-design-toggle" aria-label="التصميم والصناديق"
+          aria-expanded={showCreative} title="التصميم والصناديق" onClick={() => setShowCreative(value => !value)}>
+          <Palette size={18} aria-hidden="true" />
+        </button>}
         page={doc.page}
-        actions={{ ...actions, onPrint: openPrint }}
+        actions={{
+          ...actions,
+          onNew: () => { finishActiveEquation(); actions.onNew(); },
+          onNewBlank: actions.onNewBlank && (() => { finishActiveEquation(); actions.onNewBlank?.(); }),
+          onSave: () => { finishActiveEquation(); actions.onSave(); },
+          onSaveCopy: () => { finishActiveEquation(); actions.onSaveCopy?.(); },
+          onExport: () => { finishActiveEquation(); actions.onExport(); },
+          onNormalizeNumbers: () => {
+            finishActiveEquation();
+            const tr = normalizeDocumentNumbers(editor.state.tr);
+            if (tr.docChanged) {
+              editor.view.dispatch(tr);
+              editor.view.dispatch(closeHistory(editor.state.tr).setMeta("addToHistory", false));
+              onNotice("حُوّلت أرقام المحتوى إلى الإنجليزية.");
+            } else onNotice("أرقام المحتوى إنجليزية بالفعل.");
+          },
+          onPrint: openPrint
+        }}
         onSearch={() => setShowSearch(v => !v)}
         paragraphTools={<section className="rb-group" aria-label="تنسيق متقدم للفقرة">
           <div className="rb-line">
@@ -398,7 +590,13 @@ export default function DocumentEditor({ doc, onChange, onStyles, onNumberStart,
         </section>}
         mathTools={<MathTools editor={editor} onSource={openNewLatex} />}
         educationalTools={<>
-          <section className="rb-group" aria-label="الأنماط التعليمية">
+          <button type="button" className="primary-action" onClick={()=>{
+            setShowCreative(true);
+            setShowBoxGallery(true);
+          }}>معرض الصناديق التعليمية</button>
+          <details className="rb-group">
+            <summary>أنماط الفقرات البسيطة</summary>
+            <section aria-label="الأنماط التعليمية">
             <div className="rb-line">
               <select aria-label="تطبيق نمط تعليمي" value="" onChange={e => applyEducationalStyle(editor, e.target.value || null)}>
                 <option value="" disabled>تطبيق نمط…</option>
@@ -407,7 +605,8 @@ export default function DocumentEditor({ doc, onChange, onStyles, onNumberStart,
               <button type="button" onClick={() => applyEducationalStyle(editor, null)}>إزالة النمط</button>
               <button type="button" onClick={() => setShowStyles(true)}>إدارة الأنماط</button>
             </div>
-          </section>
+            </section>
+          </details>
           <EducationalInsert editor={editor} styles={styles} numberStart={doc.numberingStart ?? 1} onNumberStart={onNumberStart} />
         </>}
         onOpenLatex={() => openNewLatex()}
@@ -418,6 +617,109 @@ export default function DocumentEditor({ doc, onChange, onStyles, onNumberStart,
       {showParagraphFormat && <ParagraphFormatDialog editor={editor} close={() => setShowParagraphFormat(false)} />}
       {showStyles && <StyleManager key={doc.id} overrides={doc.educationalStyles ?? []}
         onChange={onStyles} onApply={id => applyEducationalStyle(editor, id)} onClose={() => setShowStyles(false)} />}
+      {!focusMode && !printOptions && (showCreative || selected || mediaSelected || showBoxGallery) && <section className="creative-tools no-print" aria-label="أدوات Creative Studio">
+        {(mediaSelected || selected || showCreative) && <StudioMediaControls editor={editor} onNotice={onNotice}
+          showShapePicker={showCreative || !!selected} />}
+        {(showCreative || selected || showBoxGallery) && <>
+          <label>هوية المستند <select value={doc.creativeDesign ?? ""} onChange={event =>
+            onDesign(event.target.value || undefined)}>
+            <option value="">الافتراضية</option>
+            {designs.map(([id,label]) => <option key={id} value={id}>{label}</option>)}
+          </select></label>
+          <DocumentIdentity current={doc.publishingIdentity} apply={onIdentity} notice={onNotice} />
+          <BlockStyleLibrary dock={galleryDock} open={showBoxGallery} setOpen={setShowBoxGallery} selected={selected?.node.attrs}
+            apply={editBlock} notice={onNotice}
+            wrap={(kind,attrs) => {
+              if (editor.state.selection.empty) return onNotice("حدد فقرة أو أكثر أولًا.");
+              if (!editor.chain().focus().wrapIn("educationBlock",{kind,...attrs}).run())
+                onNotice("تعذر إحاطة هذا التحديد. اختر فقرات من المستوى نفسه.");
+            }}
+            insertSolvedExample={() => {
+              let number=0;
+              editor.state.doc.descendants(node=>{
+                if (node.type.name==="educationBlock" && node.attrs.kind==="example" && /^[0-9]+$/.test(node.attrs.exampleNumber ?? ""))
+                  number=Math.max(number,Number(node.attrs.exampleNumber));
+              });
+              const target=findBlock(true);
+              const edit=editor.chain().focus();
+              if(target) edit.insertContentAt(target.pos+target.node.nodeSize,solvedExample(number+1)).run();
+              else edit.insertContent(solvedExample(number+1)).run();
+            }}
+            insert={(kind, attrs) => {
+              const block = educationBlock(kind);
+              const next={...block,attrs:{...block.attrs,...attrs}};
+              const target=findBlock(true);
+              const edit=editor.chain().focus();
+              if(target) edit.insertContentAt(target.pos+target.node.nodeSize,next).run();
+              else edit.insertContent(next).run();
+            }} />
+          {selected && <fieldset className="selected-box-properties">
+            <legend>خصائص الصندوق</legend>
+            <label>النوع <select value={selected.node.attrs.kind} onChange={event=>editBlock({kind:event.target.value})}>
+              {blockTypes.map(([id,label]) => <option key={id} value={id}>{label}</option>)}
+            </select></label>
+            <label>العنوان <input value={selected.node.attrs.title} onChange={event=>editBlock({title:event.target.value})}/></label>
+            <label>بنية الصندوق <select value={selected.node.attrs.frame ?? ""} onChange={event=>editBlock({frame:event.target.value || null})}>
+              <option value="">حسب النوع</option>
+              {blockFrames.map((frame,index)=><option key={frame} value={frame}>{["رأس ملوّن","شريط جانبي","عنوان عائم","إطار مزدوج","خطوات","مقارنة","نتيجة","تنبيه"][index]}</option>)}
+            </select></label>
+            <label>خط الصندوق <select value={selected.node.attrs.font ?? ""} onChange={event=>editBlock({font:event.target.value || null})}>
+              <option value="">خط المستند</option>
+              {blockFonts.map(font=><option key={font}>{font}</option>)}
+            </select></label>
+            <label>حجم خط الصندوق <input type="number" min={10} max={30} value={selected.node.attrs.size ?? ""}
+              onChange={event=>{const size=event.target.valueAsNumber;editBlock({size:Number.isInteger(size)?Math.max(10,Math.min(30,size)):null});}} /></label>
+            {selected.node.attrs.kind==="example" && <label>رقم المثال <input inputMode="numeric" maxLength={8}
+              value={selected.node.attrs.exampleNumber ?? ""} onChange={event=>editBlock({exampleNumber:westernDigits(event.target.value).replace(/[^0-9]/g,"") || null})} /></label>}
+            <label>اللون <input type="color" value={selected.node.attrs.accent ?? "#193c6b"} onChange={event=>editBlock({accent:event.target.value})}/></label>
+            <label>الخلفية <input type="color" value={selected.node.attrs.background ?? "#eef4fa"} onChange={event=>editBlock({background:event.target.value})}/></label>
+            <label>الحشوة <input type="number" min={0} max={48} value={selected.node.attrs.padding ?? ""} onChange={event=> {
+              const value = event.target.valueAsNumber;
+              editBlock({padding:Number.isInteger(value) ? Math.max(0,Math.min(48,value)) : null});
+            }}/></label>
+            <label>كثافة الخلفية <input type="number" min={20} max={100} value={selected.node.attrs.surface ?? ""}
+              onChange={event=>{const n=event.target.valueAsNumber;editBlock({surface:Number.isInteger(n)?Math.max(20,Math.min(100,n)):null});}} /></label>
+            <label>ظل الصندوق <select value={selected.node.attrs.shadow ?? ""} onChange={event=>editBlock({shadow:event.target.value || null})}>
+              <option value="">الافتراضي</option><option value="none">بلا ظل</option><option value="soft">ظل خفيف</option>
+            </select></label>
+            <label>استدارة الحواف <input type="number" min={0} max={30} value={selected.node.attrs.radius ?? ""} onChange={event=> {
+              const value = event.target.valueAsNumber;
+              editBlock({radius:Number.isInteger(value) ? Math.max(0,Math.min(30,value)) : null});
+            }}/></label>
+            <label><input type="checkbox" checked={selected.node.attrs.hideTitle} onChange={event=>editBlock({hideTitle:event.target.checked})}/> إخفاء العنوان</label>
+            {exampleSection && <>
+              <button type="button" disabled={exampleSection.index===0} onClick={()=>moveExampleSection(-1)}>تقديم القسم</button>
+              <button type="button" disabled={exampleSection.index===exampleSection.parent.childCount-1} onClick={()=>moveExampleSection(1)}>تأخير القسم</button>
+              <button type="button" onClick={()=>{
+                const note=educationBlock("note");
+                editor.chain().focus().insertContentAt(exampleSection.pos+exampleSection.parent.content.size,note).run();
+              }}>إضافة ملاحظة للمثال</button>
+            </>}
+            <button type="button" onClick={() => editBlock({title:"",accent:null,background:null,padding:null,radius:null,hideTitle:false,frame:null,font:null,size:null,surface:null,shadow:null})}>استعادة التنسيق</button>
+            <button type="button" onClick={() => {
+              const block = findBlock();
+              if (block) editor.chain().focus().insertContentAt(block.pos + block.node.nodeSize,block.node.toJSON()).run();
+            }}>تكرار الصندوق</button>
+            <button type="button" onClick={() => {
+              const block = findBlock();
+              if (block) editor.chain().focus().deleteRange({from:block.pos,to:block.pos+block.node.nodeSize}).run();
+            }}>حذف الصندوق</button>
+          </fieldset>}
+        </>}
+      </section>}
+      <div className="publishing-workspace">
+      <div className="gallery-dock no-print" ref={setGalleryDock} />
+        {properties && !focusMode && !printOptions && <aside className="studio-properties no-print" aria-label="خصائص المستند" onKeyDown={event => {
+          if (event.key === "Escape") { setProperties(false); editor.commands.focus(); }
+        }}>
+          <div className="panel-heading"><strong>خصائص المستند</strong><button type="button" onClick={() => setProperties(false)}>إغلاق</button></div>
+          <label><input type="checkbox" checked={smartMath} onChange={e => toggleSmartMath(e.target.checked)} /> التحويل التلقائي للمعادلات</label>
+          <p>اكتب <bdi>$…$</bdi> لمعادلة سطرية أو <bdi>$$…$$</bdi> لمعادلة مستقلة.</p>
+          <p>{doc.page.size} · {landscape ? "أفقي" : "عمودي"}</p>
+          <label><input type="checkbox" checked={showMargins} onChange={e => setShowMargins(e.target.checked)} /> حدود مساحة الكتابة</label>
+          <button type="button" onClick={() => actions.onPageSettings("layout")}>إعدادات الهوامش والصفحة</button>
+          <button type="button" onClick={() => setShowParagraphFormat(true)}>خصائص الفقرة</button>
+        </aside>}
       <div className={`page-stage${focusMode ? " document-focus" : ""}`} ref={stageRef}>
         {showPages && !focusMode && !printOptions && <nav className="page-navigation no-print" aria-label="التنقل بين الصفحات">
           {Array.from({ length: pageCount }, (_, index) => <button type="button" key={index}
@@ -427,25 +729,20 @@ export default function DocumentEditor({ doc, onChange, onStyles, onNumberStart,
             <span className="studio-page-caption" aria-hidden="true">{pageLabels[index]}</span>
           </button>)}
         </nav>}
-        {properties && !focusMode && !printOptions && <aside className="studio-properties no-print" aria-label="خصائص المستند" onKeyDown={event => {
-          if (event.key === "Escape") { setProperties(false); editor.commands.focus(); }
-        }}>
-          <div className="panel-heading"><strong>خصائص المستند</strong><button type="button" onClick={() => setProperties(false)}>إغلاق</button></div>
-          <p>A4 · {landscape ? "أفقي" : "عمودي"}</p>
-          <label><input type="checkbox" checked={showMargins} onChange={e => setShowMargins(e.target.checked)} /> حدود مساحة الكتابة</label>
-          <button type="button" onClick={actions.onPageSettings}>إعدادات الهوامش والصفحة</button>
-          <button type="button" onClick={() => setShowParagraphFormat(true)}>خصائص الفقرة</button>
-        </aside>}
-        <article ref={paperRef} className={`paper${printOptions ? " preview-paper" : ""}${printOptions?.economical ? " economical-paper" : ""}`}
-          id="print-document" style={paperStyle}>
+        <article ref={paperRef} className={`paper${printOptions ? " preview-paper" : ""}${printOptions?.economical ? " economical-paper" : ""}${printOptions?.grayscale ? " grayscale-paper" : ""}`}
+          id="print-document" data-creative-design={doc.publishingIdentity ? "custom" : doc.creativeDesign} style={paperStyle}>
           <div className={`editor-source${showMargins && !printOptions ? " studio-margins" : ""}`}>
-            <div className="paper-header" aria-hidden="true"><span>{doc.headerText}</span></div>
+            <div className="paper-header" aria-hidden="true" data-furniture-rule={doc.pageFurniture?.rule || undefined} data-furniture-preset={doc.pageFurniture?.preset}>
+              <span>{doc.headerText}</span>{doc.pageFurniture?.headerCenter && <span className="furniture-center">{doc.pageFurniture.headerCenter}</span>}{doc.pageFurniture?.headerEnd && <span>{doc.pageFurniture.headerEnd}</span>}
+            </div>
             <EditorContent editor={editor} />
           </div>
+          {!printOptions && doc.watermark && <div className="watermark-editor" aria-hidden="true" ref={watermarkRef}/>}
           {printOptions && <div className="mp-editor print-pages" />}
         </article>
       </div>
 
+      </div>
       {!focusMode && !printOptions && <div className="document-view-status no-print">
         <span title="الصفحات النهائية في معاينة الطباعة">صفحة {currentPage} من {pageCount} · تقديري</span><span>{wordCount} كلمة</span><span dir="ltr">{Math.round(zoom * 100)}%</span>
       </div>}
@@ -462,7 +759,7 @@ export default function DocumentEditor({ doc, onChange, onStyles, onNumberStart,
               dir="ltr"
               autoFocus
               value={latexDraft}
-              onChange={e => setLatexDraft(e.target.value)}
+              onChange={e => setLatexDraft(westernDigits(e.target.value))}
               spellCheck={false}
               aria-label="مصدر LaTeX"
             />

@@ -1,3 +1,4 @@
+import { mediaDimension, mediaResizeHandle, mediaSizeAttributes } from "./mediaResize";
 import { Node, mergeAttributes } from "@tiptap/core";
 import { mountGraph } from "./graph";
 import { graphAspect, sanitizeSpec, type GraphSpec } from "./graphSpec";
@@ -21,6 +22,7 @@ export const GraphNode = Node.create({
 
   addAttributes() {
     return {
+      ...mediaSizeAttributes,
       spec: {
         default: null,
         parseHTML: el => {
@@ -64,11 +66,19 @@ export const GraphNode = Node.create({
       edit.type = "button";
       edit.className = "graph-edit no-print";
       edit.textContent = "تعديل الرسم";
-      dom.append(box, caption, edit);
+      const frame = document.createElement("div");
+      frame.className = "graph-frame";
+      const resize = mediaResizeHandle({ node, editor, getPos }, frame, () => box, false);
+      frame.append(box, resize.handle);
+      dom.append(frame, caption, edit);
 
       const initial = sanitizeSpec(node.attrs.spec);
       const style = (spec: GraphSpec) => {
-        box.style.width = `${spec.widthPct}%`;
+        const width = mediaDimension(current.attrs.widthMm);
+        const height = mediaDimension(current.attrs.heightMm);
+        frame.style.width = width ? width + "mm" : `${spec.widthPct}%`;
+        box.style.width = "100%";
+        box.style.height = height ? height + "mm" : "";
         box.style.aspectRatio = String(graphAspect(spec));
         caption.textContent = spec.caption;
         caption.hidden = !spec.caption;
@@ -94,9 +104,9 @@ export const GraphNode = Node.create({
           handle.update(spec);
           return true;
         },
-        stopEvent: event => event.target === edit,
+        stopEvent: event => event.target === edit || resize.stopEvent(event),
         ignoreMutation: () => true,
-        destroy: () => handle.destroy()
+        destroy: () => { resize.destroyResize(); handle.destroy(); }
       };
     };
   }

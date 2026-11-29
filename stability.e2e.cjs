@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const { execFileSync } = require("node:child_process");
+const { readFile } = require("node:fs/promises");
 const { join } = require("node:path");
 const { chromium, webkit, devices } = require("playwright-core");
 
@@ -137,10 +138,74 @@ async function checkPrint(page) {
   }
 }
 
+async function checkLongEquation(page) {
+  const blocks = Array.from({ length: 100 }, (_, i) => [
+    ...(i ? [{ type: "pageBreak" }] : []),
+    paragraph(i ? [text(`مسألة ${i + 1}`)] : [text("قبل "), math("x^2"), text(" بعد")]),
+  ]).flat();
+  await importDoc(page, blocks);
+  const root = page.locator(".editor-source .tiptap");
+  const field = root.locator("math-field");
+  await field.waitFor();
+  await field.evaluate(node => { window.originalLongMathfield = node; });
+  await field.click();
+  await field.focus();
+  await page.getByRole("button", { name: "خصائص المستند" }).click();
+  const inspector = page.getByRole("complementary", { name: "خصائص المستند" });
+  await inspector.waitFor();
+  assert.ok(await field.evaluate(node => window.originalLongMathfield === node));
+  await inspector.getByRole("button", { name: "إغلاق" }).click();
+  await field.click();
+  await field.focus();
+  await page.keyboard.press("End");
+  await page.keyboard.type("+1");
+  await page.waitForFunction(() => window.originalLongMathfield?.value === "x^2+1");
+  await field.locator("..").getByRole("button", { name: "اعتماد والعودة إلى النص", exact: true }).click();
+  await page.waitForFunction(() => document.querySelector(".editor-source .tiptap") === document.activeElement);
+  assert.equal(await field.evaluate(node => node.value), "x^2+1");
+  const mod = await page.evaluate(() => /Mac|iP(hone|[oa]d)/.test(navigator.platform) ? "Meta" : "Control");
+  await page.keyboard.press(mod + "+z");
+  await page.waitForFunction(() => window.originalLongMathfield?.value === "x^2");
+  await page.keyboard.press(mod + "+Shift+z");
+  await page.waitForFunction(() => window.originalLongMathfield?.value === "x^2+1");
+  assert.ok(await field.evaluate(node => window.originalLongMathfield === node));
+}
+
+async function checkActiveDraftExport(page) {
+  await importDoc(page, [paragraph([text("قبل "), math("x^2"), text(" بعد")])]);
+  const field = page.locator(".editor-source math-field");
+  await field.click();
+  await page.locator(".editor-source math-field:focus").waitFor();
+  await field.evaluate(node => { node.position = node.lastOffset; });
+  await page.keyboard.type("+1");
+  assert.equal(await field.evaluate(node => node.value), "x^2+1");
+  assert.equal(await page.locator(".editor-source .math-node").getAttribute("data-latex"), "x^2");
+  const file = page.getByRole("tab", { name: "ملف", exact: true });
+  if (await file.getAttribute("aria-selected") !== "true") await file.click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "تصدير المستند كملف قابل للتحرير" }).click();
+  const backup = JSON.parse(await readFile(await (await download).path(), "utf8"));
+  const equation = backup.content.content[0].content.find(node => node.type === "mathInline");
+  assert.equal(equation.attrs.latex, "x^2+1");
+  assert.equal(await page.locator(".editor-source .math-node").getAttribute("data-latex"), "x^2+1");
+  await page.locator(".editor-source .mp-editor:focus").waitFor();
+}
+
 (async () => {
   const browser = await engine.launch(engine === chromium && process.env.MATHPRESS_CHROMIUM
     ? {executablePath:process.env.MATHPRESS_CHROMIUM} : {});
   try {
+    if (mode === "long-equation") {
+      const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+      await page.goto(url);
+      await checkLongEquation(page);
+      await page.close();
+      const backupPage = await browser.newPage();
+      await backupPage.goto(url);
+      await checkActiveDraftExport(backupPage);
+      console.log(engine.name(), "100-page inspector, MathLive identity, edit, undo/redo and active-draft backup passed");
+      return;
+    }
     if (mode !== "math" && mode !== "history") {
       const page = await browser.newPage({viewport:{width:1440,height:1000}});
       await page.goto(url);
@@ -182,4 +247,9 @@ async function checkPrint(page) {
     }
     console.log(`${engine.name()} ${browser.version()} stability ${mode || "print and focus (desktop and both iPad orientations)"} passed`);
   } finally { await browser.close(); }
-})().catch(error => {console.error(error);process.exitCode=1;});
+})().catch(error => {
+  console.error(error);
+  if (process.env.GITHUB_ACTIONS)
+    console.log("::error title=Editing stability " + engine.name() + "::" + String(error.stack).replaceAll("%", "%25").replaceAll("\n", "%0A"));
+  process.exitCode = 1;
+});

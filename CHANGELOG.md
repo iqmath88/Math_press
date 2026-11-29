@@ -1,5 +1,120 @@
 # سجل تغييرات MathPress
 
+## Cover Studio 5.1 — Professional Creative Edition (RC.3 preview)
+
+- Add 12 cover templates, editable independent layers, custom photo/text/shape elements, blank canvas and original-resolution image storage.
+- Add projected mathematical 3D surfaces, analytic double-cone intersection, camera and lighting controls, editorial layouts, selection grips and center snapping.
+- Add local cover presets and active draft recovery, bounded undo/redo, photo color adjustments, masks, borders, shadows, fade and non-destructive edge-connected background cleanup.
+- Add independent strip-rendered PDF export at 150/300/450/600 DPI and PNG export at 150/300 DPI. High-resolution PDF memory and visual parity remain subject to device validation.
+- Attach a 300 DPI A4 cover snapshot to MathDoc 6 and optionally prepend it to independent PDF output without changing content-page numbering; also support prepending to external PDF.
+- Verified code checkpoint `1ca50f90e8491741f308ac3af308a592481be537`: Vercel deployment and both GitHub Actions runs succeeded. [CI](https://github.com/iqmath88/Math_press/actions/runs/46314702121).
+- Remaining: editable cover design embedded in MathDoc, advanced grouping/assets, complex-background segmentation, vector PDF, real-iPad and physical print validation, performance gates. Production remains unchanged.
+
+## v0.8.0-rc.3 — Data Safety, Recovery & Performance Edition
+
+- Restore the active document before mounting the editor and avoid saving blank startup documents.
+- Add bounded autosave, manual save shortcuts and atomic revision checks.
+- Recover unaccepted MathLive edits from a separate checkpoint while preserving the committed copy.
+- Preserve Word section page breaks, numbering restarts and distinct nested lists with explicit fallback warnings.
+- Report isolated PDF staging and capture timings for performance investigation.
+
+## v0.8.0-rc.2 — High Performance & Production Readiness
+
+- Publish delimiter input and its math conversion in one editor view update while retaining separate undo steps.
+- Scope PDF raster capture to a reusable, isolated page host and reuse its stylesheet.
+- Preserve Word list starts, numbering overrides and continuation across explicit page breaks.
+
+## v0.8.0-rc.1 — Professional Production Edition
+
+- Preserve explicit page breaks inside imported Word lists and retain list direction.
+- Report unresolved Word images separately from imported images; preserve soft and nonbreaking hyphens and flag private-use glyphs.
+- Add editable workbook fixtures and Arabic release and recovery instructions.
+
+
+## v0.8.0-alpha.15 — Royal Glass Professional Publishing Studio
+
+- Add physical page frame presets, safe-area guidance, and reusable local publishing identities.
+- Preview edge-connected background cleanup and keep the source logo alongside the processed PNG.
+- Add a searchable Arabic/English Quick Commands dialog and respect the system high-contrast preference.
+- Reduce paint work in the light workspace while preserving the Royal header, gold accents and document styling.
+- Update browser regression scenarios for the reorganized math and design tabs and theme controls.
+
+
+## Royal Glass Publishing Studio — development increment
+
+- Add explicit watermark opacity, size and rotation values, upright image defaults, centering and reset controls.
+- Add touch size and top/center/bottom positioning handles in the page-design preview; correct preview paper proportions.
+- Refine royal blue and gold workspace surfaces without changing document paper styles.
+- Pending: real-device and PDF parity checks, arbitrary watermark positioning, transparent-background processing and reusable page identity library.
+
+
+## v0.8.0-alpha.14.1 — Editing & Interaction Refinement
+
+- Normalize Arabic-Indic and extended Arabic-Indic digits in new authoring input and offer an undoable conversion of existing editor content.
+- Add direct edge, corner and rotation grips to the existing media interaction, with display dimensions in MathDoc, unit controls and isolated resize history.
+
+## v0.8.0-alpha.14
+
+- Keep editable content in ProseMirror while scheduling MathDoc persistence from the latest editor snapshot.
+- Scope raster cloning to the active export sheet and report clone-and-font time separately.
+- Refine academic identity headings and the solved-example question template.
+
+## v0.7.0-rc.1 — Professional Publishing Studio
+
+- Reuse portable templates and identities across installations.
+- Preserve the selected image when inserting a geometric shape beside it.
+- Guard the MathLive-to-text focus handoff and expand the visual acceptance samples.
+
+- Store image bytes in IndexedDB while retaining access to older Blob records.
+- Use compact raster previews during editing where available and restore originals for print and MathDoc backups.
+- Add individual crop edges and persist reusable document palettes and fonts.
+- Add SVG measurement lines and editable names to selected basic shapes.
+
+## v0.7.0-preview.4 — Professional Publishing Studio
+
+- Add eight publication frames, per-section typography, editable example numbers and reorderable solved-example sections.
+- Add a derivatives chapter cover and worked solution. Add editable practice and focused review templates.
+- Preserve new publication attributes in MathDoc 5 and omit neutral attributes from exports of older boxes.
+- Exercise the visible file chooser on WebKit using a temporary on-disk image.
+
+## v0.7.0-preview.3 — Glass Creative Studio
+
+- Coalesce editor pagination observation on the next frame and preserve measurement caches through selection-only transactions.
+- Hold the file chooser selection until image storage completes.
+- Add a light and dark workspace palette and a persistent low-effects setting.
+- Insert an editable solved-example box with dedicated solution and result sections.
+
+## v0.7.0-preview.2 — Creative Studio
+
+- Keep inserted raster originals in IndexedDB and embed them in portable MathDoc backups.
+- Add editable SVG shapes and image controls for physical width, rotation, opacity, caption, and symmetric clipping.
+- Add A3 and A5 to the existing page and print settings.
+- Use MathDoc 5 for new media attributes, editable SVG shapes, and non-A4 paper. MathDoc 3 and 4 remain readable.
+
+## v0.7.0-preview.1 — Creative Studio
+
+- Add editable educational blocks, scoped formatting controls and document design presets.
+- Add five editable templates, reusable local templates and a five-page derivatives sample.
+- Protect Creative Studio properties in MathDoc 4 and keep the existing print engine.
+
+## v0.6.1-rc.2
+
+- Edit existing equations visually in place with MathLive, with explicit acceptance and cancellation.
+- Commit an accepted equation as one history operation and preserve draft isolation in print and saved documents.
+- Keep the optional advanced LaTeX source editor.
+
+## v0.6.1-rc.1
+
+- Skip delimiter searches for complete currency input and reuse unchanged block serialization and word counts.
+- Extend the browser tests to headings, lists, tables, educational content and malformed input.
+
+## v0.6.1-beta.1
+
+- Convert completed LaTeX delimiters during typing and paste using the existing MathLive nodes.
+- Keep the written source as a separate undo step and preserve the editor focus after conversion.
+- Recover from late MathLive focus after returning to text.
+- Add an editor preference and delimiter hint. Real iPad verification is pending.
+
 ## v0.6.0 — MathPress Studio
 
 - Consolidate Studio, direct MathLive authoring, aligned solutions, structured exams, the refreshed workspace and A4 print improvements.
@@ -57,3 +172,62 @@
 - تعرض شاشة التحرير فواصل تقديرية على مستوى الكتل. يُحسب التقسيم التفصيلي للفقرات والجداول في معاينة الطباعة.
 - تعرض المعاينة تحذيرًا للكتل التي تتجاوز ارتفاع صفحة A4 ويتعذّر تقسيمها، مثل مجموعة صفوف مدمجة كبيرة. راجع ملف PDF الناتج عند ظهور التحذير.
 - تعتمد خيارات حفظ PDF ونطاق الصفحات والخلفية على نافذة الطباعة في نظام التشغيل. تغطي الاختبارات الآلية محاكاة iPad، وأُقرّ اختبار Safari اليدوي على الجهاز قبل الدمج.
+
+## 0.8.0-alpha.5 — preview checkpoint
+
+- Added print diagnostics and kept in-bounds sheet footers inside fixed print
+  page boxes. The print action waits for the images in the preview itself.
+- Clarified unset media properties and enabled resolution checks for auto-sized images.
+- Added a short A4 regression with Arabic text, MathLive equations and an uploaded
+  bitmap. Native Apple print reproduction and the full performance gate remain open.
+
+- Added contextual image and shape controls with an on-page width handle. Drag
+  release creates one reversible edit without changing the original media.
+
+## 0.8.0-alpha.6 — PDF feasibility checkpoint
+
+- Added build identification to the application version dialog.
+- Added an isolated PDF feasibility harness and CI samples. Arabic text
+  extraction is still an open acceptance gate for independent export.
+
+## 0.8.0-alpha.7 — Print Edition proof and compact toolbar
+
+- Added an isolated vector PDF probe with HarfBuzz shaping and Unicode BiDi.
+- Moved the design tools entry into the quick ribbon and compacted the
+  tablet landscape header.
+- Added lighter editor-only styling for educational boxes.
+
+## 0.8.0-alpha.8 — experimental PDF download
+
+- Added an on-demand raster export dialog in print preview. It creates a PDF
+  Blob from paginated MathDoc, with range, resolution, download and sharing.
+- Loaded static MathLive styles with the app for offline preview rendering.
+
+## 0.8.0-alpha.9 — print resolution checkpoint
+
+- Defaulted independent PDF to 300 DPI and exposed five physical resolutions.
+- Added cropped and rotated image rendering and explicit memory safeguards.
+- Brought range, ink mode, page furniture and watermark settings into export.
+
+## 0.8.0-alpha.10 — معاينة التصدير المجزأ
+
+- أضيف رسم مجزأ للدقات العالية مع تداخل عند الحواف وقص داخل PDF.
+- يعاد استخدام Canvas صغير مع تقدم وإلغاء على مستوى الأجزاء.
+
+## 0.8.0-alpha.11 — كتالوج الصناديق الأكاديمية
+
+- أضيفت علامات مميزة للأنواع التعليمية الـ23 وثلاث عينات PDF من مسار التصدير المستقل.
+- ثُبّت اتجاه الأعداد في الرسم وأُزيحت أسماء رؤوس الأشكال عن النقاط.
+- قُلّل عمل تجهيز المعادلات والأنماط المكرر أثناء التصدير وأُضيف قياس مراحله.
+
+## 0.8.0-alpha.12 — قياس استقرار المحرر
+
+- دمج زيارات DOM الخاصة بقياس الصفحات ومراقبة أحجامها.
+- أضيف فحص لهوية MathLive والتراجع في مستند من 100 صفحة.
+- قُسّمت قراءة بكسلات التدرج الرمادي إلى شرائح لتقليل الذاكرة المؤقتة.
+
+## 0.8.0-alpha.13 — معاينة قياس التحويل والتحرير
+
+- أزيل مرور تجريبي مكرر لإضافات التحرير عند تحويل النص مع إبقاء مسار النهايات غير النصية.
+- أضيف قياس مستقل لفتح المعادلة وتحريرها واعتمادها والتراجع والإعادة.
+- أزيل نسخ مكرر بحجم PDF عند إنشاء Blob حين يسمح المخزن بذلك.
