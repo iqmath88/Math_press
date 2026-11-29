@@ -64,6 +64,7 @@ async function run() {
       el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
     });
     assert.ok((await state())[0].content.some(node => node.text === "المدى [0, 4]" && node.marks?.some(mark => mark.type === "bold")));
+    await root.locator('bdi[dir="ltr"]').getByText("[0, 4]", { exact: true }).waitFor();
 
     const rectangle = root.locator('.studio-shape').first();
     const select = (item) => item.evaluate(dom => {
@@ -143,6 +144,7 @@ async function run() {
     await preview.getByText(/صفحة A4/).waitFor();
     assert.equal(await page.locator(".print-sheet .studio-resize-handle").count(), 0);
     assert.match(await page.locator(".print-sheet").first().innerText(), /3\.14/);
+    await page.locator('.print-sheet bdi[dir="ltr"]').getByText("[0, 4]", { exact: true }).waitFor();
     if (output && engine === chromium) {
       await mkdir(output, { recursive: true });
       await preview.getByRole("button", { name: "تصدير PDF تجريبي" }).click();

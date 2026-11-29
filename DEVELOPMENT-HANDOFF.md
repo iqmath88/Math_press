@@ -371,3 +371,10 @@ established in alpha.14 remain in effect for production.
   a physical-device gate. On iPad, resize each element at two zoom levels,
   cancel one gesture, compare preview with the saved 300/600 DPI PDFs, and
   verify that the next Undo restores just the completed resize.
+
+The follow-up isolates signed values, coordinate pairs, intervals, year
+ranges and common numeric units in RTL prose using transient editor
+decorations. The decorations are copied into the print layout and are not
+stored in MathDoc. Only changed text ranges are rescanned during ordinary
+editing. Chromium PDF review confirmed that `[0, 4]` is rendered in its
+authored order after the fix.
