@@ -1,5 +1,12 @@
 # سجل تغييرات MathPress
 
+## v0.8.0-rc.1 — Professional Production Edition
+
+- Preserve explicit page breaks inside imported Word lists and retain list direction.
+- Report unresolved Word images separately from imported images; preserve soft and nonbreaking hyphens and flag private-use glyphs.
+- Add editable workbook fixtures and Arabic release and recovery instructions.
+
+
 ## v0.8.0-alpha.15 — Royal Glass Professional Publishing Studio
 
 - Add physical page frame presets, safe-area guidance, and reusable local publishing identities.

@@ -429,3 +429,20 @@ and the same build with only two CSS adjustments. The latter reproduced
 the benefit without switching the workspace to low effects. The light
 workspace ships one stage gradient and no redundant blur behind its opaque
 Royal header. The full matrix and native-device gates remain open.
+
+## v0.8.0-rc.1 — Professional Production Edition
+
+Base `6585d51`, PR #16. The release is a candidate for preview pending
+performance, real iPad, physical print and native-print policy gates.
+
+| Priority | Reproduction and cause | Change and verification |
+| --- | --- | --- |
+| P0 | A Word list paragraph with a manual page break loses the break because list construction filtered page-break blocks. | Flush the list at the break and retain continuation blocks. The DOCX unit fixture and rcWord browser scenario verify content order and two physical page regions. |
+| P1 | Missing Word drawing relationships were counted as imported images. | Report unresolved images separately and keep review markers. Validate with the DOCX unit fixture. |
+| P1 | Word leaf nodes for discretionary hyphens and symbol glyphs were skipped. | Preserve applicable characters and report font-private glyphs with a visible marker. |
+| P1 | Native Safari and long-document benchmarks remain unapproved. | Retain the existing stable deployment. Use RC-ACCEPTANCE.md and CI artifacts for evidence. |
+
+List numbering across manual page breaks and font-dependent symbols may need
+review. This pass does not claim full layout fidelity or changes to the
+independent PDF compression algorithm. Guides and backup instructions are in
+GUIDE-AR.md. Keep known-good production and PR #16 open for acceptance.

@@ -279,3 +279,9 @@ those two changes for the light workspace. This test does not separate
 the contribution of each rule or establish the long-document/reference
 release gate. In the first comparison, dollar conversion median / P95
 was 33.28 / 55.47 in alpha.14.1 and 31.80 / 60.09 in alpha.15.
+
+### v0.8.0-rc.1 acceptance
+
+Performance gates remain open until the same-host reference matrix and the
+required long PDF repetitions demonstrate the thresholds. Previous
+alpha.15 results are diagnostic inputs, and do not prove RC acceptance.

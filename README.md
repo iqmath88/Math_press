@@ -1,5 +1,10 @@
 # MathPress — محرر الرياضيات الاحترافي
 
+## v0.8.0-rc.1 preview
+
+See the [Arabic guide](GUIDE-AR.md) and [device acceptance checklist](RC-ACCEPTANCE.md) for publishing, backup and recovery.
+
+
 ### v0.8.0-alpha.15 preview
 
 Page settings include five physical page frames, optional safe-area guides, logo

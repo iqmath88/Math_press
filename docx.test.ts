@@ -137,6 +137,29 @@ describe("DOCX import", () => {
     expect(d[2].content!.length).toBe(2);
   });
 
+  it("retains explicit page breaks in RTL lists and reports unknown drawings", async () => {
+    const list = '<w:bidi/><w:numPr><w:numId w:val="1"/></w:numPr>';
+    const body = p(r("بند سابق"), list) +
+      p(r("بند جديد"), '<w:pageBreakBefore/>' + list) +
+      p(r("قبل") + '<w:r><w:br w:type="page"/></w:r>' + r("بعد"), list) +
+      p('<w:r><w:drawing/></w:r>');
+    const result = await importDocx(await makeDocx(body));
+    const blocks = result.content.content!;
+    expect(blocks.map(block => block.type)).toEqual(["bulletList", "pageBreak", "bulletList", "pageBreak", "paragraph", "paragraph"]);
+    expect(blocks[2].attrs?.dir).toBe("rtl");
+    expect(blocks[4].content?.[0].text).toBe("بعد");
+    expect(result.stats).toMatchObject({ images: 0, unresolvedImages: 1 });
+    expect(result.warnings.join(" ")).toContain("[صورة]");
+  });
+
+  it("keeps discretionary hyphens and reports private-use glyphs", async () => {
+    const result = await importDocx(await makeDocx(p(
+      '<w:r><w:t>نص</w:t><w:noBreakHyphen/><w:t>متصل</w:t><w:softHyphen/><w:sym w:char="2212"/><w:sym w:char="F061"/></w:r>'
+    )));
+    expect(result.content.content?.[0].content?.[0].text).toBe("نص\u2011متصل\u00ad−[رمز Word]");
+    expect(result.warnings.join(" ")).toContain("خط خاص");
+  });
+
   it("detects lists whose numbering comes from the paragraph style (e.g. List Bullet)", async () => {
     const buf = await makeDocx(p(r("أ"), `<w:pStyle w:val="ListBullet"/>`) + p(r("ب"), `<w:pStyle w:val="ListBullet2"/>`));
     const z = await JSZip.loadAsync(buf);

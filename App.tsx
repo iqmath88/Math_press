@@ -380,7 +380,8 @@ export default function App() {
             <ul className="import-stats">
               <li><b>{report.result.stats.equations}</b> معادلة محوّلة إلى LaTeX قابل للتحرير</li>
               <li><b>{report.result.stats.headings}</b> عنوان · <b>{report.result.stats.paragraphs}</b> فقرة · <b>{report.result.stats.lists}</b> قائمة</li>
-              <li><b>{report.result.stats.tables}</b> جدول · <b>{report.result.stats.images}</b> صورة</li>
+              <li><b>{report.result.stats.tables}</b> جدول · <b>{report.result.stats.images}</b> صورة مستوردة</li>
+              <li><b>{report.result.stats.unresolvedImages + report.result.stats.mathType}</b> رسم أو معادلة مضمّنة تحتاج مراجعة</li>
             </ul>
             {report.result.warnings.length > 0 && (<>
               <span className="setting-title">ما لم يُنقل أو يحتاج مراجعة</span>

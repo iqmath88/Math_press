@@ -80,6 +80,8 @@ jobs:
             node pageStudio.e2e.cjs webkit
             node pageDesign.e2e.cjs chromium
             node pageDesign.e2e.cjs webkit
+            node rcWord.e2e.cjs chromium
+            node rcWord.e2e.cjs webkit
           fi
           npm run test:e2e
           node printCompatibility.e2e.cjs chromium

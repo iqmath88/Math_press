@@ -61,7 +61,7 @@ const A = "http://schemas.openxmlformats.org/drawingml/2006/main";
 const WP = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing";
 
 export type ImportStats = {
-  paragraphs: number; headings: number; lists: number; tables: number; images: number; equations: number; mathType: number;
+  paragraphs: number; headings: number; lists: number; tables: number; images: number; equations: number; mathType: number; unresolvedImages: number;
 };
 export type ImportResult = {
   content: JSONContent;
@@ -245,7 +245,18 @@ async function runPieces(run: Element, ctx: Ctx, allowLayout: boolean): Promise<
     switch (c.localName) {
       case "t": text(c.textContent ?? ""); break;
       case "tab": text(" "); break;
-      case "noBreakHyphen": text("-"); break;
+      case "noBreakHyphen": text("\u2011"); break;
+      case "softHyphen": text("\u00ad"); break;
+      case "sym": {
+        const char = c.getAttributeNS(W, "char");
+        const code = char && /^[0-9a-f]{4}$/i.test(char) ? parseInt(char, 16) : 0;
+        if (code >= 32 && !(code >= 0xd800 && code <= 0xf8ff)) text(String.fromCharCode(code));
+        else {
+          ctx.warnings.add("بعض رموز Word تعتمد على خط خاص. راجع مواضع [رمز Word] في المستند.");
+          text("[رمز Word]");
+        }
+        break;
+      }
       case "br": {
         const type = c.getAttributeNS(W, "type");
         if (type === "page" && allowLayout) out.push({ kind: "block", node: { type: "pageBreak" } });
@@ -257,12 +268,13 @@ async function runPieces(run: Element, ctx: Ctx, allowLayout: boolean): Promise<
         const rid = blip?.getAttributeNS(R, "embed");
         const ext = c.getElementsByTagNameNS(WP, "extent")[0];
         const cx = Number(ext?.getAttribute("cx") ?? 0);
-        ctx.stats.images++;
         const src = rid ? await loadImage(ctx, rid) : null;
         if (src) {
+          ctx.stats.images++;
           const pct = cx > 0 ? Math.max(10, Math.min(100, Math.round((cx / 6264000) * 100))) : 60;
           out.push({ kind: "block", node: { type: "image", attrs: { src, width: `${pct}%` } } });
         } else {
+          ctx.stats.unresolvedImages++;
           out.push({ kind: "inline", node: { type: "text", text: "[صورة]", marks: [{ type: "highlight", attrs: { color: "#fde68a" } }] } });
         }
         break;
@@ -276,8 +288,8 @@ async function runPieces(run: Element, ctx: Ctx, allowLayout: boolean): Promise<
           ctx.stats.mathType++;
           out.push({ kind: "inline", node: { type: "text", text: "[معادلة MathType]", marks: [{ type: "highlight", attrs: { color: "#fde68a" } }] } });
         } else if (rid) {
-          ctx.stats.images++;
           const src = await loadImage(ctx, rid);
+          if (src) ctx.stats.images++; else ctx.stats.unresolvedImages++;
           out.push(src
             ? { kind: "block", node: { type: "image", attrs: { src } } }
             : { kind: "inline", node: { type: "text", text: "[صورة]", marks: [{ type: "highlight", attrs: { color: "#fde68a" } }] } });
@@ -329,6 +341,7 @@ type ParaInfo = {
   blocks: JSONContent[];
   heading: number | null;
   list: { numId: string; level: number } | null;
+  direction: "rtl" | "ltr";
 };
 
 async function convertParagraph(p: Element, ctx: Ctx, allowLayout: boolean): Promise<ParaInfo> {
@@ -364,7 +377,7 @@ async function convertParagraph(p: Element, ctx: Ctx, allowLayout: boolean): Pro
   if (wFlag(wChild(pPr, "pageBreakBefore")) && allowLayout) blocks.push({ type: "pageBreak" });
 
   const plain = pieces.filter(x => x.kind === "inline").map(x => x.node.text ?? "").join("");
-  const bidi = !!wChild(pPr, "bidi");
+  const bidi = wFlag(wChild(pPr, "bidi"));
   const arabic = (plain.match(new RegExp(ARABIC.source, "g")) ?? []).length;
   const latin = (plain.match(/[A-Za-z]/g) ?? []).length;
   const rtl = bidi || (arabic > 0 && arabic >= latin);
@@ -412,24 +425,24 @@ async function convertParagraph(p: Element, ctx: Ctx, allowLayout: boolean): Pro
   }
 
   if (heading) ctx.stats.headings++; else if (!list) ctx.stats.paragraphs++;
-  return { blocks, heading, list };
+  return { blocks, heading, list, direction: rtl ? "rtl" : "ltr" };
 }
 
 /* -------------------------------- القوائم -------------------------------- */
 
-type ListItem = { level: number; ordered: boolean; numId: string; blocks: JSONContent[] };
+type ListItem = { level: number; ordered: boolean; numId: string; direction: "rtl" | "ltr"; blocks: JSONContent[] };
 
 function buildList(items: ListItem[]): JSONContent {
   type Frame = { level: number; list: JSONContent };
-  const mk = (ordered: boolean): JSONContent => ({ type: ordered ? "orderedList" : "bulletList", content: [] });
+  const mk = (item: ListItem): JSONContent => ({ type: item.ordered ? "orderedList" : "bulletList", attrs: { dir: item.direction }, content: [] });
   const stack: Frame[] = [];
   for (const it of items) {
     while (stack.length > 1 && it.level < stack[stack.length - 1].level) stack.pop();
-    if (!stack.length) stack.push({ level: it.level, list: mk(it.ordered) });
+    if (!stack.length) stack.push({ level: it.level, list: mk(it) });
     else if (it.level > stack[stack.length - 1].level) {
       const parent = stack[stack.length - 1].list;
       const last = parent.content![parent.content!.length - 1];
-      const nested = mk(it.ordered);
+      const nested = mk(it);
       if (last) last.content!.push(nested);
       stack.push({ level: it.level, list: nested });
     }
@@ -499,7 +512,22 @@ async function convertBody(children: Element[], ctx: Ctx, allowLayout: boolean):
         const ordered = ctx.numbering.get(`${info.list.numId}:${info.list.level}`) ?? false;
         // تغيّر نظام الترقيم عند المستوى الأعلى يبدأ قائمة جديدة (نقطية ثم مرقمة مثلًا).
         if (pending.length && info.list.level <= pending[0].level && (info.list.numId !== pending[0].numId || ordered !== pending[0].ordered)) flushList();
-        pending.push({ level: info.list.level, ordered, numId: info.list.numId, blocks: info.blocks.filter(b => b.type !== "pageBreak") });
+        const item = { level: info.list.level, ordered, numId: info.list.numId, direction: info.direction };
+        const breakAt = info.blocks.findIndex(block => block.type === "pageBreak");
+        if (breakAt >= 0 && ordered) ctx.warnings.add("راجع استمرار ترقيم القائمة بعد فاصل الصفحة اليدوي.");
+        if (breakAt === -1) pending.push({ ...item, blocks: info.blocks });
+        else {
+          if (breakAt > 0) pending.push({ ...item, blocks: info.blocks.slice(0, breakAt) });
+          flushList();
+          out.push(info.blocks[breakAt]);
+          const remainder = info.blocks.slice(breakAt + 1);
+          if (breakAt === 0 && !remainder.some(block => block.type === "pageBreak"))
+            pending.push({ ...item, blocks: remainder });
+          else {
+            out.push(...remainder);
+            ctx.warnings.add("حُفظ فاصل داخل عنصر قائمة؛ راجع تسلسل الترقيم وتنسيق استمرار العنصر.");
+          }
+        }
       } else {
         flushList();
         out.push(...info.blocks);
@@ -593,7 +621,7 @@ export async function importDocx(buffer: ArrayBuffer): Promise<ImportResult> {
 
   const ctx: Ctx = {
     styles: styles.map, numbering, rels, zip, baseSz: styles.baseSz, baseCs: styles.baseCs,
-    stats: { paragraphs: 0, headings: 0, lists: 0, tables: 0, images: 0, equations: 0, mathType: 0 },
+    stats: { paragraphs: 0, headings: 0, lists: 0, tables: 0, images: 0, equations: 0, mathType: 0, unresolvedImages: 0 },
     warnings: new Set(), images: new Map()
   };
 
@@ -602,6 +630,8 @@ export async function importDocx(buffer: ArrayBuffer): Promise<ImportResult> {
   let content = await convertBody(kids(body), ctx, true);
   if (!content.length) content = [{ type: "paragraph" }];
 
+  if (ctx.stats.unresolvedImages > 0)
+    ctx.warnings.add(`${ctx.stats.unresolvedImages} عنصر رسم أو صورة تعذّر نقله؛ تظهر علامة [صورة] في موضعه.`);
   if (ctx.stats.mathType > 0) {
     ctx.warnings.add(
       `${ctx.stats.mathType} معادلة بصيغة MathType لم تُحوَّل (وُضعت مكانها علامة [معادلة MathType]). في Word: من تبويب MathType اختر «Convert Equations» وحوّلها إلى «Office Math»، ثم احفظ الملف وأعد استيراده.`

@@ -51,3 +51,11 @@ Print Edition remains lazy and receives the prepared print paper. Per-page
 temporary DOM is separate from the editable document. The raster clone
 receives the active sheet and normalized style rules. Each canvas and its
 image object URLs are released after the page, including on cancellation.
+
+### Release candidate import boundary
+
+DOCX import creates a new document after parsing. It preserves explicit list
+page breaks as document blocks rather than hiding them in list markup.
+The import report identifies unsupported images and embedded equations.
+A generated classroom fixture checks the Word-to-editor-to-backup-to-print
+path. Main and production remain gated on RC acceptance.

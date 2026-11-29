@@ -393,3 +393,11 @@ are confined to the settings preview. The economy mode suppresses paper art.
 Chromium produced one A4 page for the same framed document at 300 and 600 DPI.
 The 600 DPI sample was also reviewed visually. Native Safari and physical
 printing still require independent hardware verification.
+
+### v0.8.0-rc.1 verification scope
+
+The Word worksheet regression follows two explicit A4 pages through the
+editor and preview. The independent print scenarios continue to exercise
+300/600 DPI, tiled rendering and offline export. Native Safari and paper
+printing are manual gates described in RC-ACCEPTANCE.md. The RC carries
+the existing independent encoder and compression settings.
