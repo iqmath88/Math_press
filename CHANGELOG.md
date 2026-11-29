@@ -1,5 +1,15 @@
 # سجل تغييرات MathPress
 
+## Cover Studio 5.1 — Professional Creative Edition (RC.3 preview)
+
+- Add 12 cover templates, editable independent layers, custom photo/text/shape elements, blank canvas and original-resolution image storage.
+- Add projected mathematical 3D surfaces, analytic double-cone intersection, camera and lighting controls, editorial layouts, selection grips and center snapping.
+- Add local cover presets and active draft recovery, bounded undo/redo, photo color adjustments, masks, borders, shadows, fade and non-destructive edge-connected background cleanup.
+- Add independent strip-rendered PDF export at 150/300/450/600 DPI and PNG export at 150/300 DPI. High-resolution PDF memory and visual parity remain subject to device validation.
+- Attach a 300 DPI A4 cover snapshot to MathDoc 6 and optionally prepend it to independent PDF output without changing content-page numbering; also support prepending to external PDF.
+- Verified code checkpoint `1ca50f90e8491741f308ac3af308a592481be537`: Vercel deployment and both GitHub Actions runs succeeded. [CI](https://github.com/iqmath88/Math_press/actions/runs/46314702121).
+- Remaining: editable cover design embedded in MathDoc, advanced grouping/assets, complex-background segmentation, vector PDF, real-iPad and physical print validation, performance gates. Production remains unchanged.
+
 ## v0.8.0-rc.3 — Data Safety, Recovery & Performance Edition
 
 - Restore the active document before mounting the editor and avoid saving blank startup documents.
