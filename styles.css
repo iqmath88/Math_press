@@ -2073,3 +2073,14 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
 .cover-art > svg {max-height:54dvh;}
 }
 }
+
+@media screen {
+.cover-editable-art svg {touch-action:none;user-select:none;-webkit-user-select:none;}
+.cover-editable-art svg text:active {cursor:grabbing;}
+.cover-layer-controls {display:flex;flex-direction:column;gap:9px;border:1px solid #b5c5de;border-radius:10px;padding:12px;min-width:0;margin:0;background:var(--studio-glass,#f5f8ff);}
+.cover-layer-controls legend {font-weight:700;color:inherit;padding:0 7px;}
+.cover-layer-controls small {font-size:12px;line-height:1.6;}
+.cover-layer-controls input[type="range"] {accent-color:#365db4;min-height:32px;}
+.cover-studio-grid input[type="checkbox"] {accent-color:#365db4;}
+.cover-studio-grid > aside {scrollbar-gutter:stable;}
+}
