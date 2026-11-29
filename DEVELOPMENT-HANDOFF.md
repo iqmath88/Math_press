@@ -331,3 +331,16 @@ latency fail the 15% gate; PDF targets are open; the complete catalog/identity
 audit, final CI and native iPad/physical print verification remain gates.
 Do not change main, the draft status, tags or the production deployment until
 the acceptance conditions are met.
+
+The final runtime benchmark uses the `d289180` build. The latest table in
+PERFORMANCE-PROFILING.md supersedes the initial subscription-only experiment.
+CI 46241203829 passed the four repeated editing jobs and the targeted
+print/MathLive scenarios. The full build's browser job stopped at a strict
+fixture locator that matched three paragraphs after adding givens and required
+fields to the worked example. The fixture now targets the question prompt
+and asserts the two extra fields separately. Continue from the newest CI
+run and its print-compatibility artifact.
+
+The browser fixture sets the ordinary 12 mm margin preset through the ribbon
+so the expanded solved example and all 11 sections still fit on one A4 page.
+The full Chromium Creative Studio run with sample generation passed locally.

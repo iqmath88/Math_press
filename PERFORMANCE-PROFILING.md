@@ -234,3 +234,22 @@ input, commit, Undo and Redo independently. At 100 pages the median commit was
 43.20 → 39.67 ms and Undo 41.22 → 23.27 ms, while the input median increased.
 These measurements support separating the commit and input bottlenecks. Complete
 the fraction, root and source-edit timing and the four appearance-mode runs.
+
+### Alpha.14 final browser build
+
+A second run used the corrected build at `d289180`: twenty measured rounds
+and two warmups per version and size in Chromium. Milliseconds are median / P95.
+
+| Operation and size | v0.6.1-rc.2 | alpha.13 | alpha.14 | Gate |
+| --- | ---: | ---: | ---: | --- |
+| Conversion, 10 | 23.27 / 34.42 | 33.68 / 58.48 | 31.46 / 51.84 | FAIL both |
+| Conversion, 50 | 37.86 / 66.15 | 30.89 / 84.25 | 36.73 / 73.72 | PASS |
+| Conversion, 100 | 58.81 / 85.93 | 55.29 / 88.55 | 49.62 / 99.77 | FAIL P95 |
+| Existing exponent input, 10 | 40.28 / 52.65 | 61.94 / 80.03 | 61.02 / 94.26 | FAIL both |
+| Existing exponent input, 50 | 56.14 / 88.91 | 73.57 / 104.20 | 66.82 / 98.70 | FAIL median |
+| Existing exponent input, 100 | 40.20 / 75.82 | 72.43 / 100.44 | 82.74 / 115.12 | FAIL both |
+
+The two rounds show considerable run-to-run spread, including the reference.
+The 10-page median and 100-page P95 conversion failures persist, as do the
+three existing-input median failures. Removing a redundant MathLive value
+read and the shell's document subscription are insufficient to close the gate.

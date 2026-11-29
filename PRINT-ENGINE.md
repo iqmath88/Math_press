@@ -378,3 +378,8 @@ workbooks retained the expected image dimensions and page counts. The dominant
 browser costs warrant dedicated DOM/layout and font attribution before any
 renderer replacement; pdf-lib serialization was less than one second in
 each measured run.
+
+A second 200-page candidate run produced the same file size and physical
+page count in 152.70 s from export through download, after 119.60 s preparing
+the preview. It sampled 161.48 MB of V8 heap. Host activity overlapped both
+200-page candidate attempts, so compare these as diagnostic observations.

@@ -286,6 +286,8 @@ async function captureEducationalDesign(browser) {
   try {
     await page.goto(home);
     await page.getByRole("button",{name:"مستند فارغ",exact:true}).click();
+    await page.getByRole("tab",{name:"الصفحة",exact:true}).click();
+    await page.getByRole("button",{name:"هوامش ضيقة (12 مم)",exact:true}).click();
     await page.getByRole("tab",{name:"أنماط",exact:true}).click();
     await page.getByRole("button",{name:"معرض الصناديق التعليمية"}).click();
     await page.getByRole("button",{name:"تثبيت",exact:true}).click();
@@ -309,8 +311,11 @@ async function captureEducationalDesign(browser) {
     for(const entry of entries) await insert(entry);
     await library.getByRole("button",{name:"إدراج مثال محلول",exact:true}).click();
     const example=root.locator(':scope > [data-education-block="example"]');
+    await example.getByText("المعطيات:", { exact: true }).waitFor();
+    await example.getByText("المطلوب:", { exact: true }).waitFor();
     for (const [kind,text] of [["custom","أوجد القيمة الصغرى للدالة س²."],["solution","تتغيّر إشارة المشتقة عند الصفر من سالبة إلى موجبة."],["summary","القيمة الصغرى تساوي صفرًا."]]) {
-      const p=example.locator(`[data-education-block="${kind}"] p`);
+      const p=kind === "custom" ? example.getByText("اكتب منطوق المثال هنا.", { exact: true })
+        : example.locator(`[data-education-block="${kind}"] p`);
       await p.click();
       await page.keyboard.press("Home");
       await page.keyboard.press("Shift+End");
