@@ -377,7 +377,7 @@ export default function App() {
             aria-pressed={lowEffects} onClick={() => setLowEffects(value => !value)}><Layers size={18} /></button>
         </div>
         <button type="button" className="workspace-templates" title="مكتبة قوالب المستندات" aria-expanded={showTemplates} onClick={()=>setShowTemplates(value=>!value)}>القوالب</button>
-        <div className={`save-status ${saveState}`} aria-live="polite">{status.icon}<span>{status.label}</span>{saveState === "saved" && lastSavedAt && <time className="last-saved-time" dateTime={lastSavedAt} title="وقت آخر حفظ ناجح" dir="ltr">{new Date(lastSavedAt).toLocaleTimeString("ar-IQ",{numberingSystem:"latn",hour12:false})}</time></div>
+        <div className={`save-status ${saveState}`} aria-live="polite">{status.icon}<span>{status.label}</span>{saveState === "saved" && lastSavedAt && <time className="last-saved-time" dateTime={lastSavedAt} title="وقت آخر حفظ ناجح" dir="ltr">{new Date(lastSavedAt).toLocaleTimeString("ar-IQ",{numberingSystem:"latn",hour12:false})}</time>}</div>
       </header>
       {saveState === "error" && <section className="save-recovery-alert no-print" role="alert">
         <span>لم يكتمل حفظ التعديلات. لا تغلق الصفحة قبل تصدير نسخة من عملك.</span>
