@@ -235,3 +235,15 @@ and 100 pages. The second run again failed the 10-page gate. The six-page
 600-DPI regression and a local alpha.11 → alpha.12 offline PWA upgrade
 preserving IndexedDB passed. PAPER print and existing-equation latency
 still need dedicated evidence.
+
+### Alpha.13 fixed conversion cost
+
+Text-ending conversion uses a model-only trial and applies the literal
+edit through plugins once. Non-text endings retain the older path for
+trailing-paragraph safety. Ten-page trace and same-host closing-dollar
+results are in PERFORMANCE-PROFILING.md; the 10-page median remains above
+the 15% cap. Existing-equation benchmark mode measures open/input/commit/
+Undo/Redo separately on the exponent fixture. PDF Blob creation avoids an
+extra full-output copy where buffer ownership permits. Device printing,
+controlled long PDF comparison, all equation cases, and remaining design
+gates keep production unapproved. Prior recovery point: c6b14284.

@@ -317,3 +317,13 @@ readback to about 1.27 MB instead of 34.80 MB (RGBA). Pixel coefficients
 and JPEG settings are unchanged. This is an allocation estimate, not
 measured process peak. There is no change to the color rendering pipeline,
 its previous 50/100/200 speed gate, or the independent 600-DPI path.
+
+### Alpha.13 final buffer ownership
+
+When pdf-lib returns an exact, ordinary ArrayBuffer, it is passed directly
+to Blob instead of first constructing a duplicate Uint8Array. For unusual
+offsets or buffer kinds the copy remains. This removes one file-sized
+temporary allocation on the common path, not Blob's internal capture or
+the raster/serialization resource costs. Quality and existing tile limits
+are unchanged. No controlled 50/100/200 wall-time or total RSS improvement
+is claimed for this change.

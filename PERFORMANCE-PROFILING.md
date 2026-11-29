@@ -152,3 +152,39 @@ pages the corresponding results were 40.92/69.87, 43.49/80.64 and
 39.22/59.51 ms. At 100 pages they were 43.04/82.50, 37.63/70.48 and
 46.13/89.78 ms. These are separate observations and should not be pooled
 with the preceding trace or the earlier instrumented run.
+
+### Alpha.13 literal conversion cost and existing-field measurements
+
+The 10-page DevTools traces (12 marked conversions per build) showed
+reference vs alpha.12 median EventDispatch of 25.59 vs 33.98 ms and
+UpdateLayoutTree of 2.04 vs 5.05 ms. Layout totals were 1.89 vs 1.86 ms.
+Both attached exactly 12 MathLive fields. The longest observed forced
+layout passed through MathLive's userSelect getter in both builds. These
+nested events are not additive or a cold-start measurement.
+
+The conversion preflight previously applied literal input to a temporary
+EditorState and then dispatched that same input to the real view. The
+updated common path preflights against input.doc with a Transform and
+avoids the extra plugin pass. Non-text document endings retain the state
+simulation because the trailing-paragraph plugin may append a node.
+The real history boundaries and dispatch order remain.
+
+Alternating Chromium, 20 measured closing-dollar rounds per build and
+size, median / nearest-rank P95 (ms):
+
+| Pages | v0.6.1-rc.2 | alpha.12 | alpha.13 |
+| ---: | ---: | ---: | ---: |
+| 10 | 22.87 / 42.26 | 32.98 / 73.52 | 30.09 / 47.46 |
+| 50 | 46.26 / 75.73 | 53.39 / 74.00 | 34.29 / 77.75 |
+| 100 | 52.97 / 85.40 | 41.72 / 72.85 | 54.37 / 94.89 |
+
+The 10-page median still fails the 15% gate. The 50- and 100-page results
+clear this threshold in this session. The fixed-cost trace identifies
+extra event/style work, but does not attribute all remaining latency.
+
+Set MATHPRESS_BENCHMARK_MODE=existing when running
+experiments/benchmarkConversion.cjs to measure opening an existing
+field, typing +1 into an exponent expression through two animation
+frames, committing, Undo and Redo. This mode retains raw samples and
+per-stage statistics. It covers the representative exponent path with
+framework/automation overhead, not all equation structures or iPad.

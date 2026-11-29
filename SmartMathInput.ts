@@ -2,6 +2,7 @@ import { Extension } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
 import { Fragment } from "@tiptap/pm/model";
 import { Plugin, TextSelection, type Transaction } from "@tiptap/pm/state";
+import { Transform } from "@tiptap/pm/transform";
 import type { EditorView } from "@tiptap/pm/view";
 import { validateLatex } from "mathlive";
 
@@ -57,7 +58,7 @@ export function delimitedMath(text: string): Match[] {
   return matches;
 }
 
-function convert(tr: Transaction, match: Match) {
+function convert(tr: Transform, match: Match) {
   const { from, to, latex, block } = match;
   const $from = tr.doc.resolve(from);
   const $to = tr.doc.resolve(to);
@@ -88,9 +89,14 @@ function convert(tr: Transaction, match: Match) {
 
 function finish(view: EditorView, input: Transaction, matches: Match[], caret?: number) {
   if (!matches.length) return false;
-  const previous = view.state;
-  const raw = previous.apply(input);
-  const trial = raw.tr;
+  // Build the candidate against the literal input's document. Applying that
+  // input to a temporary EditorState would run all plugins a second time.
+  // Non-text endings can run the trailing-paragraph plugin. In that
+  // case the candidate must see the state that the literal dispatch will produce.
+  const raw = input.doc.lastChild?.isTextblock ? input : view.state.apply(input);
+  const selection = raw.selection;
+  const storedMarks = raw.storedMarks;
+  const trial = new Transform(raw.doc);
   let target: number | undefined;
   // Working backwards leaves each earlier prefix at its original positions, even when splitting a paragraph.
   for (const match of matches.sort((a, b) => b.from - a.from)) {
@@ -104,9 +110,9 @@ function finish(view: EditorView, input: Transaction, matches: Match[], caret?: 
   view.dispatch(input.setMeta("preventUpdate", true));
   const transformation = closeHistory(view.state.tr);
   for (const step of trial.steps) transformation.step(step);
-  const pos = target ?? trial.mapping.map(raw.selection.head);
+  const pos = target ?? trial.mapping.map(selection.head);
   transformation.setSelection(TextSelection.near(transformation.doc.resolve(pos), 1));
-  if (caret !== undefined) transformation.setStoredMarks(raw.storedMarks ?? raw.selection.$head.marks());
+  if (caret !== undefined) transformation.setStoredMarks(storedMarks ?? selection.$head.marks());
   view.dispatch(transformation.scrollIntoView());
   view.dispatch(closeHistory(view.state.tr).setMeta("addToHistory", false));
   return true;

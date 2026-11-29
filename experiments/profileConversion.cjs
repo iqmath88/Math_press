@@ -1,6 +1,7 @@
 const {chromium}=require('playwright-core');
 const fs=require('node:fs');
 const {join}=require('node:path');
+const pages=Number(process.env.MATHPRESS_PROFILE_PAGES || 50);
 const output=process.env.MATHPRESS_QA_OUTPUT || '.';
 fs.mkdirSync(output,{recursive:true});
 (async()=>{
@@ -10,15 +11,15 @@ fs.mkdirSync(output,{recursive:true});
   await p.goto(url);
   await p.getByRole('button',{name:'مستند فارغ',exact:true}).click();
   const el=p.locator('.editor-source .tiptap');
-  await el.evaluate(el=>{
+  await el.evaluate((el,pages)=>{
    const e=el.editor;
-   const content=Array.from({length:50},(_,i)=>[
+   const content=Array.from({length:pages},(_,i)=>[
      ...(i?[{type:'pageBreak'}]:[]),
      ...Array.from({length:4},()=>({type:'paragraph',content:[{type:'text',text:'لغة عربية مع كتابة تعليمية. '.repeat(5)}]}))
    ]).flat();
    e.commands.setContent({type:'doc',content},true);
-  });
-  await p.waitForFunction(()=>document.querySelector('.tiptap').editor.storage.pagination.pages===50);
+  },pages);
+  await p.waitForFunction(pages=>document.querySelector('.tiptap').editor.storage.pagination.pages===pages,pages);
   await p.evaluate(()=>document.fonts.ready);
   await el.evaluate(el=>{
     window.counts={doc:0,pages:0,mathConnects:0};

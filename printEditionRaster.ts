@@ -241,5 +241,9 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
   signal.throwIfAborted();
   timings.serializeMs = performance.now() - serializeStart;
   options.onTimings?.(timings);
-  return new Blob([new Uint8Array(data)], { type: "application/pdf" });
+  // pdf-lib writes into a fresh, exact-size buffer. Avoid a second
+  // file-sized typed array before Blob snapshots the bytes.
+  const bytes = data.buffer instanceof ArrayBuffer && data.byteOffset === 0 &&
+    data.byteLength === data.buffer.byteLength ? data.buffer : new Uint8Array(data);
+  return new Blob([bytes], { type: "application/pdf" });
 }
