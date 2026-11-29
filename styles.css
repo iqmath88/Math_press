@@ -1836,66 +1836,6 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
   box-shadow: none !important;
 }
 
-/* Native print isolation: do not let screen viewport sizing or relative
-   furniture rules fragment a prepared sheet. Independent PDF rendering
-   uses screen media and is deliberately unaffected. */
-@media print {
-  html, body, #root, .app-shell, .editor-area,
-  .publishing-workspace, .page-stage {
-    direction: ltr !important;
-    inline-size: auto !important;
-    min-inline-size: 0 !important;
-    max-inline-size: none !important;
-    block-size: auto !important;
-    max-block-size: none !important;
-    position: static !important;
-    transform: none !important;
-    zoom: 1 !important;
-    contain: none !important;
-  }
-  .paper.preview-paper {
-    direction: rtl !important;
-    box-sizing: border-box !important;
-    inline-size: var(--pw) !important;
-    min-inline-size: 0 !important;
-    max-inline-size: 100% !important;
-    padding: 0 !important;
-    transform: none !important;
-    zoom: 1 !important;
-  }
-  .preview-paper .print-pages {
-    display: block !important;
-    padding: 0 !important;
-    margin: 0 !important;
-    inline-size: 100% !important;
-    min-inline-size: 0 !important;
-  }
-  .preview-paper .print-sheet {
-    display: block !important;
-    position: relative !important;
-    inline-size: 100% !important;
-    max-inline-size: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border: 0 !important;
-    contain: none !important;
-  }
-  .preview-paper .print-sheet:not(.print-sheet-overflow) > .pg-footer {
-    position: absolute !important;
-    inset-inline: 0 !important;
-    inset-block-start: auto !important;
-    inset-block-end: 0 !important;
-    box-sizing: border-box !important;
-    break-before: auto !important;
-    break-after: auto !important;
-  }
-  .preview-paper .print-sheet > .print-sheet-content {
-    box-sizing: border-box !important;
-    min-inline-size: 0 !important;
-    max-inline-size: 100% !important;
-  }
-}
-
 /* Professional Workspace: screen-only, so native print and raster sheet
    geometry are not changed by the compact chrome. */
 @media screen {
@@ -1960,4 +1900,65 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
 @media screen and (prefers-contrast: more) {
   .app-shell { --studio-muted: var(--studio-text); --studio-rule: var(--studio-text); }
   .app-shell :is(.topbar,.rb-strip,.rb-panel) { background-image: none; backdrop-filter: none; }
+}
+
+/* Nibor-inspired Royal Academic Glass — workspace chrome only.
+   Document identities, paper and print/export styles remain independent. */
+@media screen {
+  .app-shell[data-theme="light"] {
+    --accent: #24499e;
+    --studio-bg: #dce8fa;
+    --studio-glass: #f2f7ff;
+    --studio-translucent: rgb(238 246 255 / 90%);
+    --studio-control: #f9fbff;
+    --studio-text: #14264c;
+    --studio-muted: #485b75;
+    --studio-hover: #dbe8ff;
+    --studio-rule: #afc0df;
+    --studio-highlight: #fff;
+    --studio-shadow: 0 8px 22px rgb(32 62 127 / 12%);
+    --stage: var(--studio-bg);
+    background: radial-gradient(ellipse at 8% 100%, #eadbb8 0, transparent 35%), radial-gradient(ellipse at 68% 26%, #a9c6fa 0, transparent 54%), linear-gradient(135deg,#dbe9fc,#edf4ff 70%);
+  }
+  .app-shell[data-theme="light"] > .topbar {
+    color: #f7f9ff;
+    background: linear-gradient(110deg,#17264f 0%,#27468d 65%,#365db4 100%);
+    border-block-end: 2px solid #c6a35c;
+    box-shadow: 0 4px 16px rgb(24 45 93 / 20%);
+  }
+  .app-shell[data-theme="light"] > .topbar :is(button,input):not(.primary-action) {
+    color: #fff;
+    background: rgb(255 255 255 / 12%);
+    border-color: rgb(255 255 255 / 38%);
+  }
+  .app-shell[data-theme="light"] > .topbar :is(.version,.save-status) { color:#e4ebfb; }
+  .app-shell[data-theme="light"] > .topbar input::placeholder { color:#d4dff5; }
+  .app-shell[data-theme="light"] .brand-mark {
+    color:#f5d890;
+    background:linear-gradient(145deg,#3563c7,#142b70);
+    border:1px solid #e3c47f;
+    border-radius:9px;
+    box-shadow:0 3px 8px #101c4940;
+  }
+  .app-shell[data-theme="light"] :is(.rb-strip,.rb-panel,.studio-properties,.page-navigation,.creative-tools,.library-panel,.print-preview-tools,.document-view-status,.focus-controls) {
+    background:linear-gradient(135deg,#ffffffdc,#e2edffcf 75%,#f6eedbc9);
+    border-color:#aebfdb;
+    color:var(--studio-text);
+  }
+  .app-shell[data-theme="light"] :is(.rb-tab.on,.tb-btn.on,.primary-action,button.primary) {
+    background:linear-gradient(135deg,#3761bc,#20418d);
+    border-color:#24458c;
+    color:white;
+  }
+  .app-shell[data-theme="light"] .rb-tab[aria-selected="true"] { box-shadow:inset 0 -2px #d2b36e; }
+  .app-shell[data-theme="light"] :is(.studio-properties,.page-navigation,.library-panel,.print-preview-tools) {
+    border-radius:12px;
+    box-shadow:var(--studio-shadow), inset 0 1px 0 #fff;
+  }
+  .app-shell[data-theme="light"] .page-stage { background:transparent; }
+  .app-shell[data-theme="light"][data-effects="low"] { background:#e4edf9; }
+  .app-shell[data-theme="light"][data-effects="low"] :is(.rb-strip,.rb-panel,.studio-properties,.page-navigation,.creative-tools,.library-panel,.print-preview-tools,.document-view-status,.focus-controls) {
+    background:#f2f6fc; box-shadow:none;
+  }
+  .app-shell[data-theme="light"][data-effects="low"] > .topbar { background:#243e80; backdrop-filter:none; }
 }
