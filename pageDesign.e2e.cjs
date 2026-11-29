@@ -17,6 +17,12 @@ async function run() {
     const root = page.locator(".editor-source .tiptap");
     await button("مستند فارغ").click();
     await root.locator("p").first().click();
+    await page.keyboard.press("Control+Shift+K");
+    const commands = page.getByRole("dialog", { name: "الأوامر السريعة" });
+    await commands.getByLabel("ابحث عن أمر").fill("definition");
+    await commands.getByLabel("ابحث عن أمر").press("Enter");
+    await root.locator('[data-education-block="definition"]').waitFor();
+    await root.locator("p").first().click();
     await page.keyboard.insertText("درس النشر والطباعة");
     const configure = async () => {
       const tab = page.getByRole("tab", { name: "الصفحة", exact: true });

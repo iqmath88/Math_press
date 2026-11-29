@@ -4,7 +4,8 @@
 
 - Add physical page frame presets, safe-area guidance, and reusable local publishing identities.
 - Preview edge-connected background cleanup and keep the source logo alongside the processed PNG.
-- Update browser regression scenarios for the reorganized math ribbon and theme controls.
+- Add a searchable Arabic/English Quick Commands dialog and respect the system high-contrast preference.
+- Update browser regression scenarios for the reorganized math and design tabs and theme controls.
 
 
 ## Royal Glass Publishing Studio — development increment

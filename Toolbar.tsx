@@ -1,3 +1,5 @@
+import QuickCommands, { type QuickCommand } from "./QuickCommands";
+import { educationBlock, solvedExample } from "./creativeDesign";
 import type {Transaction} from "@tiptap/pm/state";
 import { NodeSelection } from "@tiptap/pm/state";
 import { useEffect, useReducer, useRef, useState } from "react";
@@ -113,6 +115,19 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const [tab, setTab] = useState<TabId>("home");
   const [collapsed, setCollapsed] = useState(() => typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches);
+  const [commandsOpen, setCommandsOpen] = useState(false);
+  useEffect(() => {
+    const dom = editor.view.dom;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.shiftKey && !event.altKey &&
+          event.code === "KeyK" && event.target === dom && !event.isComposing) {
+        event.preventDefault();
+        setCommandsOpen(true);
+      }
+    };
+    dom.addEventListener("keydown", onKeyDown);
+    return () => dom.removeEventListener("keydown", onKeyDown);
+  }, [editor]);
   const fileRef = useRef<HTMLInputElement>(null);
   const openRef = useRef<HTMLInputElement>(null);
   const wordRef = useRef<HTMLInputElement>(null);
@@ -188,8 +203,25 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
     else { setTab(id); setCollapsed(false); }
   };
 
+  const commands: QuickCommand[] = commandsOpen ? [
+    { label: "معادلة سطرية", keywords: "equation inline math", run: () => { chain().insertMathInline().run(); } },
+    { label: "معادلة مستقلة", keywords: "equation display math", run: () => { chain().insertMathBlock().run(); } },
+    { label: "إدراج جدول", keywords: "table grid", run: () => { chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(); } },
+    { label: "إدراج صورة", keywords: "image photo", run: () => fileRef.current?.click() },
+    { label: "إدراج مثلث هندسي", keywords: "shape geometry triangle شكل", run: () => { chain().insertContent({ type: "studioShape", attrs: { kind: "triangle" } }).run(); } },
+    { label: "إدراج رسم بياني", keywords: "graph plot", run: () => onGraph() },
+    { label: "إدراج مثال محلول", keywords: "worked solved example", run: () => { chain().insertContent(solvedExample()).run(); } },
+    ...([["definition", "تعريف", "definition"], ["law", "قانون", "law formula"], ["exercise", "تمرين", "exercise practice"]] as const)
+      .map(([kind, label, keywords]) => ({ label: "إدراج " + label, keywords, run: () => { chain().insertContent(educationBlock(kind)).run(); } })),
+    { label: "إدراج فاصل صفحة", keywords: "page break", run: () => { chain().insertPageBreak().run(); } },
+  ] : [];
   return (
     <div className="ribbon no-print">
+      {commandsOpen && <QuickCommands commands={commands} close={command => {
+        setCommandsOpen(false);
+        if (command) command.run();
+        else editor.commands.focus(undefined, { scrollIntoView: false });
+      }} />}
       <input
         ref={fileRef} className="visually-hidden" type="file" accept="image/*"
         onChange={event => {
@@ -269,7 +301,10 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
             </Group>
             {educationalTools}
           </>}
-          {tab === "view" && viewTools}
+          {tab === "view" && <>
+            {viewTools}
+            <Group title="الأوامر"><Btn label="الأوامر السريعة" wide onClick={() => setCommandsOpen(true)}>الأوامر السريعة</Btn></Group>
+          </>}
           {tab === "math" && mathTools}
           {tab === "home" && (<>
             {paragraphTools}

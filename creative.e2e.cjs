@@ -288,7 +288,7 @@ async function captureEducationalDesign(browser) {
     await page.getByRole("button",{name:"مستند فارغ",exact:true}).click();
     await page.getByRole("tab",{name:"الصفحة",exact:true}).click();
     await page.getByRole("button",{name:"هوامش ضيقة (12 مم)",exact:true}).click();
-    await page.getByRole("tab",{name:"أنماط",exact:true}).click();
+    await page.getByRole("tab",{name:"تصميم",exact:true}).click();
     await page.getByRole("button",{name:"معرض الصناديق التعليمية"}).click();
     await page.getByRole("button",{name:"تثبيت",exact:true}).click();
     const library=page.getByRole("region",{name:"مكتبة أنماط الصناديق"});

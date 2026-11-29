@@ -66,7 +66,7 @@ const samples = [
     const button = name => page.getByRole("button", { name, exact: true });
     const tab = name => page.getByRole("tab", { name, exact: true });
     await button("مستند فارغ").click();
-    await tab("أنماط").click();
+    await tab("تصميم").click();
     const source = page.locator(".editor-source .mp-editor");
     await source.locator("p").first().click();
     await button("هيكل امتحان").click();

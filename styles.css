@@ -2019,3 +2019,13 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
   border: 1px solid var(--line);
   background: repeating-conic-gradient(#e6eaf0 0% 25%, #fff 0% 50%) 0 0 / 12px 12px;
 }
+
+.quick-commands form { margin-block: 0 12px; }
+.quick-commands input[type="search"] { width: min(100%, 24rem); margin-inline-start: 8px; }
+.quick-commands ul { list-style: none; margin: 0 0 12px; padding: 0; max-height: 50vh; overflow: auto; }
+.quick-commands li button { width: 100%; text-align: start; min-block-size: 44px; margin-block-end: 3px; }
+@media screen and (prefers-contrast: more) {
+  .app-shell .no-print :is(button, select, input) { border-color: currentColor; }
+  .app-shell .no-print :is(button, select, input):focus-visible { outline: 3px solid currentColor; outline-offset: 2px; }
+  .app-shell :is(.topbar, .rb-strip, .studio-properties) { backdrop-filter: none; }
+}

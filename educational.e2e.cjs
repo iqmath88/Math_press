@@ -56,7 +56,7 @@ async function verify(page, doc, key, touch) {
     await page.locator(".library-open").filter({ hasText: title }).first().click();
     await source.locator(`ol[data-educational-list="${kind}"]`).waitFor();
   }
-  await perform(page.getByRole("tab", { name: "أنماط", exact: true }));
+  await perform(page.getByRole("tab", { name: "تصميم", exact: true }));
   await page.screenshot({ path: join(output, `educational-${key}-${engine.name()}-${page.viewportSize().width}.png`) });
   await perform(page.getByRole("button", { name: "طباعة / PDF", exact: true }));
   const sheets = page.locator(".print-sheet");
@@ -102,7 +102,7 @@ async function verifyCommands(page) {
   await page.goto(url);
   const button = name => page.getByRole("button", { name, exact: true });
   await button("مستند فارغ").click();
-  await page.getByRole("tab", { name: "أنماط", exact: true }).click();
+  await page.getByRole("tab", { name: "تصميم", exact: true }).click();
   const source = page.locator(".editor-source .mp-editor");
   await source.locator("p").first().click();
   await button("خطوات الحل").click();
@@ -130,7 +130,7 @@ async function verifyCommands(page) {
   await solution.locator("p:not([data-solution-relation])").filter({ hasText: "ثم نراجع النتيجة" }).waitFor();
 
   await button("مستند فارغ").click();
-  await page.getByRole("tab", { name: "أنماط", exact: true }).click();
+  await page.getByRole("tab", { name: "تصميم", exact: true }).click();
   await source.locator("p").first().click();
   await button("سؤال امتحاني").click();
   const exam = source.locator('ol[data-educational-list="exam"]');

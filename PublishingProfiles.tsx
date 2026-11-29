@@ -1,3 +1,4 @@
+import { MAX_IMPORT_BYTES } from "./importValidation";
 import { useEffect, useState } from "react";
 import { deletePublishingProfile, listPublishingProfiles, readPublishingProfile,
   storePublishingProfile, type PublishingProfile, type PublishingSettings } from "./publishingProfiles";
@@ -69,7 +70,7 @@ export default function PublishingProfiles({ current, apply }: {
         input.value = "";
         if (!file) return;
         try {
-          if (file.size > 12_000_000) throw new Error();
+          if (file.size > MAX_IMPORT_BYTES) throw new Error();
           const raw = JSON.parse(await file.text());
           const imported = raw?.format === "mathpress-publishing-identity" && readPublishingProfile(raw);
           if (!imported) throw new Error();

@@ -413,3 +413,13 @@ new math tab and theme controls without skipping the scenarios.
   math and quick commands, richer Word fixtures, PDF compression profiling,
   and the previous performance gates. Use the print-compatibility artifact
   for the sample document, PDFs and settings screenshot.
+
+The follow-up updates the rest of the browser scenarios to the new Design
+tab, including authoring, exports and visual fixtures. Quick Commands is
+available under View and with Ctrl/Cmd+Shift+K from the editor. Search
+accepts English aliases and Arabic command labels. It reuses editor
+commands and the image picker. The system high-contrast preference now
+strengthens the controls without affecting the page. Local Chromium design,
+editing, publishing, responsiveness and educational scenarios passed, along
+with 144 unit tests. Word and PDF performance work and the native iPad
+acceptance still remain open.
