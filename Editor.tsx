@@ -2,7 +2,7 @@ import { Palette } from "lucide-react";
 import {createWatermarkLayer,watermarkOnPage} from "./watermark";
 import DocumentIdentity from "./DocumentIdentity";
 import { Fragment } from "@tiptap/pm/model";
-import { NodeSelection, Selection } from "@tiptap/pm/state";
+import { NodeSelection, Selection, type Transaction } from "@tiptap/pm/state";
 import BlockStyleLibrary from "./BlockStyleLibrary";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
@@ -155,21 +155,27 @@ export default function DocumentEditor({ doc, onChange, onDesign, onIdentity, on
 
   useEffect(() => {
     if (!editor) return;
-    const contextPosition = () => {
+    const readContext = () => {
       const { selection } = editor.state;
-      if (isMediaSelection(selection)) return `media:${selection.from}`;
+      if (selection instanceof NodeSelection && isMediaSelection(selection))
+        return { kind: "media", pos: selection.from, attrs: selection.node.attrs };
       const block = educationalBlock(selection);
-      return block ? `block:${block.pos}` : null;
+      if (!block) return null;
+      const parent = selection.$from.doc.resolve(block.pos).parent;
+      return { kind: "block", pos: block.pos, attrs: block.node.attrs,
+        example: parent.type.name === "educationBlock" && parent.attrs.kind === "example" ? parent : undefined };
     };
-    let previous = contextPosition();
-    const refresh = () => {
-      const current = contextPosition();
-      if (previous === current) return;
+    let previous = readContext();
+    const refresh = ({ transaction }: { transaction: Transaction }) => {
+      if (!transaction.docChanged && !transaction.selectionSet) return;
+      const current = readContext();
+      if (previous?.kind === current?.kind && previous?.pos === current?.pos &&
+          previous?.attrs === current?.attrs && previous?.example === current?.example) return;
       previous = current;
       refreshCreativeSelection(value => value + 1);
     };
-    editor.on("selectionUpdate", refresh);
-    return () => { editor.off("selectionUpdate", refresh); };
+    editor.on("transaction", refresh);
+    return () => { editor.off("transaction", refresh); };
   }, [editor]);
 
   // إعدادات الصفحة تصل إلى مقسّم الصفحات عبر تخزين الإضافة ثم يُعاد القياس.

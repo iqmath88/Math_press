@@ -307,3 +307,27 @@ worktree based on the remote head. Main remained at `9f97846`.
   require isolating clone and rendering work from preview construction, then
   retiming equivalent fixtures. A single run per size is not enough to claim
   that the time or memory goals are closed.
+
+### Alpha.14 gallery and release gates
+
+GitHub build 46240613487 reproduced a stale gallery selection after changing
+box padding without moving the cursor. The shell state split exposed a former
+implicit rerender. The editor now subscribes to selected box/media attribute
+changes and the containing solved-example node. Changes in unrelated text or
+metadata do not refresh that UI. The Chromium Creative Studio scenario passed
+again after this change. The same CI run had already verified the 100-page
+MathLive draft backup and inspector scenario on both engines, history (30
+WebKit rounds), and the four smart-math matrix jobs.
+
+Visual review of the three-mode catalog exposed ink-heavy fills in economy
+mode. The catalog now checks transparent box headings and the economy CSS
+keeps borders without drawing the fills. Continue the complete six-identity
+visual audit with matching before/after fixtures and physical print.
+The 200-page PDF succeeded on retry; its diagnostic timing was not isolated.
+See PRINT-ENGINE.md for phase timings and measurement limitations.
+
+Release decision: experimental preview. Conversion and existing MathLive
+latency fail the 15% gate; PDF targets are open; the complete catalog/identity
+audit, final CI and native iPad/physical print verification remain gates.
+Do not change main, the draft status, tags or the production deployment until
+the acceptance conditions are met.

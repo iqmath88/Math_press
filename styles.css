@@ -1806,3 +1806,10 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
     box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%), 0 12px 26px rgb(9 29 58 / 12%);
   }
 }
+
+/* The economy switch preserves the box outline and removes ink-heavy fills. */
+.economical-paper .print-sheet :is(.creative-block, .creative-block-label) {
+  background: transparent !important;
+  border-color: #454545 !important;
+  box-shadow: none !important;
+}

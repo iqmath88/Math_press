@@ -365,3 +365,16 @@ exceeded the benchmark harness's 30 s timeout, so the repeat uses a separate
 on an idle host with equivalent Chromium builds and retain the original
 fixture for both sides. Its heap sample measures V8, not resident memory for
 the renderer or canvas buffers.
+
+The 200-page retry produced 200 A4 sheets at 300 DPI, 56,487,265 bytes.
+Preview took 94.11 s and export with download 154.16 s. Of the 100.18 s paint
+phase, 72.07 s were clone/font time. Encoding and embedding took 36.79 s,
+final serialization 0.58 s, and sampled V8 heap peaked at 160.49 MB. Because
+this diagnostic retry overlapped other work, it cannot establish an isolated
+before/after change. Recent alpha.13 samples recorded 18.92–21.02 s (50),
+46.36–50.63 s (100), and 169.44 s (200), also with variable host load. The
+targets of 15/30/75 s and 40% lower peak memory are open. All measured
+workbooks retained the expected image dimensions and page counts. The dominant
+browser costs warrant dedicated DOM/layout and font attribution before any
+renderer replacement; pdf-lib serialization was less than one second in
+each measured run.

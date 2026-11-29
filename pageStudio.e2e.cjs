@@ -118,6 +118,11 @@ async function captureCatalog(browser) {
     const dialog = page.getByRole("dialog", { name: "تصدير PDF نقطي تجريبي" });
     for (const [mode, suffix] of [["color", "color"], ["gray", "gray"], ["economy", "economy"]]) {
       await dialog.getByLabel("مظهر").selectOption(mode);
+      if (mode === "economy") {
+        const labels = page.locator(".print-sheet .creative-block-label");
+        assert.ok(await labels.evaluateAll(nodes => nodes.every(node =>
+          getComputedStyle(node).backgroundColor === "rgba(0, 0, 0, 0)")));
+      }
       const generate = dialog.getByRole("button", { name: "إنشاء PDF" });
       await generate.click();
       const link = dialog.getByRole("link", { name: "تنزيل PDF" });
