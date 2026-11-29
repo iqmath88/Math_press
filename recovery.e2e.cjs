@@ -110,6 +110,16 @@ async function test() {
     await page.reload();
     await waitSaved(page);
     assert.equal(await title(page).inputValue(), "المراجعة الأحدث");
+    await title(page).fill("آخر تعديل قبل فتح نسخة");
+    await page.getByRole("tab", { name: "ملف" }).click();
+    await page.getByRole("button", { name: "حفظ نسخة مستقلة" }).click();
+    await page.waitForFunction(() => document.querySelector(".document-title-input")?.value.endsWith("(نسخة)"));
+    await waitSaved(page);
+    const copies = (await readRecords(page)).filter(record => record.format === "mathpress");
+    assert.equal(copies.length, 2);
+    assert.equal(copies.find(record => record.id === before.id).title, "آخر تعديل قبل فتح نسخة");
+    assert.deepEqual(copies[0].content, copies[1].content);
+
     console.log(engine.name(), "active restore, math draft recovery, quota recovery, continuous saves, revision conflicts, manual save and empty boot passed");
   } finally { await browser.close(); }
 }

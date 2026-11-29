@@ -70,6 +70,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
     catch { return true; }
   });
   const smartMathRef = useRef(smartMath);
+  const activeDraftField = useRef<MathfieldElement | null>(null);
   const extensions = useMemo(() => [...buildExtensions(), SmartMathInput.configure({ enabled: () => smartMathRef.current }), WesternNumerals], []);
   const toggleSmartMath = (enabled: boolean) => {
     smartMathRef.current = enabled;
@@ -155,6 +156,9 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
     const root = editor.view.dom;
     const inspectDraft = (event: Event) => {
       const reader = (event as CustomEvent<MathDraftReader | null>).detail;
+      activeDraftField.current = reader && event.target instanceof Element
+        ? event.target.querySelector<MathfieldElement>("math-field")
+        : null;
       onDraft(reader ? () => {
         if (editor.isDestroyed) return null;
         const draft = reader();
@@ -359,8 +363,9 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
   const finishActiveEquation = () => {
     if (!editor) return;
     const field = editor.view.dom.ownerDocument.activeElement;
-    if (field?.matches("math-field") && editor.view.dom.contains(field))
-      returnFromMath(field as MathfieldElement);
+    const target = field?.matches("math-field") && editor.view.dom.contains(field)
+      ? field as MathfieldElement : activeDraftField.current;
+    if (target && editor.view.dom.contains(target)) returnFromMath(target);
   };
   useEffect(() => {
     if (!editor) return;
@@ -546,6 +551,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
           onNew: () => { finishActiveEquation(); actions.onNew(); },
           onNewBlank: actions.onNewBlank && (() => { finishActiveEquation(); actions.onNewBlank?.(); }),
           onSave: () => { finishActiveEquation(); actions.onSave(); },
+          onSaveCopy: () => { finishActiveEquation(); actions.onSaveCopy?.(); },
           onExport: () => { finishActiveEquation(); actions.onExport(); },
           onNormalizeNumbers: () => {
             finishActiveEquation();

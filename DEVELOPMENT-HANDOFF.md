@@ -460,3 +460,5 @@ GUIDE-AR.md. Keep known-good production and PR #16 open for acceptance.
 P0 persistence work starts from 640da98. RC.2 loaded the library but always initialized and scheduled a write for a fresh document. It stored no active ID and only committed MathLive edits on acceptance. RC.3 reads the library before mounting the editor and stores the active ID with document writes. Autosave is bounded and applies revision checks within the write transaction. MathLive drafts get a separate checkpoint with copy, export and conditional restore. See DATA-PERSISTENCE-AND-RECOVERY.md and recovery.e2e.cjs.
 
 The report that a user's work disappeared on refresh does not demonstrate deletion. Without the affected browser profile, the exact balance between a hidden saved document and uncommitted changes remains unknown. The RC.2 PDF performance baselines remain open. Actual iPad, Apple Pencil, native Safari printing and physical print acceptance remain separate gates.
+
+The follow-up adds a standalone save-copy action and covers copying while an edit is still pending. Manual save and export also accept a revision when MathLive focus is temporarily within the contextual controls.

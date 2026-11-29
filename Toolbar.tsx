@@ -39,6 +39,7 @@ export type RibbonActions = {
   onLibrary: () => void;
   onExport: () => void;
   onSave: () => void;
+  onSaveCopy?: () => void;
   onOpenFile: (file: File) => void;
   onOpenWord: (file: File) => void;
   onPrint: () => void;
@@ -273,6 +274,7 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
           {tab === "file" && (<>
             <Group title="المستند">
               <Big label="حفظ المستند" text="حفظ" onClick={actions.onSave}><Save size={24} /></Big>
+              {actions.onSaveCopy && <Big label="حفظ نسخة مستقلة" text="حفظ نسخة" onClick={actions.onSaveCopy}><FilePlus2 size={24} /></Big>}
               <Big label="مستند جديد" text="جديد" onClick={actions.onNew}><FilePlus2 size={24} /></Big>
               <Big label="المستندات المحفوظة على هذا الجهاز" text="مستنداتي" onClick={actions.onLibrary}><FolderOpen size={24} /></Big>
               <Big label="فتح ملف .mathdoc" text="فتح ملف" onClick={() => openRef.current?.click()}><FileUp size={24} /></Big>

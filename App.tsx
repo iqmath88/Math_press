@@ -241,7 +241,7 @@ export default function App() {
     do {
       if (!await flush() || request !== selectionRequest.current) return false;
     } while (needsSave.current);
-    if (stored) revisions.current.set(next.id, libraryRevisions.current.get(next.id) ?? next.updatedAt);
+    if (stored) revisions.current.set(next.id, libraryRevisions.current.get(next.id) === "" ? "" : next.updatedAt);
     if (recover && (revisions.current.get(next.id) ?? null) !== recover.base) {
       setNotice("تغيّرت النسخة المحفوظة. استعد المسودة كنسخة مستقلة أو صدّرها.");
       return false;
@@ -469,6 +469,10 @@ export default function App() {
             onSave: () => {
               if (!revisions.current.has(latest.current.id)) needsSave.current = true;
               void flush().then(ok => { if (ok) setNotice("تم حفظ المستند محليًا."); });
+            },
+            onSaveCopy: () => {
+              const original = latest.current;
+              void replaceDocument({ ...original, id: crypto.randomUUID(), title: `${original.title} (نسخة)` });
             },
             onExport: () => { void exportMathDoc(); },
             onOpenFile: f => { void openMathDoc(f); },
