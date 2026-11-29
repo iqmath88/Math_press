@@ -1,6 +1,7 @@
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const { execFileSync } = require("node:child_process");
+const { readFile } = require("node:fs/promises");
 const { join } = require("node:path");
 const { chromium, webkit, devices } = require("playwright-core");
 
@@ -170,6 +171,26 @@ async function checkLongEquation(page) {
   assert.ok(await field.evaluate(node => window.originalLongMathfield === node));
 }
 
+async function checkActiveDraftExport(page) {
+  await importDoc(page, [paragraph([text("قبل "), math("x^2"), text(" بعد")])]);
+  const field = page.locator(".editor-source math-field");
+  await field.click();
+  await page.locator(".editor-source math-field:focus").waitFor();
+  await field.evaluate(node => { node.position = node.lastOffset; });
+  await page.keyboard.type("+1");
+  assert.equal(await field.evaluate(node => node.value), "x^2+1");
+  assert.equal(await page.locator(".editor-source .math-node").getAttribute("data-latex"), "x^2");
+  const file = page.getByRole("tab", { name: "ملف", exact: true });
+  if (await file.getAttribute("aria-selected") !== "true") await file.click();
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "تصدير المستند كملف قابل للتحرير" }).click();
+  const backup = JSON.parse(await readFile(await (await download).path(), "utf8"));
+  const equation = backup.content.content[0].content.find(node => node.type === "mathInline");
+  assert.equal(equation.attrs.latex, "x^2+1");
+  assert.equal(await page.locator(".editor-source .math-node").getAttribute("data-latex"), "x^2+1");
+  await page.locator(".editor-source .mp-editor:focus").waitFor();
+}
+
 (async () => {
   const browser = await engine.launch(engine === chromium && process.env.MATHPRESS_CHROMIUM
     ? {executablePath:process.env.MATHPRESS_CHROMIUM} : {});
@@ -178,7 +199,11 @@ async function checkLongEquation(page) {
       const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
       await page.goto(url);
       await checkLongEquation(page);
-      console.log(engine.name(), "100-page inspector, MathLive identity, edit and undo/redo passed");
+      await page.close();
+      const backupPage = await browser.newPage();
+      await backupPage.goto(url);
+      await checkActiveDraftExport(backupPage);
+      console.log(engine.name(), "100-page inspector, MathLive identity, edit, undo/redo and active-draft backup passed");
       return;
     }
     if (mode !== "math" && mode !== "history") {

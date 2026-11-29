@@ -18,7 +18,7 @@ assert.ok(url && fixture && Number.isInteger(pages) && pages > 0 && file,
     const prepareStart = performance.now();
     await page.getByRole("button", { name: "طباعة / PDF", exact: true }).click();
     const preview = page.getByRole("region", { name: "معاينة الطباعة" });
-    await preview.getByText(pages + " صفحة A4", { exact: true }).waitFor();
+    await preview.getByText(pages + " صفحة A4", { exact: true }).waitFor({ timeout: 180_000 });
     const previewMs = performance.now() - prepareStart;
     await page.evaluate(() => window.addEventListener("mathpress-pdf-timings",
       event => { window.benchmarkPdfTimings = event.detail; }, { once: true }));

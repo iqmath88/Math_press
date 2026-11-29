@@ -343,3 +343,25 @@ The alpha.11 100-page run overlapped QA, so it cannot support a speedup
 claim. No multiple-run Median/P95 or total renderer memory reduction
 was established. The 15/30/75-second requirements and 40% memory gate are
 still open. The Chromium 600-DPI regression also passed with 210 tiles.
+
+### Alpha.14 page-local clone checkpoint
+
+The HTML renderer still builds a browser clone for each raster tile. It now
+excludes unused top-level body siblings and injects one normalized set of CSS
+rules, while retaining the staged sheet and its source styles. Page-local
+canvas, temporary URLs and detached DOM retain their existing cleanup paths.
+The renderer reports clone/font time as a **subset** of paint time. The encode
+phase includes canvas encoding, reuse lookup and PDF image embedding. The
+final serialization timing covers pdf-lib save.
+
+Initial 300 DPI workbook samples timed 15.83 s (50 pages) and 39.93 s (100).
+Preparing those previews took an additional 7.01 s and 20.66 s. Paint was
+10.18 s and 26.87 s, with clone and font readiness accounting for 6.64 s and
+18.02 s of that. The final PDF save was 63 and 98 ms. This points to the
+browser rendering path for next profiling. It does not isolate font loading
+from clone layout or prove quadratic scaling. The 200-page preview initially
+exceeded the benchmark harness's 30 s timeout, so the repeat uses a separate
+180 s preview timeout. Run `experiments/benchmarkPdf.cjs URL FIXTURE PAGES PDF`
+on an idle host with equivalent Chromium builds and retain the original
+fixture for both sides. Its heap sample measures V8, not resident memory for
+the renderer or canvas buffers.

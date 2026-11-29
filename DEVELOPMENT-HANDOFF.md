@@ -286,3 +286,24 @@ worktree based on the remote head. Main remained at `9f97846`.
   PERFORMANCE-PROFILING.md. Do not mark this branch Ready or publish it.
 - Actual iPad testing, physical printing, full theme-by-theme visual review and
   the open performance gates remain release requirements.
+
+### Alpha.14 follow-up verification
+
+- `4b3cece` eliminates unnecessary MathLive value reads after draft tracking
+  begins. Switched the new heading decoration color to a raster-compatible CSS
+  value after the conics regression reproduced html2canvas's unsupported
+  `color()` failure. The four-page Chromium offline PDF passed after the fix.
+- Active equation drafts now commit using the normal text handoff before
+  MathDoc export, preview or new document. The focused Chromium regression
+  verifies the updated equation in the downloaded MathDoc and focus in the
+  editor after export. It also checks the 100-page inspector path and Undo/Redo.
+- Node 22.23.5 build and 139 unit tests passed. Local Chromium passed
+  compact Studio (101 px landscape header and tabs), Print Edition 150–600 DPI
+  (including six pages at 600 DPI with 210 tiles), 1/4/6/10/50/100-page print
+  geometry, and the alpha.13 PWA upgrade preserving IndexedDB. MathDoc 6,
+  watermark and the three catalog output modes passed the Page Studio run.
+  Native iPad and physical print gates are pending.
+- Resume with stage-level 300 DPI metrics in PRINT-ENGINE.md. Further gains
+  require isolating clone and rendering work from preview construction, then
+  retiming equivalent fixtures. A single run per size is not enough to claim
+  that the time or memory goals are closed.

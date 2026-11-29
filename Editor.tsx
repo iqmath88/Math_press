@@ -23,7 +23,7 @@ import SearchPanel from "./SearchPanel";
 import ParagraphFormatDialog, { selectedParagraphFormat } from "./ParagraphFormat";
 import EducationalInsert from "./EducationalInsert";
 import MathTools from "./MathTools";
-import { EDIT_MATH_EVENT, mathFormat } from "./MathNodes";
+import { EDIT_MATH_EVENT, mathFormat, returnFromMath } from "./MathNodes";
 import PrintPreview, { type PrintOptions } from "./PrintPreview";
 import StyleManager from "./StyleManager";
 import {
@@ -439,7 +439,13 @@ export default function DocumentEditor({ doc, onChange, onDesign, onIdentity, on
     });
   }
 
+  const finishActiveEquation = () => {
+    const field = editor.view.dom.ownerDocument.activeElement;
+    if (field?.matches("math-field") && editor.view.dom.contains(field))
+      returnFromMath(field as MathfieldElement);
+  };
   const openPrint = () => {
+    finishActiveEquation();
     const { $from } = editor.state.selection;
     const block = $from.depth > 0 ? editor.view.nodeDOM($from.before($from.depth)) : null;
     printOrigin.current = {
@@ -494,7 +500,13 @@ export default function DocumentEditor({ doc, onChange, onDesign, onIdentity, on
           <Palette size={18} aria-hidden="true" />
         </button>}
         page={doc.page}
-        actions={{ ...actions, onPrint: openPrint }}
+        actions={{
+          ...actions,
+          onNew: () => { finishActiveEquation(); actions.onNew(); },
+          onNewBlank: actions.onNewBlank && (() => { finishActiveEquation(); actions.onNewBlank?.(); }),
+          onExport: () => { finishActiveEquation(); actions.onExport(); },
+          onPrint: openPrint
+        }}
         onSearch={() => setShowSearch(v => !v)}
         paragraphTools={<section className="rb-group" aria-label="تنسيق متقدم للفقرة">
           <div className="rb-line">
