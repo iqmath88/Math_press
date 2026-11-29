@@ -1,3 +1,4 @@
+import { Save } from "lucide-react";
 import QuickCommands, { type QuickCommand } from "./QuickCommands";
 import { educationBlock, solvedExample } from "./creativeDesign";
 import type {Transaction} from "@tiptap/pm/state";
@@ -37,6 +38,7 @@ export type RibbonActions = {
   onNewBlank?: () => void;
   onLibrary: () => void;
   onExport: () => void;
+  onSave: () => void;
   onOpenFile: (file: File) => void;
   onOpenWord: (file: File) => void;
   onPrint: () => void;
@@ -270,6 +272,7 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
         <div className="rb-panel" role="tabpanel">
           {tab === "file" && (<>
             <Group title="المستند">
+              <Big label="حفظ المستند" text="حفظ" onClick={actions.onSave}><Save size={24} /></Big>
               <Big label="مستند جديد" text="جديد" onClick={actions.onNew}><FilePlus2 size={24} /></Big>
               <Big label="المستندات المحفوظة على هذا الجهاز" text="مستنداتي" onClick={actions.onLibrary}><FolderOpen size={24} /></Big>
               <Big label="فتح ملف .mathdoc" text="فتح ملف" onClick={() => openRef.current?.click()}><FileUp size={24} /></Big>

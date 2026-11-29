@@ -7,7 +7,7 @@ import type { EducationalStyle } from "./educationalStyles";
 import type { MathPressDocument } from "./types";
 import { createDocument, parseDocument, protectEducationalDocument } from "./document";
 import { creativeTemplates, makeTemplate, readDocumentIdentity, type SavedCreativeTemplate } from "./creativeDesign";
-import { deleteDocument, loadLibrary, saveDocument } from "./storage";
+import { deleteDocument, DocumentConflict, loadLibrary, rememberActiveDocument, saveDocument } from "./storage";
 import DocumentEditor from "./Editor";
 import PageSettingsDialog, { type PageDesignSection } from "./PageSettingsDialog";
 import { MAX_IMPORT_BYTES, preservesSuppliedContent, validateImportedContent } from "./importValidation";
@@ -15,7 +15,10 @@ import type { ImportResult } from "./docxImport";
 
 const VERSION = import.meta.env.VITE_APP_VERSION;
 
-type SaveState = "saved" | "saving" | "error";
+type SaveState = "new" | "saved" | "saving" | "recovery" | "error";
+type Library = Awaited<ReturnType<typeof loadLibrary>>;
+const SAVE_IDLE_MS = 650;
+const SAVE_MAX_MS = 2500;
 
 function safeName(value: string) {
   return (value.trim().replace(/[\\/:*?"<>|]/g, "-") || "mathpress-document").slice(0, 80);
@@ -38,8 +41,21 @@ export default function App() {
   const [editorRevision, setEditorRevision] = useState(0);
   const latest = useRef(doc);
   const saveTimer = useRef<number>();
-  const queue = useRef({ snapshot: null as MathPressDocument | null, tail: Promise.resolve() });
-  const [saveState, setSaveState] = useState<SaveState>("saving");
+  const maxTimer = useRef<number>();
+  const revisions = useRef(new Map<string, string>());
+  const libraryRevisions = useRef(new Map<string, string>());
+  const migrationRequired = useRef(new Set<string>());
+  const writer = useRef(crypto.randomUUID());
+  const recoveryToAccept = useRef<string | undefined>();
+  const draft = useRef<(() => JSONContent | null) | null>(null);
+  const committed = useRef(doc);
+  const needsSave = useRef(false);
+  const selectionRequest = useRef(0);
+  const queue = useRef({ tail: Promise.resolve(true), sequence: 0 });
+  const [ready, setReady] = useState(false);
+  const [startupError, setStartupError] = useState(false);
+  const [recovery, setRecovery] = useState<Library["recovery"]>([]);
+  const [saveState, setSaveState] = useState<SaveState>("new");
   const [notice, setNotice] = useState(`مرحبًا بك في MathPress v${VERSION}`);
   const [dark, setDark] = useState(() => {
     try { return localStorage.getItem("mathpress-studio-theme") === "dark"; } catch { return false; }
@@ -102,81 +118,166 @@ export default function App() {
   const [importing, setImporting] = useState(false);
   const [report, setReport] = useState<{ title: string; result: ImportResult } | null>(null);
 
+  const showStored = useCallback((library: Library) => {
+    libraryRevisions.current = library.revisions;
+    migrationRequired.current = library.migrationRequired;
+    setSavedDocs(library.documents);
+    setMigrationBackups(library.backups);
+    setRecovery(library.recovery);
+  }, []);
   const refreshLibrary = useCallback(async () => {
+    try { showStored(await loadLibrary()); }
+    catch { setNotice("تعذّر قراءة المستندات المحفوظة."); }
+  }, [showStored]);
+  const boot = useCallback(async (cancelled: () => boolean) => {
+    setStartupError(false);
     try {
       const library = await loadLibrary();
-      setSavedDocs(library.documents);
-      setMigrationBackups(library.backups);
-    } catch { /* قد يكون التخزين غير متاح في التصفح الخاص */ }
-  }, []);
-  useEffect(() => { void refreshLibrary(); }, [refreshLibrary]);
+      if (cancelled()) return;
+      showStored(library);
+      revisions.current = library.revisions;
+      const active = library.documents.find(item => item.id === library.activeId);
+      if (active) {
+        latest.current = committed.current = active;
+        setDoc(active);
+        setSaveState("saved");
+      }
+      setShowLibrary((!active && library.documents.length > 0) || library.recovery.length > 0);
+      setReady(true);
+    } catch {
+      if (!cancelled()) setStartupError(true);
+    }
+  }, [showStored]);
+  useEffect(() => {
+    let cancelled = false;
+    void boot(() => cancelled);
+    return () => { cancelled = true; };
+  }, [boot]);
 
-  const persist = useCallback((snapshot: MathPressDocument) => {
+  const flush = useCallback(() => {
+    window.clearTimeout(saveTimer.current);
+    window.clearTimeout(maxTimer.current);
+    maxTimer.current = undefined;
+    if (!needsSave.current) return queue.current.tail;
+    const snapshot = latest.current;
+    const acceptedRecovery = recoveryToAccept.current;
+    const readDraft = draft.current;
+    const math = readDraft?.();
     const state = queue.current;
-    if (state.snapshot === snapshot) return;
-    state.snapshot = snapshot;
+    const sequence = ++state.sequence;
     state.tail = state.tail.then(async () => {
+      if (state.sequence !== sequence || !needsSave.current) return true;
+      const expected = revisions.current.get(snapshot.id) ?? null;
       try {
-        await saveDocument(snapshot);
-        if (latest.current === snapshot) setSaveState("saved");
-      } catch {
-        if (state.snapshot === snapshot) state.snapshot = null;
+        const save = () => saveDocument(math ? { ...snapshot, content: math } : snapshot,
+          { expected, active: true, recovery: !!math, writer: writer.current, acceptedRecovery });
+        const stamp = await save().catch(error => {
+          if (error instanceof DOMException && ["AbortError", "UnknownError"].includes(error.name)
+            && state.sequence === sequence && latest.current === snapshot && draft.current === readDraft) return save();
+          throw error;
+        });
+        if (!math) {
+          revisions.current.set(snapshot.id, stamp);
+          if (recoveryToAccept.current === acceptedRecovery) recoveryToAccept.current = undefined;
+        }
+        if (latest.current === snapshot && draft.current === readDraft) {
+          needsSave.current = false;
+          setSaveState(math ? "recovery" : "saved");
+        }
+        return true;
+      } catch (error) {
         if (latest.current === snapshot) setSaveState("error");
-        setNotice(`تعذر حفظ «${snapshot.title}» محليًا. صدّر نسخة احتياطية قبل إغلاقه.`);
+        setNotice(error instanceof DocumentConflict
+          ? "تغيّرت النسخة في نافذة أخرى. صدّر عملك الحالي قبل إعادة فتح المستند."
+          : `تعذر حفظ «${snapshot.title}» محليًا. أعد المحاولة أو صدّر نسخة احتياطية.`);
+        return false;
       }
     });
+    return state.tail;
   }, []);
 
-  useEffect(() => {
-    if (showLibrary) void refreshLibrary();
-  }, [showLibrary, refreshLibrary, saveState]);
-
-  const scheduleSave = useCallback((snapshot: MathPressDocument) => {
-    latest.current = snapshot;
+  const markDirty = useCallback(() => {
+    needsSave.current = true;
     setSaveState("saving");
     window.clearTimeout(saveTimer.current);
-    saveTimer.current = window.setTimeout(() => persist(snapshot), 650);
-  }, [persist]);
-
-  useLayoutEffect(() => {
-    // Editor state owns the live content. UI settings can change independently.
-    scheduleSave({ ...doc, content: latest.current.content });
-  }, [doc, scheduleSave]);
-  useEffect(() => () => window.clearTimeout(saveTimer.current), []);
+    saveTimer.current = window.setTimeout(flush, SAVE_IDLE_MS);
+    maxTimer.current ??= window.setTimeout(flush, SAVE_MAX_MS);
+  }, [flush]);
 
   useEffect(() => {
-    const flush = () => persist(latest.current);
-    const hide = () => { if (document.visibilityState === "hidden") flush(); };
-    const warn = (e: BeforeUnloadEvent) => {
-      if (queue.current.snapshot !== latest.current || saveState !== "saved") { flush(); e.preventDefault(); e.returnValue = ""; }
+    if (showLibrary && ready) void refreshLibrary();
+  }, [showLibrary, ready, refreshLibrary, saveState]);
+
+  useLayoutEffect(() => {
+    if (!ready || doc === committed.current) return;
+    latest.current = { ...doc, content: latest.current.content };
+    markDirty();
+  }, [doc, markDirty, ready]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const hide = () => { if (document.visibilityState === "hidden") void flush(); };
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!needsSave.current) return;
+      void flush();
+      event.preventDefault();
+      event.returnValue = "";
     };
     document.addEventListener("visibilitychange", hide);
     window.addEventListener("pagehide", flush);
     window.addEventListener("beforeunload", warn);
     return () => {
+      window.clearTimeout(saveTimer.current);
+      window.clearTimeout(maxTimer.current);
+      maxTimer.current = undefined;
       document.removeEventListener("visibilitychange", hide);
       window.removeEventListener("pagehide", flush);
       window.removeEventListener("beforeunload", warn);
     };
-  }, [persist, saveState]);
+  }, [flush, ready]);
 
-  const replaceDocument = (next: MathPressDocument) => {
-    persist(latest.current);
-    latest.current = next;
+  const replaceDocument = async (next: MathPressDocument, stored = false, recover?: { writer: string; base: string | null }) => {
+    const request = ++selectionRequest.current;
+    do {
+      if (!await flush() || request !== selectionRequest.current) return false;
+    } while (needsSave.current);
+    if (stored) revisions.current.set(next.id, libraryRevisions.current.get(next.id) ?? next.updatedAt);
+    if (recover && (revisions.current.get(next.id) ?? null) !== recover.base) {
+      setNotice("تغيّرت النسخة المحفوظة. استعد المسودة كنسخة مستقلة أو صدّرها.");
+      return false;
+    }
+    recoveryToAccept.current = recover?.writer;
+    latest.current = committed.current = next;
+    draft.current = null;
     setDoc(next);
     setEditorRevision(value => value + 1);
+    if (stored && !migrationRequired.current.has(next.id)) {
+      setSaveState("saved");
+      queue.current.tail = queue.current.tail.then(async () => {
+        try { await rememberActiveDocument(next.id); return true; }
+        catch { setNotice("تعذّر حفظ موضع العمل للاستئناف."); return true; }
+      });
+    } else markDirty();
+    return true;
   };
 
   const onContent = useCallback((content: JSONContent) => {
-    scheduleSave({ ...latest.current, content });
-  }, [scheduleSave]);
+    if (latest.current.id !== doc.id) return;
+    draft.current = null;
+    latest.current = { ...latest.current, content };
+    markDirty();
+  }, [doc.id, markDirty]);
+  const onDraft = useCallback((reader: (() => JSONContent | null) | null) => {
+    if (latest.current.id !== doc.id) return;
+    draft.current = reader;
+    markDirty();
+  }, [doc.id, markDirty]);
   const onStyles = useCallback((educationalStyles: EducationalStyle[]) => {
     setDoc(old => ({ ...old, educationalStyles }));
   }, []);
   const onNumberStart = useCallback((numberingStart: number) => setDoc(old => ({ ...old, numberingStart })), []);
 
-  const exportMathDoc = async () => {
-    const snapshot = latest.current;
+  const exportMathDoc = async (snapshot = latest.current) => {
     try {
       const content = await portableImages(snapshot.content);
       const blob = new Blob([JSON.stringify({ ...protectEducationalDocument(snapshot), content, updatedAt: new Date().toISOString() }, null, 2)], {type:"application/json;charset=utf-8"});
@@ -201,7 +302,7 @@ export default function App() {
       }
       if (!parsed || !content) throw new Error("صيغة المستند غير معروفة أو غير مكتملة.");
       // Opening a backup must not overwrite the current local editing copy.
-      replaceDocument({ ...parsed, id: crypto.randomUUID(), content: parsed.schemaVersion >= 5 ? await localizeImages(content) : content });
+      if (!await replaceDocument({ ...parsed, id: crypto.randomUUID(), content: parsed.schemaVersion >= 5 ? await localizeImages(content) : content })) return;
       setNotice("تم فتح المستند بنجاح.");
       setShowLibrary(false);
     } catch (error) {
@@ -221,13 +322,13 @@ export default function App() {
       const fresh = createDocument(title);
       const { scaleDataUrl } = await import("./imageUtil");
       const background = result.background ? await scaleDataUrl(result.background, 2000) : null;
-      replaceDocument({
+      if (!await replaceDocument({
         ...fresh,
         background,
         showPageNumbers: background ? false : fresh.showPageNumbers,
         content: normalizeNewContent(result.content),
         page: result.page ? { ...fresh.page, orientation: result.page.orientation, marginsMm: result.page.marginsMm } : fresh.page
-      });
+      })) return;
       setReport({ title, result });
       setNotice(`تم استيراد «${file.name}». راجع التقرير.`);
     } catch (error) {
@@ -243,10 +344,17 @@ export default function App() {
   };
 
   const status = useMemo(() => ({
+    new: { label: "مستند جديد", icon: <FileText size={15} /> },
     saved: { label: "محفوظ محليًا", icon: <Check size={15} /> },
+    recovery: { label: "مسودة معادلة قابلة للاسترداد", icon: <Check size={15} /> },
     saving: { label: "جارٍ الحفظ…", icon: <RotateCcw size={15} className="spin" /> },
     error: { label: "مشكلة في الحفظ", icon: <AlertTriangle size={15} /> }
   }[saveState]), [saveState]);
+
+  if (!ready) return <main className="editor-area" dir="rtl">
+    <p role="status">{startupError ? "تعذّر فتح التخزين المحلي. أعد المحاولة." : "جارٍ استعادة المستندات…"}</p>
+    {startupError && <button type="button" onClick={() => void boot(() => false)}>إعادة المحاولة</button>}
+  </main>;
 
   return (
     <div className="app-shell" data-theme={dark ? "dark" : "light"} data-effects={lowEffects ? "low" : "standard"}>
@@ -318,9 +426,15 @@ export default function App() {
 
       {showLibrary && <section className="library-panel no-print">
         <div className="panel-heading"><strong>المستندات المحفوظة على هذا الجهاز</strong><button className="icon-button" onClick={() => setShowLibrary(false)}>إغلاق</button></div>
+        {recovery.map(({ document: item, base, writer: recoveryWriter }) => <div className="library-item" key={`recovery-${item.id}`}>
+          <span>مسودة قابلة للاسترداد · {item.title}</span>
+          <button type="button" onClick={() => void exportMathDoc(item)}>تصدير المسودة</button>
+          <button type="button" onClick={() => void replaceDocument({ ...item, id: crypto.randomUUID(), title: `${item.title} (استرداد)` })}>استعادة كنسخة</button>
+          {(revisions.current.get(item.id) ?? null) === base && <button type="button" onClick={() => void replaceDocument(item, false, { writer: recoveryWriter, base })}>استعادة التقدم</button>}
+        </div>)}
         {savedDocs.length === 0 ? <p className="muted">لا توجد مستندات محفوظة بعد، أو أن التخزين المحلي غير متاح.</p> :
           savedDocs.map(item => <div className="library-item" key={item.id}>
-            <button className="library-open" onClick={() => { if (item.id !== latest.current.id) replaceDocument(item); setShowLibrary(false); setNotice(`تم فتح: ${item.title}`); }}>
+            <button className="library-open" onClick={() => { void (async () => { if (item.id !== latest.current.id && !await replaceDocument(item, true)) return; setShowLibrary(false); setNotice(`تم فتح: ${item.title}`); })(); }}>
               <FileText size={18} /><span><b>{item.title}</b><small>{new Date(item.updatedAt).toLocaleString("ar-IQ", { numberingSystem: "latn" })}</small></span>
             </button>
             {migrationBackups.has(item.id) && <button type="button" onClick={() => {
@@ -329,7 +443,14 @@ export default function App() {
                 `${safeName(item.title)}-قبل-الترقية.mathdoc`);
             }}>نسخة قبل الترقية</button>}
             <button className="icon-button danger" aria-label={`حذف ${item.title}`} onClick={async () => {
-              if (confirm(`حذف «${item.title}» من هذا الجهاز؟`)) { await deleteDocument(item.id); await refreshLibrary(); }
+              if (item.id === latest.current.id) {
+                setNotice("افتح مستندًا آخر قبل حذف المستند المفتوح.");
+                return;
+              }
+              if (confirm(`حذف «${item.title}» من هذا الجهاز؟`)) {
+                try { await deleteDocument(item.id); await refreshLibrary(); }
+                catch { setNotice("تعذّر حذف المستند من التخزين المحلي."); }
+              }
             }}><Trash2 size={16} /></button>
           </div>)}
       </section>}
@@ -337,15 +458,19 @@ export default function App() {
       <main className="editor-area">
         <DocumentEditor
           key={editorRevision} doc={doc} onDesign={creativeDesign => setDoc(old=>({...old,creativeDesign,publishingIdentity:undefined}))}
-          onIdentity={publishingIdentity => setDoc(old=>({...old,publishingIdentity}))} onChange={onContent} onStyles={onStyles} onNumberStart={onNumberStart} onNotice={setNotice}
+          onIdentity={publishingIdentity => setDoc(old=>({...old,publishingIdentity}))} onChange={onContent} onDraft={onDraft} onStyles={onStyles} onNumberStart={onNumberStart} onNotice={setNotice}
           actions={{
-            onNew: () => { replaceDocument(createDocument()); setNotice("تم إنشاء مستند جديد."); },
+            onNew: () => { void replaceDocument(createDocument()).then(ok => { if (ok) setNotice("تم إنشاء مستند جديد."); }); },
             onNewBlank: () => {
-              replaceDocument({ ...createDocument("مستند فارغ"), content: { type: "doc", content: [{ type: "paragraph" }] } });
-              setNotice("تم إنشاء مستند فارغ.");
+              void replaceDocument({ ...createDocument("مستند فارغ"), content: { type: "doc", content: [{ type: "paragraph" }] } })
+                .then(ok => { if (ok) setNotice("تم إنشاء مستند فارغ."); });
             },
             onLibrary: () => setShowLibrary(v => !v),
-            onExport: exportMathDoc,
+            onSave: () => {
+              if (!revisions.current.has(latest.current.id)) needsSave.current = true;
+              void flush().then(ok => { if (ok) setNotice("تم حفظ المستند محليًا."); });
+            },
+            onExport: () => { void exportMathDoc(); },
             onOpenFile: f => { void openMathDoc(f); },
             onOpenWord: f => { void openWord(f); },
             onPrint: print,

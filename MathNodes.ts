@@ -13,6 +13,8 @@ declare module "@tiptap/core" {
   }
 }
 
+export const MATH_DRAFT_EVENT = "mathpress-math-draft";
+export type MathDraftReader = () => { pos: number; latex: string } | null;
 export const EDIT_MATH_EVENT = "mathpress:edit-math";
 const RETURN_TO_TEXT = "mathpress:return-to-text";
 const textHandoff = new WeakMap<Editor, MathfieldElement>();
@@ -199,6 +201,7 @@ function createMathNode(name: "mathInline" | "mathBlock") {
           // Treat only an actual visual draft as an edit in the document history.
           const hasDraft = !!draftFocus;
           clearDraftFocus();
+          if (hasDraft) dom.dispatchEvent(new CustomEvent(MATH_DRAFT_EVENT, { bubbles: true, detail: null }));
           const pos = nodePos();
           if (editor.isDestroyed || pos === null || dom.closest("[inert]")) return;
           const latex = current.attrs.latex as string;
@@ -334,6 +337,13 @@ function createMathNode(name: "mathInline" | "mathBlock") {
         };
         mf.addEventListener("input", () => {
           if (!draftFocus && mf.value !== current.attrs.latex) trackDraft();
+          if (draftFocus) {
+            const read: MathDraftReader = () => {
+              const pos = nodePos();
+              return pos === null || !draftFocus ? null : { pos, latex: westernDigits(mf.value) };
+            };
+            dom.dispatchEvent(new CustomEvent(MATH_DRAFT_EVENT, { bubbles: true, detail: read }));
+          }
         }, options);
         mf.addEventListener("compositionstart", trackDraft, capture);
         mf.addEventListener("keydown", ev => {

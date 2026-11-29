@@ -17,7 +17,7 @@ function mount() {
   const host = document.createElement("div"); document.body.appendChild(host);
   const holder = document.createElement("div"); document.body.appendChild(holder);
   ed = new Editor({ element: holder, extensions: buildExtensions(), content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "نص" }] }] } });
-  const actions = { onNew: vi.fn(), onLibrary: vi.fn(), onExport: vi.fn(), onOpenFile: vi.fn(), onOpenWord: vi.fn(), onPrint: vi.fn(), onPageSettings: vi.fn(), onQuickPage: vi.fn() };
+  const actions = { onNew: vi.fn(), onSave: vi.fn(), onLibrary: vi.fn(), onExport: vi.fn(), onOpenFile: vi.fn(), onOpenWord: vi.fn(), onPrint: vi.fn(), onPageSettings: vi.fn(), onQuickPage: vi.fn() };
   root = createRoot(host);
   act(() => root!.render(<Toolbar editor={ed as any} page={DEFAULT_PAGE} actions={actions} onOpenLatex={() => {}} onGraph={() => {}} onError={() => {}} />));
   return { host, actions };

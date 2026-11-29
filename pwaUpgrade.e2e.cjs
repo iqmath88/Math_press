@@ -156,14 +156,13 @@ async function run() {
       { ok: true, type: "text/javascript" },
       { ok: true, type: "text/css" },
     ]);
-    await page.getByRole("tab", { name: "ملف" }).click();
-    await page
-      .getByRole("button", { name: "المستندات المحفوظة على هذا الجهاز" })
-      .click();
-    await page
-      .locator(".library-open")
-      .filter({ hasText: documentTitle })
-      .click();
+    const savedDocument = page.locator(".library-open").filter({ hasText: documentTitle });
+    if (!await savedDocument.isVisible()) {
+      await page.getByRole("tab", { name: "ملف" }).click();
+      await page.getByRole("button", { name: "المستندات المحفوظة على هذا الجهاز" }).click();
+    }
+    await savedDocument.click();
+    await page.waitForFunction(title => document.querySelector(".document-title-input")?.value === title, documentTitle);
     assert.equal(
       await page.getByLabel("عنوان المستند").inputValue(),
       documentTitle,

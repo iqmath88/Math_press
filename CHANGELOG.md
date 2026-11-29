@@ -1,5 +1,11 @@
 # سجل تغييرات MathPress
 
+## v0.8.0-rc.3 — Data Safety, Recovery & Performance Edition
+
+- Restore the active document before mounting the editor and avoid saving blank startup documents.
+- Add bounded autosave, manual save shortcuts and atomic revision checks.
+- Recover unaccepted MathLive edits from a separate checkpoint while preserving the committed copy.
+
 ## v0.8.0-rc.2 — High Performance & Production Readiness
 
 - Publish delimiter input and its math conversion in one editor view update while retaining separate undo steps.

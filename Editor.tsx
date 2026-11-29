@@ -26,7 +26,7 @@ import SearchPanel from "./SearchPanel";
 import ParagraphFormatDialog, { selectedParagraphFormat } from "./ParagraphFormat";
 import EducationalInsert from "./EducationalInsert";
 import MathTools from "./MathTools";
-import { EDIT_MATH_EVENT, mathFormat, returnFromMath } from "./MathNodes";
+import { EDIT_MATH_EVENT, MATH_DRAFT_EVENT, mathFormat, returnFromMath, type MathDraftReader } from "./MathNodes";
 import PrintPreview, { type PrintOptions } from "./PrintPreview";
 import StyleManager from "./StyleManager";
 import {
@@ -36,6 +36,7 @@ import {
 type Props = {
   doc: MathPressDocument;
   onChange: (content: JSONContent) => void;
+  onDraft: (snapshot: (() => JSONContent | null) | null) => void;
   onDesign: (design?: string) => void;
   onIdentity: (identity?: PublishingIdentity) => void;
   onStyles: (styles: EducationalStyle[]) => void;
@@ -60,7 +61,7 @@ function isMediaSelection(selection: Selection) {
   return selection instanceof NodeSelection && ["image", "studioShape", "graph"].includes(selection.node.type.name);
 }
 
-export default function DocumentEditor({ doc, onChange, onDesign, onIdentity, onStyles, onNumberStart, onNotice, actions }: Props) {
+export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIdentity, onStyles, onNumberStart, onNotice, actions }: Props) {
   const m = doc.page.marginsMm;
   const landscape = doc.page.orientation === "landscape";
   const [paperWidth,paperHeight] = paperDimensions(doc.page.size,landscape);
@@ -148,6 +149,23 @@ export default function DocumentEditor({ doc, onChange, onDesign, onIdentity, on
       onChange(snapshot.content);
     }
   });
+
+  useEffect(() => {
+    if (!editor) return;
+    const root = editor.view.dom;
+    const inspectDraft = (event: Event) => {
+      const reader = (event as CustomEvent<MathDraftReader | null>).detail;
+      onDraft(reader ? () => {
+        if (editor.isDestroyed) return null;
+        const draft = reader();
+        const node = draft && editor.state.doc.nodeAt(draft.pos);
+        if (!node || !draft || !["mathInline", "mathBlock"].includes(node.type.name)) return null;
+        return editor.state.tr.setNodeMarkup(draft.pos, undefined, { ...node.attrs, latex: draft.latex }).doc.toJSON();
+      } : null);
+    };
+    root.addEventListener(MATH_DRAFT_EVENT, inspectDraft);
+    return () => root.removeEventListener(MATH_DRAFT_EVENT, inspectDraft);
+  }, [editor, onDraft]);
 
   useEffect(() => {
     if (!editor) return;
@@ -338,6 +356,23 @@ export default function DocumentEditor({ doc, onChange, onDesign, onIdentity, on
     };
   }, [editor, showPages, pageCount, printOptions, zoom]);
 
+  const finishActiveEquation = () => {
+    if (!editor) return;
+    const field = editor.view.dom.ownerDocument.activeElement;
+    if (field?.matches("math-field") && editor.view.dom.contains(field))
+      returnFromMath(field as MathfieldElement);
+  };
+  useEffect(() => {
+    if (!editor) return;
+    const saveShortcut = (event: KeyboardEvent) => {
+      if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "s") return;
+      event.preventDefault();
+      finishActiveEquation();
+      actions.onSave();
+    };
+    window.addEventListener("keydown", saveShortcut, true);
+    return () => window.removeEventListener("keydown", saveShortcut, true);
+  });
   if (!editor) return null;
 
   const openNewLatex = (latex = "") => {
@@ -450,11 +485,6 @@ export default function DocumentEditor({ doc, onChange, onDesign, onIdentity, on
     });
   }
 
-  const finishActiveEquation = () => {
-    const field = editor.view.dom.ownerDocument.activeElement;
-    if (field?.matches("math-field") && editor.view.dom.contains(field))
-      returnFromMath(field as MathfieldElement);
-  };
   const openPrint = () => {
     finishActiveEquation();
     const { $from } = editor.state.selection;
@@ -515,6 +545,7 @@ export default function DocumentEditor({ doc, onChange, onDesign, onIdentity, on
           ...actions,
           onNew: () => { finishActiveEquation(); actions.onNew(); },
           onNewBlank: actions.onNewBlank && (() => { finishActiveEquation(); actions.onNewBlank?.(); }),
+          onSave: () => { finishActiveEquation(); actions.onSave(); },
           onExport: () => { finishActiveEquation(); actions.onExport(); },
           onNormalizeNumbers: () => {
             finishActiveEquation();

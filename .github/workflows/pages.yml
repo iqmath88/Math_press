@@ -65,6 +65,8 @@ jobs:
             node interaction.e2e.cjs webkit
             node compactStudio.e2e.cjs chromium
             node compactStudio.e2e.cjs webkit
+            node recovery.e2e.cjs chromium
+            node recovery.e2e.cjs webkit
             node safariRecovery.e2e.cjs chromium
             node safariRecovery.e2e.cjs webkit
           fi
@@ -148,6 +150,14 @@ jobs:
             npm --prefix "$beta" ci
             npm --prefix "$beta" run build
             MATHPRESS_BASELINE_VERSION=0.6.0-beta.1 MATHPRESS_BASELINE_DIST="$beta/dist" node pwaUpgrade.e2e.cjs
+          fi
+          if [[ "$MATHPRESS_BRANCH" == feature/v0.8.0-advanced-glass-document-studio ]]; then
+            previous_rc=$(mktemp -d)
+            git fetch --no-tags --depth=1 origin 640da98be0a0506602edce8a671f0dd08bd80660
+            git archive FETCH_HEAD | tar -x -C "$previous_rc"
+            npm --prefix "$previous_rc" ci
+            npm --prefix "$previous_rc" run build
+            MATHPRESS_BASELINE_VERSION=0.8.0-rc.2 MATHPRESS_BASELINE_DIST="$previous_rc/dist" node pwaUpgrade.e2e.cjs
           fi
           if [[ "$MATHPRESS_BRANCH" == feature/v0.6.1-smart-math-input ]]; then
             stable=$(mktemp -d)

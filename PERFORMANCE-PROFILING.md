@@ -291,3 +291,7 @@ alpha.15 results are diagnostic inputs, and do not prove RC acceptance.
 In RC.1, typed delimiter conversion published the literal input and converted math through two view updates. RC.2 preserves the two undo steps but appends the conversion within the same ProseMirror application cycle when the candidate document matches. This removes the intermediate editor view update. Keep tracing document and pagination events separately, since the history still contains both transactions.
 
 RC.1 spent a median 59.25 s cloning and preparing fonts for the 200-page 300 DPI workbook, versus less than 1 s assembling the PDF. The snapshot library cloned the live application document per page and repeated stylesheet injection and a second clone font wait. RC.2 stages a single page in a dedicated document and still waits for staging fonts and uses the library's clone readiness. Compare export time and file size with the same MathDoc and DPI. Sampled JS heap excludes native canvas memory.
+
+## RC.3 persistence batch
+
+This batch changes when IndexedDB writes occur. It coalesces queued work and reads the MathLive draft only when preparing a checkpoint. Use fresh, serial runs against RC.2 and the original performance reference before making a performance claim.

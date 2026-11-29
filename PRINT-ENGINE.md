@@ -405,3 +405,7 @@ the existing independent encoder and compression settings.
 ## RC.2 raster staging
 
 The raster exporter stages one prepared sheet at a time in a same-origin iframe. The stylesheet and document direction are copied once per export, and html2canvas clones that isolated document. Paper size, DPI and tiling remain properties of the export. The staging frame is disposed even if the job is cancelled or fails. Raster output preserves the visual page and has no searchable text layer. Desktop Chromium verification does not close the native Safari or physical print gates.
+
+## RC.3 persistence batch
+
+The RC.2 PDF rendering and pagination paths are retained in this batch. RC.2 performance figures and the native Safari printing gate remain open.

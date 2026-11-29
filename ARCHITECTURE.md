@@ -59,3 +59,6 @@ page breaks as document blocks rather than hiding them in list markup.
 The import report identifies unsupported images and embedded equations.
 A generated classroom fixture checks the Word-to-editor-to-backup-to-print
 path. Main and production remain gated on RC acceptance.
+
+## RC.3 document persistence
+The editor mounts after IndexedDB bootstrap. Revision checks and active-document metadata share the document transaction. Recovery records use reserved keys in the existing store so the IndexedDB and MathDoc schema versions remain unchanged. See DATA-PERSISTENCE-AND-RECOVERY.md.

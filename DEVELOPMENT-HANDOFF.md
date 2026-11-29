@@ -454,3 +454,9 @@ GUIDE-AR.md. Keep known-good production and PR #16 open for acceptance.
 - Raster export isolates one staged page in a reusable same-origin iframe. The frame loads the print stylesheet once, and html2canvas handles font readiness in each scoped clone. The frame is removed on completion, cancellation or error.
 - DOCX import reads per-list numbering starts and overrides and carries list numbering across explicit page breaks.
 - Local build, 147 unit tests, and focused Chromium equation, page design, Safari-reference and Word round trips passed. Safari-reference runs verify output in Chromium. Actual iPad Safari, Apple Pencil, native printing and physical output remain pending.
+
+## v0.8.0-rc.3 — Data Safety, Recovery & Performance Edition
+
+P0 persistence work starts from 640da98. RC.2 loaded the library but always initialized and scheduled a write for a fresh document. It stored no active ID and only committed MathLive edits on acceptance. RC.3 reads the library before mounting the editor and stores the active ID with document writes. Autosave is bounded and applies revision checks within the write transaction. MathLive drafts get a separate checkpoint with copy, export and conditional restore. See DATA-PERSISTENCE-AND-RECOVERY.md and recovery.e2e.cjs.
+
+The report that a user's work disappeared on refresh does not demonstrate deletion. Without the affected browser profile, the exact balance between a hidden saved document and uncommitted changes remains unknown. The RC.2 PDF performance baselines remain open. Actual iPad, Apple Pencil, native Safari printing and physical print acceptance remain separate gates.
