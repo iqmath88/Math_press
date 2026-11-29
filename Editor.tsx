@@ -520,7 +520,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
       <style>{styleSheet}</style>
       {printOptions && <PrintPreview paper={paperRef} editor={editor} options={printOptions}
         onChange={setPrintOptions} documentName={doc.title} paperSize={doc.page.size} paperGeometry={{ width: paperWidth, height: paperHeight, ...m }}
-        watermark={doc.watermark}
+        watermark={doc.watermark} coverImage={doc.coverImage}
         selectedBlock={printOrigin.current?.block} selectedOffset={printOrigin.current?.offset}
         onClose={() => {
           const origin = printOrigin.current;
