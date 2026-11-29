@@ -9,7 +9,7 @@ export default function WatermarkSettings({value,onChange}:{value?:Watermark;onC
     <legend>العلامة المائية</legend>
     <label>النوع <select aria-label="نوع العلامة المائية" value={value?.kind ?? ""} onChange={e=>{
       if (!e.target.value) onChange(undefined);
-      else set({kind:e.target.value==="image"?"image":"text",value:""});
+      else set({kind:e.target.value==="image"?"image":"text",value:"",rotation:e.target.value==="image"?0:defaultWatermark.rotation});
     }}><option value="">بلا علامة</option><option value="text">نص</option><option value="image">صورة أو شعار</option></select></label>
     {value && <>
       {value.kind==="text" ? <>
@@ -25,9 +25,11 @@ export default function WatermarkSettings({value,onChange}:{value?:Watermark;onC
           set({value:data});setError("");
         } catch {setError("تعذّر تحميل الصورة. اختر PNG أو JPEG أو WebP أصغر.");}
       }}/></label>}
-      <label>شفافية العلامة <input type="range" min=".01" max=".65" step=".01" value={value.opacity} onChange={e=>set({opacity:e.target.valueAsNumber})}/></label>
-      <label>دوران العلامة <input type="range" min="-180" max="180" value={value.rotation} onChange={e=>set({rotation:e.target.valueAsNumber})}/></label>
-      <label>حجم العلامة <input type="range" min="12" max="90" value={value.size} onChange={e=>set({size:e.target.valueAsNumber})}/></label>
+      <label>شفافية العلامة ({Math.round(value.opacity*100)}%) <input type="range" min=".01" max=".65" step=".01" value={value.opacity} onChange={e=>set({opacity:e.target.valueAsNumber})}/></label>
+      <label>دوران العلامة ({value.rotation}°) <input type="range" min="-180" max="180" value={value.rotation} onChange={e=>set({rotation:e.target.valueAsNumber})}/></label>
+      <label>حجم العلامة ({value.size}) <input type="range" min="12" max="90" value={value.size} onChange={e=>set({size:e.target.valueAsNumber})}/></label>
+      <div className="grow-row"><button type="button" onClick={()=>set({rotation:0})}>استقامة 0°</button><button type="button" onClick={()=>set({position:"center",repeat:false})}>توسيط</button><button type="button" onClick={()=>set({opacity:defaultWatermark.opacity,size:defaultWatermark.size,rotation:value.kind==="image"?0:defaultWatermark.rotation,position:"center",repeat:false})}>استعادة الضبط</button></div>
+      {value.kind==="image" && <p className="muted">استخدم PNG بخلفية شفافة حقيقية. المربعات الرمادية المرسومة داخل الصورة ستظهر في التصدير أيضاً.</p>}
       <label>موضع العلامة <select value={value.position} onChange={e=>set({position:e.target.value as Watermark["position"]})}>
         <option value="top">أعلى</option><option value="center">وسط</option><option value="bottom">أسفل</option>
       </select></label>
