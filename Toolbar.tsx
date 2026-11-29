@@ -11,6 +11,7 @@ import {
   RectangleHorizontal, RectangleVertical, ChevronUp, ChevronDown, FileUp, FileText
 } from "lucide-react";
 import type { PageSettings } from "./types";
+import type { PageDesignSection } from "./PageSettingsDialog";
 import { storeImage } from "./imageAssets";
 import { returnFromMath } from "./MathNodes";
 import type { MathfieldElement } from "mathlive";
@@ -38,7 +39,7 @@ export type RibbonActions = {
   onOpenWord: (file: File) => void;
   onPrint: () => void;
   onNormalizeNumbers?: () => void;
-  onPageSettings: () => void;
+  onPageSettings: (section?: PageDesignSection) => void;
   onQuickPage: (patch: { orientation?: "portrait" | "landscape"; marginMm?: number }) => void;
 };
 
@@ -176,7 +177,7 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
     { id: "home", label: "الرئيسية" },
     { id: "insert", label: "إدراج" },
     ...(mathTools ? [{ id: "math" as const, label: "رياضيات" }] : []),
-    ...(educationalTools ? [{ id: "styles" as const, label: "أنماط" }] : []),
+    ...(educationalTools ? [{ id: "styles" as const, label: "تصميم" }] : []),
     { id: "layout", label: "الصفحة" },
     ...(viewTools ? [{ id: "view" as const, label: "عرض" }] : []),
     ...(ctx ? [{ id: "ctx" as TabId, label: CTX_LABEL[ctx], ctx: true }] : [])
@@ -258,7 +259,16 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
             </Group>
           </>)}
 
-          {tab === "styles" && educationalTools}
+          {tab === "styles" && <>
+            <Group title="تصميم الصفحة">
+              <Big label="إدراج علامة مائية" text="علامة مائية" onClick={() => actions.onPageSettings("watermark")}><span aria-hidden="true" className="page-design-symbol">◈</span></Big>
+              <Big label="إدراج إطار الصفحة" text="إطار الصفحة" onClick={() => actions.onPageSettings("background")}><RectangleVertical size={24} /></Big>
+              <Big label="خلفية الصفحة" text="خلفية الصفحة" onClick={() => actions.onPageSettings("background")}><ImagePlus size={24} /></Big>
+              <Big label="الرأس والتذييل والترقيم" text="الرأس والتذييل" onClick={() => actions.onPageSettings("furniture")}><SeparatorHorizontal size={24} /></Big>
+              <Big label="الهوامش ومساحة الكتابة" text="الهوامش" onClick={() => actions.onPageSettings("layout")}><SlidersHorizontal size={24} /></Big>
+            </Group>
+            {educationalTools}
+          </>}
           {tab === "view" && viewTools}
           {tab === "math" && mathTools}
           {tab === "home" && (<>
