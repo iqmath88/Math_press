@@ -244,7 +244,7 @@ export default function App() {
     do {
       if (!await flush() || request !== selectionRequest.current) return false;
     } while (needsSave.current);
-    if (stored) revisions.current.set(next.id, libraryRevisions.current.get(next.id) ?? next.updatedAt);
+    if (stored) revisions.current.set(next.id, libraryRevisions.current.get(next.id) === "" ? "" : next.updatedAt);
     if (recover && (revisions.current.get(next.id) ?? null) !== recover.base) {
       setNotice("تغيّرت النسخة المحفوظة. استعد المسودة كنسخة مستقلة أو صدّرها.");
       return false;
@@ -377,7 +377,7 @@ export default function App() {
             aria-pressed={lowEffects} onClick={() => setLowEffects(value => !value)}><Layers size={18} /></button>
         </div>
         <button type="button" className="workspace-templates" title="مكتبة قوالب المستندات" aria-expanded={showTemplates} onClick={()=>setShowTemplates(value=>!value)}>القوالب</button>
-        <div className={`save-status ${saveState}`} aria-live="polite">{status.icon}<span>{status.label}{saveState === "saved" && lastSavedAt && <small dir="ltr" style={{display:"block"}}>{new Date(lastSavedAt).toLocaleTimeString("ar-IQ",{numberingSystem:"latn",hour12:false})}</small>}</span></div>
+        <div className={`save-status ${saveState}`} aria-live="polite">{status.icon}<span>{status.label}</span>{saveState === "saved" && lastSavedAt && <time className="last-saved-time" dateTime={lastSavedAt} title="وقت آخر حفظ ناجح" dir="ltr">{new Date(lastSavedAt).toLocaleTimeString("ar-IQ",{numberingSystem:"latn",hour12:false})}</time></div>
       </header>
       <dialog ref={buildInfo} className="build-information no-print" aria-labelledby="build-information-title">
         <h2 id="build-information-title">معلومات الإصدار</h2>
