@@ -131,8 +131,8 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
       <div className="grow-row">
         <strong>معاينة الطباعة</strong>
         <span aria-live="polite">{layoutPending ? "جارٍ تجهيز الصفحات…" : `${pages} صفحة ${paperSize}`}</span>
-        <button type="button" disabled={layoutPending} onClick={() => setExportOpen(true)}>تصدير PDF تجريبي</button>
-        <button type="button" className="primary-action" disabled={layoutPending} onClick={onPrint}>طباعة / PDF</button>
+        <button type="button" className="primary-action" disabled={layoutPending} onClick={() => setExportOpen(true)}>تصدير PDF تجريبي</button>
+        <button type="button" disabled={layoutPending} onClick={onPrint} title="طباعة HTML مباشرة؛ قد تتجزأ الصفحات في Safari">طباعة / PDF</button>
         <button type="button" onClick={onClose}>العودة للتحرير</button>
       </div>
       <div className="grow-row">
@@ -149,7 +149,7 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
         {watermark && !options.economical && <label className="check"><input type="checkbox" checked={options.watermark !== false}
           onChange={e=>onChange({...options,watermark:e.target.checked})}/> العلامة المائية</label>}
         <span className="muted">عطّل رؤوس المتصفح وتذييلاته من نافذة الطباعة إذا ظهرت خياراتها.</span>
-        <span className="muted">اختر نطاق الصفحات من نافذة الطباعة.</span>
+        <span className="muted">المسار الموصى به: تصدير PDF المستقل ثم طباعته من عارض PDF. الطباعة المباشرة تجريبية وقد تضاعف الصفحات في Safari.</span>
       </div>
       <details className="print-diagnostics">
         <summary>تشخيص الطباعة</summary>
