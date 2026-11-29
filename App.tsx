@@ -253,16 +253,16 @@ export default function App() {
       <header className="topbar no-print">
         <div className="brand">
           <div className="brand-mark"><Sigma size={24} /></div>
-          <div><strong>MathPress Studio <button type="button" className="version" dir="ltr" aria-label="معلومات الإصدار" onClick={() => buildInfo.current?.showModal()}>v{VERSION}</button></strong></div>
+          <div><strong>MathPress Studio <button type="button" className="version" dir="ltr" title="معلومات الإصدار والبناء" aria-label="معلومات الإصدار" onClick={() => buildInfo.current?.showModal()}>v{VERSION}</button></strong></div>
         </div>
-        <input className="document-title-input" value={doc.title} onChange={e => setDoc(old => ({ ...old, title: westernDigits(e.target.value) }))} aria-label="عنوان المستند" placeholder="عنوان المستند" />
+        <input className="document-title-input" value={doc.title} onChange={e => setDoc(old => ({ ...old, title: westernDigits(e.target.value) }))} title="عنوان المستند" aria-label="عنوان المستند" placeholder="عنوان المستند" />
         <div className="glass-view-controls">
-        <button type="button" className="studio-theme" aria-label="الوضع الداكن" aria-pressed={dark}
+        <button type="button" className="studio-theme" title={dark ? "التبديل إلى الوضع الفاتح" : "التبديل إلى الوضع الداكن"} aria-label={dark ? "التبديل إلى الوضع الفاتح" : "التبديل إلى الوضع الداكن"} aria-pressed={dark}
           onClick={() => setDark(value => !value)}>{dark ? <Sun size={18} /> : <Moon size={18} />}</button>
           <button type="button" className="studio-theme" title="تأثيرات بصرية منخفضة" aria-label="تأثيرات بصرية منخفضة"
             aria-pressed={lowEffects} onClick={() => setLowEffects(value => !value)}><Layers size={18} /></button>
         </div>
-        <button type="button" aria-expanded={showTemplates} onClick={()=>setShowTemplates(value=>!value)}>القوالب</button>
+        <button type="button" className="workspace-templates" title="مكتبة قوالب المستندات" aria-expanded={showTemplates} onClick={()=>setShowTemplates(value=>!value)}>القوالب</button>
         <div className={`save-status ${saveState}`} aria-live="polite">{status.icon}<span>{status.label}</span></div>
       </header>
       <dialog ref={buildInfo} className="build-information no-print" aria-labelledby="build-information-title">
