@@ -1,5 +1,13 @@
 # سجل تغييرات MathPress
 
+## Royal Glass Publishing Studio — development increment
+
+- Add explicit watermark opacity, size and rotation values, upright image defaults, centering and reset controls.
+- Add touch size and top/center/bottom positioning handles in the page-design preview; correct preview paper proportions.
+- Refine royal blue and gold workspace surfaces without changing document paper styles.
+- Pending: real-device and PDF parity checks, arbitrary watermark positioning, transparent-background processing and reusable page identity library.
+
+
 ## v0.8.0-alpha.14.1 — Editing & Interaction Refinement
 
 - Normalize Arabic-Indic and extended Arabic-Indic digits in new authoring input and offer an undoable conversion of existing editor content.
