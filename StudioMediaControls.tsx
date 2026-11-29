@@ -1,3 +1,6 @@
+import { useState } from "react";
+import { mediaDimension, mediaWidthLimit, pxPerMm } from "./mediaResize";
+import { westernDigits } from "./numerals";
 import type { Editor } from "@tiptap/core";
 import { NodeSelection } from "@tiptap/pm/state";
 import { drawShape, shapeOptions } from "./StudioShape";
@@ -16,6 +19,15 @@ export default function StudioMediaControls({editor,onNotice,showShapePicker}:{e
   const attrs=selected?.attrs ?? {};
   const image=selected?.type.name==="image";
   const shape=selected?.type.name==="studioShape";
+  const graph=selected?.type.name==="graph";
+  const [unit, setUnit] = useState<"mm" | "cm" | "px">("mm");
+  const factor = unit === "px" ? pxPerMm : unit === "cm" ? 0.1 : 1;
+  const media = () => {
+    const dom = editor.view.nodeDOM(editor.state.selection.from);
+    return dom instanceof HTMLElement ? dom.querySelector<HTMLElement>(".studio-image-frame, .graph-frame") ??
+      (dom.matches(".studio-shape") ? dom : null) : null;
+  };
+  const previewSize = (frame: HTMLElement) => ({ widthMm: frame.offsetWidth / pxPerMm, heightMm: frame.offsetHeight / pxPerMm });
   const edit=(data:Record<string,unknown>)=>{
     const current=editor.state.selection;
     if(current instanceof NodeSelection && current.node.type===selected?.type) {
@@ -46,6 +58,31 @@ export default function StudioMediaControls({editor,onNotice,showShapePicker}:{e
       const value=event.target.valueAsNumber;
       edit({[key]:Number.isFinite(value) ? Math.min(max,Math.max(min,value)) : null});
     }}/></label>;
+  const dimension = (key: "widthMm" | "heightMm", label: string) => {
+    const stored = mediaDimension(attrs[key]);
+    return <label>{label} ({unit === "mm" ? "مم" : unit === "cm" ? "سم" : "px"}) <input dir="ltr" type="number" min={5 * factor} step="any"
+      placeholder="تلقائي" value={stored === null ? "" : Number((stored * factor).toFixed(2))}
+      onChange={event => {
+        const value = event.target.valueAsNumber / factor;
+        const frame = media();
+        if (!Number.isFinite(value)) return edit({ [key]: null });
+        if (!frame) return;
+        const page = editor.storage.pagination?.layout;
+        const maxHeight = (page?.pageHeightMm ?? 297) - (page?.marginTopMm ?? 18) - (page?.marginBottomMm ?? 18) - 12;
+        edit({ [key]: Math.max(5, Math.min(value, key === "widthMm" ? mediaWidthLimit(frame) : maxHeight)) });
+      }} /></label>;
+  };
+  const resetSize = () => edit({ widthMm: shape ? 55 : null, heightMm: null });
+  const fitWidth = () => {
+    const frame = media();
+    if (!frame) return;
+    const size = previewSize(frame);
+    if (!size.widthMm) return;
+    const page = editor.storage.pagination?.layout;
+    const maxHeight = (page?.pageHeightMm ?? 297) - (page?.marginTopMm ?? 18) - (page?.marginBottomMm ?? 18) - 12;
+    const widthMm = Math.min(mediaWidthLimit(frame), maxHeight * size.widthMm / size.heightMm);
+    edit({ widthMm, heightMm: Math.min(maxHeight, size.heightMm * widthMm / size.widthMm) });
+  };
   async function replace(file?:File) {
     if(!file) return;
     try {
@@ -90,12 +127,27 @@ export default function StudioMediaControls({editor,onNotice,showShapePicker}:{e
       if (selection instanceof NodeSelection) chain.insertContentAt(selection.to,shape).run();
       else chain.insertContent(shape).run();
     }}><option value="">اختر شكلًا</option>{shapeOptions.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label>}
-    {(image || shape) && <fieldset className="studio-media-properties">
-      <legend>{image ? "خصائص الصورة" : "خصائص الشكل"}</legend>
-      {number("العرض (مم)","widthMm",15,250,1,"تلقائي")}
+    {(image || shape || graph) && <fieldset className="studio-media-properties">
+      <legend>{image ? "خصائص الصورة" : graph ? "خصائص الرسم البياني" : "خصائص الشكل"}</legend>
+      <label>وحدة القياس <select value={unit} onChange={event => setUnit(event.target.value as typeof unit)}>
+        <option value="mm">mm</option><option value="cm">cm</option><option value="px">px</option>
+      </select></label>
+      {dimension("widthMm", "العرض")}
+      {dimension("heightMm", "الارتفاع")}
+      <label><input type="checkbox" checked={attrs.lockAspect !== false}
+        onChange={event => edit({ lockAspect: event.target.checked ? null : false })} /> تثبيت التناسب عند سحب الزوايا</label>
+      <button type="button" onClick={resetSize}>استعادة الحجم</button>
+      <button type="button" onClick={fitWidth}>ملاءمة عرض الصفحة</button>
+      {image && <button type="button" onClick={() => {
+        const img = media()?.querySelector("img");
+        if (!img?.naturalWidth) return;
+        const frame = media()!;
+        edit({ widthMm: Math.min((Number(img.dataset.originalWidth) || img.naturalWidth) / pxPerMm, mediaWidthLimit(frame)), heightMm: null });
+      }}>الحجم الأصلي ضمن الهوامش</button>}
+      {!graph && <>
       {number("الدوران","rotation",-360,360,1,"0")}
       {number("الشفافية","opacity",0,1,.1,"1")}
-      <label>التسمية <input value={attrs[image?"caption":"label"] ?? ""} onChange={event=>edit({[image?"caption":"label"]:event.target.value})}/></label>
+      <label>التسمية <input value={attrs[image?"caption":"label"] ?? ""} onChange={event=>edit({[image?"caption":"label"]:westernDigits(event.target.value)})}/></label>
       {image ? <>
         {number("القص من كل حافة (%)","crop",0,45,1,"0")}
         <details><summary>قص كل حافة على حدة</summary>
@@ -117,10 +169,10 @@ export default function StudioMediaControls({editor,onNotice,showShapePicker}:{e
       </> : <>
         {number("سماكة خط الشكل","weight",1,10)}
         {["triangle","rectangle","square","circle"].includes(attrs.kind) && <>
-          <label>قياس خط البُعد <input maxLength={50} value={attrs.dimension ?? ""} onChange={event=>edit({dimension:event.target.value})}/></label>
-          <label>أسماء النقاط، مفصولة بفاصلة <input maxLength={60} value={attrs.pointNames ?? ""} onChange={event=>edit({pointNames:event.target.value})}/></label>
+          <label>قياس خط البُعد <input maxLength={50} value={attrs.dimension ?? ""} onChange={event=>edit({dimension:westernDigits(event.target.value)})}/></label>
+          <label>أسماء النقاط، مفصولة بفاصلة <input maxLength={60} value={attrs.pointNames ?? ""} onChange={event=>edit({pointNames:westernDigits(event.target.value)})}/></label>
         </>}
-        <label>لون الحدود <input type="color" value={attrs.stroke} onChange={event=>edit({stroke:event.target.value})}/></label>
+        <label>لون الحدود <input type="color" value={attrs.stroke} onChange={event=>edit({stroke:westernDigits(event.target.value)})}/></label>
         <label>لون التعبئة <input type="color" value={attrs.fill} onChange={event=>edit({fill:event.target.value,filled:true})}/></label>
         <label><input type="checkbox" checked={attrs.filled===true} onChange={event=>edit({filled:event.target.checked})}/> تعبئة</label>
         <label><input type="checkbox" checked={attrs.dashed===true} onChange={event=>edit({dashed:event.target.checked})}/> خط متقطع</label>
@@ -132,6 +184,7 @@ export default function StudioMediaControls({editor,onNotice,showShapePicker}:{e
         <button type="button" onMouseDown={event=>event.preventDefault()} onClick={removeShape}>حذف الشكل</button>
         <button type="button" onClick={()=>download(shapeBlob(),"shape.svg")}>تصدير SVG</button>
         <button type="button" onClick={()=>void png()}>تصدير PNG</button>
+      </>}
       </>}
     </fieldset>}
   </>;

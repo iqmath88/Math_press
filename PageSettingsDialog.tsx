@@ -1,3 +1,4 @@
+import { westernDigits } from "./numerals";
 import {defaultFurniture,readPageFurniture,furniturePresets} from "./pageFurniture";
 import WatermarkSettings from "./WatermarkSettings";
 import {readWatermark} from "./watermark";
@@ -84,10 +85,10 @@ export default function PageSettingsDialog({ doc, onApply, onClose }: Props) {
         <div className="setting-block">
           <span className="setting-title">الهوامش (مم)</span>
           <div className="grow-row">
-            <label className="gfield"><span>أعلى</span><input dir="ltr" className="num" inputMode="decimal" value={top} onChange={e => setTop(e.target.value)} /></label>
-            <label className="gfield"><span>أسفل</span><input dir="ltr" className="num" inputMode="decimal" value={bottom} onChange={e => setBottom(e.target.value)} /></label>
-            <label className="gfield"><span>يمين</span><input dir="ltr" className="num" inputMode="decimal" value={right} onChange={e => setRight(e.target.value)} /></label>
-            <label className="gfield"><span>يسار</span><input dir="ltr" className="num" inputMode="decimal" value={left} onChange={e => setLeft(e.target.value)} /></label>
+            <label className="gfield"><span>أعلى</span><input dir="ltr" className="num" inputMode="decimal" value={top} onChange={e => setTop(westernDigits(e.target.value))} /></label>
+            <label className="gfield"><span>أسفل</span><input dir="ltr" className="num" inputMode="decimal" value={bottom} onChange={e => setBottom(westernDigits(e.target.value))} /></label>
+            <label className="gfield"><span>يمين</span><input dir="ltr" className="num" inputMode="decimal" value={right} onChange={e => setRight(westernDigits(e.target.value))} /></label>
+            <label className="gfield"><span>يسار</span><input dir="ltr" className="num" inputMode="decimal" value={left} onChange={e => setLeft(westernDigits(e.target.value))} /></label>
           </div>
           <div className="grow-row">
             <button type="button" onClick={() => preset(12)}>ضيقة 12</button>
@@ -98,10 +99,10 @@ export default function PageSettingsDialog({ doc, onApply, onClose }: Props) {
         </div>
 
         <label className="gfield grow"><span>رأس الصفحة (اسم المدرسة، المادة، التاريخ…)</span>
-          <input value={header} onChange={e => setHeader(e.target.value)} placeholder="يظهر أعلى كل صفحة" />
+          <input value={header} onChange={e => setHeader(westernDigits(e.target.value))} placeholder="يظهر أعلى كل صفحة" />
         </label>
         <label className="gfield grow"><span>تذييل الصفحة</span>
-          <input value={footer} onChange={e => setFooter(e.target.value)} placeholder="يظهر أسفل كل صفحة" />
+          <input value={footer} onChange={e => setFooter(westernDigits(e.target.value))} placeholder="يظهر أسفل كل صفحة" />
         </label>
         <label className="check"><input type="checkbox" checked={numbers} onChange={e => setNumbers(e.target.checked)} /> إظهار ترقيم الصفحات</label>
 
@@ -132,13 +133,14 @@ export default function PageSettingsDialog({ doc, onApply, onClose }: Props) {
             data-furniture-rule={furniture.rule || undefined}>
             <span>{header || "رأس الصفحة"}</span><span>{furniture.headerCenter || "عنوان الملزمة"}</span><span>{furniture.headerEnd || "الرياضيات"}</span>
           </div>}
-          <label>وسط الرأس <input maxLength={140} value={furniture?.headerCenter ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,headerCenter:e.target.value})}/></label>
-          <label>وسط التذييل <input maxLength={140} value={furniture?.footerCenter ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,footerCenter:e.target.value})}/></label>
-          <label>النص المقابل في الرأس <input maxLength={140} value={furniture?.headerEnd ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,headerEnd:e.target.value})}/></label>
-          <label>النص المقابل في التذييل <input maxLength={140} value={furniture?.footerEnd ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,footerEnd:e.target.value})}/></label>
+          <label>وسط الرأس <input maxLength={140} value={furniture?.headerCenter ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,headerCenter:westernDigits(e.target.value)})}/></label>
+          <label>وسط التذييل <input maxLength={140} value={furniture?.footerCenter ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,footerCenter:westernDigits(e.target.value)})}/></label>
+          <label>النص المقابل في الرأس <input maxLength={140} value={furniture?.headerEnd ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,headerEnd:westernDigits(e.target.value)})}/></label>
+          <label>النص المقابل في التذييل <input maxLength={140} value={furniture?.footerEnd ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,footerEnd:westernDigits(e.target.value)})}/></label>
           <label>بداية ترقيم الصفحات <input type="number" min="1" max="9999" value={furniture?.numberStart ?? 1}
             onChange={e=>{if(Number.isInteger(e.target.valueAsNumber)) setFurniture({...defaultFurniture,...furniture,numberStart:Math.max(1,Math.min(9999,e.target.valueAsNumber))});}} /></label>
-          <label><input type="checkbox" checked={furniture?.arabicDigits ?? false} onChange={e=>setFurniture({...defaultFurniture,...furniture,arabicDigits:e.target.checked})}/> الأرقام ١٢٣</label>
+          {doc.pageFurniture?.arabicDigits && <label><input type="checkbox" checked={furniture?.arabicDigits ?? false}
+            onChange={e=>setFurniture({...defaultFurniture,...furniture,arabicDigits:e.target.checked})}/> الإبقاء على ترقيم المستند القديم</label>}
           <label><input type="checkbox" checked={furniture?.rule ?? false} onChange={e=>setFurniture({...defaultFurniture,...furniture,rule:e.target.checked})}/> خط فاصل للرأس والتذييل</label>
           <button type="button" onClick={()=>setFurniture(undefined)}>استعادة الإعداد البسيط</button>
         </details>

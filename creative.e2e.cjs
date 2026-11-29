@@ -366,7 +366,7 @@ async function captureMediaDesign(browser) {
     assert.equal(await page.getByRole("button",{name:"مكتبة أنماط الصناديق"}).count(), 0);
     const width = imageProperties.getByLabel("العرض (مم)");
     await width.fill("44");
-    const handle = root.locator(".studio-image .studio-resize-handle");
+    const handle = root.locator('.studio-image [data-resize="w"]');
     await handle.scrollIntoViewIfNeeded();
     const bounds = await handle.boundingBox();
     assert.ok(bounds);

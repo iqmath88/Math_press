@@ -151,6 +151,9 @@ export function protectEducationalDocument(doc: MathPressDocument): MathPressDoc
   const nodes = [doc.content];
   while(nodes.length) {
     const node = nodes.pop()!;
+    if (["graph", "image", "studioShape"].includes(node.type ?? "") &&
+      (node.attrs?.heightMm != null || node.attrs?.lockAspect != null || (node.type === "graph" && node.attrs?.widthMm != null)))
+      return {...doc,schemaVersion:6};
     if ((node.type==="tableCell" || node.type==="tableHeader") && ["fill","borderInk","cellAlign"].some(key=>node.attrs?.[key]!=null)) return {...doc,schemaVersion:6};
     if (node.type==="educationBlock" && advancedGlassFields.some(key=>node.attrs?.[key]!=null)) return {...doc,schemaVersion:6};
     if (node.type === "studioShape" ||

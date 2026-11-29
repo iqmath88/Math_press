@@ -37,6 +37,7 @@ export type RibbonActions = {
   onOpenFile: (file: File) => void;
   onOpenWord: (file: File) => void;
   onPrint: () => void;
+  onNormalizeNumbers?: () => void;
   onPageSettings: () => void;
   onQuickPage: (patch: { orientation?: "portrait" | "landscape"; marginMm?: number }) => void;
 };
@@ -254,6 +255,7 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
             </Group>
             <Group title="تصدير وطباعة">
               <Big label="تصدير المستند كملف قابل للتحرير" text="تصدير المستند" onClick={actions.onExport}><Download size={24} /></Big>
+              {actions.onNormalizeNumbers && <Big label="تحويل جميع الأرقام إلى الإنجليزية" text="تحويل جميع الأرقام إلى الإنجليزية" onClick={actions.onNormalizeNumbers}><span aria-hidden="true">123</span></Big>}
               <Big label="طباعة أو حفظ PDF" text="طباعة / PDF" onClick={actions.onPrint}><Printer size={24} /></Big>
             </Group>
           </>)}

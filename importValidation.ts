@@ -46,6 +46,11 @@ export function validateImportedContent(input: unknown, preserve = false): JSONC
     const check = (node: JSONContent) => {
       const attrs = node.attrs;
       if (attrs) {
+        if (["graph", "image", "studioShape"].includes(node.type ?? "")) {
+          if (attrs.heightMm != null && (typeof attrs.heightMm !== "number" || !Number.isFinite(attrs.heightMm) || attrs.heightMm < 5 || attrs.heightMm > 400))
+            throw new Error("Invalid media height");
+          if (attrs.lockAspect != null && typeof attrs.lockAspect !== "boolean") throw new Error("Invalid media aspect lock");
+        }
         if (node.type === "image" && (typeof attrs.src !== "string" || !imageSource.test(attrs.src))) throw new Error("Invalid image source");
         if (node.type === "image" && attrs.width && !/^\d+(?:\.\d+)?%?$/.test(String(attrs.width))) attrs.width = null;
         if (node.type === "mathBlock" || node.type === "mathInline") {

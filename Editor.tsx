@@ -1,6 +1,7 @@
 import { Palette } from "lucide-react";
 import {createWatermarkLayer,watermarkOnPage} from "./watermark";
 import DocumentIdentity from "./DocumentIdentity";
+import { closeHistory } from "@tiptap/pm/history";
 import { Fragment } from "@tiptap/pm/model";
 import { NodeSelection, Selection, type Transaction } from "@tiptap/pm/state";
 import BlockStyleLibrary from "./BlockStyleLibrary";
@@ -13,6 +14,7 @@ import { paperDimensions, type MathPressDocument } from "./types";
 import StudioMediaControls from "./StudioMediaControls";
 import { blockTypes, blockFonts, blockFrames, designVariables, designs, educationBlock, solvedExample, type PublishingIdentity } from "./creativeDesign";
 import { createEditorSnapshot } from "./editorSnapshot";
+import { normalizeDocumentNumbers, WesternNumerals, westernDigits } from "./numerals";
 import { SmartMathInput } from "./SmartMathInput";
 import { buildExtensions } from "./extensions";
 import { EDIT_GRAPH_EVENT, type EditGraphDetail } from "./GraphNode";
@@ -54,7 +56,7 @@ function educationalBlock(selection: Selection, outermost = false) {
 }
 
 function isMediaSelection(selection: Selection) {
-  return selection instanceof NodeSelection && ["image", "studioShape"].includes(selection.node.type.name);
+  return selection instanceof NodeSelection && ["image", "studioShape", "graph"].includes(selection.node.type.name);
 }
 
 export default function DocumentEditor({ doc, onChange, onDesign, onIdentity, onStyles, onNumberStart, onNotice, actions }: Props) {
@@ -66,7 +68,7 @@ export default function DocumentEditor({ doc, onChange, onDesign, onIdentity, on
     catch { return true; }
   });
   const smartMathRef = useRef(smartMath);
-  const extensions = useMemo(() => [...buildExtensions(), SmartMathInput.configure({ enabled: () => smartMathRef.current })], []);
+  const extensions = useMemo(() => [...buildExtensions(), SmartMathInput.configure({ enabled: () => smartMathRef.current }), WesternNumerals], []);
   const toggleSmartMath = (enabled: boolean) => {
     smartMathRef.current = enabled;
     setSmartMath(enabled);
@@ -348,7 +350,7 @@ export default function DocumentEditor({ doc, onChange, onDesign, onIdentity, on
     editor.commands.focus();
   };
   const insertLatex = (kind: "inline" | "block", duplicate = false) => {
-    const latex = latexDraft.trim();
+    const latex = westernDigits(latexDraft.trim());
     if (!latex) return;
     if (!latexTarget) {
       if (kind === "inline") editor.chain().focus().insertMathInline(latex, false).run();
@@ -511,6 +513,15 @@ export default function DocumentEditor({ doc, onChange, onDesign, onIdentity, on
           onNew: () => { finishActiveEquation(); actions.onNew(); },
           onNewBlank: actions.onNewBlank && (() => { finishActiveEquation(); actions.onNewBlank?.(); }),
           onExport: () => { finishActiveEquation(); actions.onExport(); },
+          onNormalizeNumbers: () => {
+            finishActiveEquation();
+            const tr = normalizeDocumentNumbers(editor.state.tr);
+            if (tr.docChanged) {
+              editor.view.dispatch(tr);
+              editor.view.dispatch(closeHistory(editor.state.tr).setMeta("addToHistory", false));
+              onNotice("حُوّلت أرقام المحتوى إلى الإنجليزية.");
+            } else onNotice("أرقام المحتوى إنجليزية بالفعل.");
+          },
           onPrint: openPrint
         }}
         onSearch={() => setShowSearch(v => !v)}
@@ -619,7 +630,7 @@ export default function DocumentEditor({ doc, onChange, onDesign, onIdentity, on
             <label>حجم خط الصندوق <input type="number" min={10} max={30} value={selected.node.attrs.size ?? ""}
               onChange={event=>{const size=event.target.valueAsNumber;editBlock({size:Number.isInteger(size)?Math.max(10,Math.min(30,size)):null});}} /></label>
             {selected.node.attrs.kind==="example" && <label>رقم المثال <input inputMode="numeric" maxLength={8}
-              value={selected.node.attrs.exampleNumber ?? ""} onChange={event=>editBlock({exampleNumber:event.target.value.replace(/[^0-9٠-٩]/g,"") || null})} /></label>}
+              value={selected.node.attrs.exampleNumber ?? ""} onChange={event=>editBlock({exampleNumber:westernDigits(event.target.value).replace(/[^0-9]/g,"") || null})} /></label>}
             <label>اللون <input type="color" value={selected.node.attrs.accent ?? "#193c6b"} onChange={event=>editBlock({accent:event.target.value})}/></label>
             <label>الخلفية <input type="color" value={selected.node.attrs.background ?? "#eef4fa"} onChange={event=>editBlock({background:event.target.value})}/></label>
             <label>الحشوة <input type="number" min={0} max={48} value={selected.node.attrs.padding ?? ""} onChange={event=> {
@@ -708,7 +719,7 @@ export default function DocumentEditor({ doc, onChange, onDesign, onIdentity, on
               dir="ltr"
               autoFocus
               value={latexDraft}
-              onChange={e => setLatexDraft(e.target.value)}
+              onChange={e => setLatexDraft(westernDigits(e.target.value))}
               spellCheck={false}
               aria-label="مصدر LaTeX"
             />

@@ -1,5 +1,10 @@
 # سجل تغييرات MathPress
 
+## v0.8.0-alpha.14.1 — Editing & Interaction Refinement
+
+- Normalize Arabic-Indic and extended Arabic-Indic digits in new authoring input and offer an undoable conversion of existing editor content.
+- Add direct edge, corner and rotation grips to the existing media interaction, with display dimensions in MathDoc, unit controls and isolated resize history.
+
 ## v0.8.0-alpha.14
 
 - Keep editable content in ProseMirror while scheduling MathDoc persistence from the latest editor snapshot.

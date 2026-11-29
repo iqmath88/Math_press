@@ -1,4 +1,4 @@
-import { mediaResizeHandle } from "./mediaResize";
+import { mediaDimension, mediaResizeHandle } from "./mediaResize";
 import { Node } from "@tiptap/core";
 
 const shapes: Record<string,[string,string]> = {
@@ -37,7 +37,14 @@ export function drawShape(attrs:Record<string,unknown>) {
   svg.setAttribute("width","200");
   svg.setAttribute("height","145");
   const group=document.createElementNS(svgNS,"g");
-  group.setAttribute("transform",`rotate(${bounded(attrs.rotation,-360,360,0)} 100 60)`);
+  const rotation = bounded(attrs.rotation, -360, 360, 0);
+  if (rotation) {
+    const radians = rotation * Math.PI / 180;
+    const cosine = Math.abs(Math.cos(radians));
+    const sine = Math.abs(Math.sin(radians));
+    const scale = Math.min(1, 200 / (200 * cosine + 130 * sine), 130 / (200 * sine + 130 * cosine));
+    group.setAttribute("transform", `translate(100 65) rotate(${rotation}) scale(${scale}) translate(-100 -65)`);
+  }
   const path=document.createElementNS(svgNS,"path");
   const shape=Object.hasOwn(shapes,String(attrs.kind)) ? shapes[String(attrs.kind)] : shapes.triangle;
   path.setAttribute("d",shape[1]);
@@ -91,7 +98,7 @@ export const StudioShape = Node.create({
   name:"studioShape", group:"block", atom:true, draggable:true,
   addAttributes:()=>{
     const attrs:Record<string,{default:unknown;parseHTML:(el:HTMLElement)=>unknown}>={};
-    for(const [key,value] of Object.entries({kind:"triangle",label:"",dimension:"",pointNames:"",widthMm:55,rotation:0,stroke:"#193c6b",fill:"#dbeafe",filled:false,weight:2,opacity:1,dashed:false})) {
+    for(const [key,value] of Object.entries({kind:"triangle",label:"",dimension:"",pointNames:"",widthMm:55,heightMm:null,lockAspect:null,rotation:0,stroke:"#193c6b",fill:"#dbeafe",filled:false,weight:2,opacity:1,dashed:false})) {
       attrs[key]={default:value,parseHTML:el=>{
         try {return JSON.parse(el.dataset.studioShape || "{}")[key] ?? value;} catch {return value;}
       }};
@@ -105,14 +112,18 @@ export const StudioShape = Node.create({
       const {node}=props;
       const dom=document.createElement("figure");
       dom.className="studio-shape";
-      const { handle, stopEvent } = mediaResizeHandle(props, dom, () => dom.querySelector("svg"));
+      const { handle, stopEvent, destroyResize } = mediaResizeHandle(props, dom, () => dom.querySelector("svg"));
       const draw=(attrs:Record<string,unknown>)=>{
         dom.dataset.studioShape=JSON.stringify(attrs);
-        dom.style.width=bounded(attrs.widthMm,15,250,55)+"mm";
-        dom.replaceChildren(drawShape(attrs), handle);
+        dom.style.width=bounded(attrs.widthMm,5,400,55)+"mm";
+        const svg = drawShape(attrs);
+        const height = mediaDimension(attrs.heightMm);
+        svg.style.height = height ? height + "mm" : "";
+        if (height && attrs.kind === "rectangle" && !attrs.rotation) svg.setAttribute("preserveAspectRatio", "none");
+        dom.replaceChildren(svg, handle);
       };
       draw(node.attrs);
-      return {dom,stopEvent,update:updated=>{if(updated.type!==node.type)return false;draw(updated.attrs);return true;}};
+      return {dom,stopEvent,destroy:destroyResize,update:updated=>{if(updated.type!==node.type)return false;draw(updated.attrs);return true;}};
     };
   }
 });

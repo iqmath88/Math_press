@@ -1,3 +1,4 @@
+import { normalizeNewContent, westernDigits } from "./numerals";
 import { localizeImages, portableImages } from "./imageAssets";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
@@ -224,7 +225,7 @@ export default function App() {
         ...fresh,
         background,
         showPageNumbers: background ? false : fresh.showPageNumbers,
-        content: result.content,
+        content: normalizeNewContent(result.content),
         page: result.page ? { ...fresh.page, orientation: result.page.orientation, marginsMm: result.page.marginsMm } : fresh.page
       });
       setReport({ title, result });
@@ -254,7 +255,7 @@ export default function App() {
           <div className="brand-mark"><Sigma size={24} /></div>
           <div><strong>MathPress Studio <button type="button" className="version" dir="ltr" aria-label="معلومات الإصدار" onClick={() => buildInfo.current?.showModal()}>v{VERSION}</button></strong></div>
         </div>
-        <input className="document-title-input" value={doc.title} onChange={e => setDoc(old => ({ ...old, title: e.target.value }))} aria-label="عنوان المستند" placeholder="عنوان المستند" />
+        <input className="document-title-input" value={doc.title} onChange={e => setDoc(old => ({ ...old, title: westernDigits(e.target.value) }))} aria-label="عنوان المستند" placeholder="عنوان المستند" />
         <div className="glass-view-controls">
         <button type="button" className="studio-theme" aria-label="الوضع الداكن" aria-pressed={dark}
           onClick={() => setDark(value => !value)}>{dark ? <Sun size={18} /> : <Moon size={18} />}</button>
@@ -320,7 +321,7 @@ export default function App() {
         {savedDocs.length === 0 ? <p className="muted">لا توجد مستندات محفوظة بعد، أو أن التخزين المحلي غير متاح.</p> :
           savedDocs.map(item => <div className="library-item" key={item.id}>
             <button className="library-open" onClick={() => { if (item.id !== latest.current.id) replaceDocument(item); setShowLibrary(false); setNotice(`تم فتح: ${item.title}`); }}>
-              <FileText size={18} /><span><b>{item.title}</b><small>{new Date(item.updatedAt).toLocaleString("ar-IQ")}</small></span>
+              <FileText size={18} /><span><b>{item.title}</b><small>{new Date(item.updatedAt).toLocaleString("ar-IQ", { numberingSystem: "latn" })}</small></span>
             </button>
             {migrationBackups.has(item.id) && <button type="button" onClick={() => {
               const original = migrationBackups.get(item.id);

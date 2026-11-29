@@ -1,6 +1,7 @@
 import { Node, mergeAttributes, type Editor } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
 import { TextSelection } from "@tiptap/pm/state";
+import { westernDigits } from "./numerals";
 import type { MathfieldElement } from "mathlive";
 
 declare module "@tiptap/core" {
@@ -90,7 +91,7 @@ function createMathNode(name: "mathInline" | "mathBlock") {
           focusNext.add(this.editor);
           queueMicrotask(() => focusNext.delete(this.editor));
         }
-        const ok = commands.insertContent({ type: name, attrs: { latex } });
+        const ok = commands.insertContent({ type: name, attrs: { latex: westernDigits(latex) } });
         if (!ok || !focus) focusNext.delete(this.editor);
         return ok;
       };
@@ -201,8 +202,12 @@ function createMathNode(name: "mathInline" | "mathBlock") {
           const pos = nodePos();
           if (editor.isDestroyed || pos === null || dom.closest("[inert]")) return;
           const latex = current.attrs.latex as string;
-          const value = mf.value;
-          if (value === latex) return;
+          const raw = mf.value;
+          const value = hasDraft && accept ? westernDigits(raw) : raw;
+          if (value === latex) {
+            if (raw !== latex) mf.value = latex;
+            return;
+          }
           if (!accept || !hasDraft) {
             mf.value = latex;
             return;

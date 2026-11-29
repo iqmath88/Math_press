@@ -1,4 +1,4 @@
-import { mediaResizeHandle } from "./mediaResize";
+import { mediaDimension, mediaResizeHandle, mediaSizeAttributes } from "./mediaResize";
 import Image from "@tiptap/extension-image";
 import { Plugin } from "@tiptap/pm/state";
 import { assetReference, readImageAsset, storeImage } from "./imageAssets";
@@ -8,13 +8,13 @@ export const pendingStudioImages = new WeakMap<HTMLImageElement, Promise<void>>(
 
 export const StudioImage = Image.extend({
   addAttributes() {
-    const attrs = {...this.parent?.()};
+    const attrs = {...this.parent?.(), ...mediaSizeAttributes};
     for (const name of ["width","widthMm","rotation","opacity","border","align","crop","cropTop","cropRight","cropBottom","cropLeft","caption"]) {
       attrs[name] = {default:null,parseHTML:el=>{
         const raw = el.getAttribute("data-image-"+name);
         try { return raw === null ? (name==="width" ? el.style.width || null : null) : JSON.parse(raw); }
         catch { return null; }
-      },renderHTML:value=>value[name]==null ? {} : {["data-image-"+name]:JSON.stringify(value[name])}};
+      },renderHTML:(value:Record<string,unknown>)=>value[name]==null ? {} : {["data-image-"+name]:JSON.stringify(value[name])}};
     }
     return attrs;
   },
@@ -49,8 +49,11 @@ export const StudioImage = Image.extend({
       dom.className="studio-image";
       const image=document.createElement("img");
       const caption=document.createElement("figcaption");
-      const { handle, stopEvent } = mediaResizeHandle(props, dom, () => image);
-      dom.append(image,caption,handle);
+      const frame = document.createElement("div");
+      frame.className = "studio-image-frame";
+      const { handle, stopEvent, destroyResize } = mediaResizeHandle(props, frame, () => image);
+      frame.append(image, handle);
+      dom.append(frame, caption);
       let previous="", url="", printUrl="", destroyed=false;
       const releaseImages = () => {
         studioPrintSources.delete(image);
@@ -86,6 +89,9 @@ export const StudioImage = Image.extend({
         const width=Number(attrs.widthMm);
         dom.style.width=width>0 && width<=400 ? width+"mm" :
           typeof attrs.width==="string" && /^\d+(?:\.\d+)?%?$/.test(attrs.width) ? (attrs.width.endsWith("%") ? attrs.width : attrs.width+"px") : "";
+        const height = mediaDimension(attrs.heightMm);
+        image.style.height = height ? height + "mm" : "";
+        image.style.objectFit = height ? "fill" : "";
         dom.style.marginInlineStart=attrs.align==="end" || attrs.align==="center" ? "auto" : "0";
         dom.style.marginInlineEnd=attrs.align==="start" || attrs.align==="center" ? "auto" : "0";
         image.style.rotate=typeof attrs.rotation==="number" ? Math.max(-360,Math.min(360,attrs.rotation))+"deg" : "";
@@ -98,6 +104,7 @@ export const StudioImage = Image.extend({
       };
       put(node.attrs);
       return {dom,stopEvent,update:updated=>{if(updated.type!==node.type)return false;put(updated.attrs);return true;},destroy:()=>{
+        destroyResize();
         destroyed=true;
         releaseImages();
       }};

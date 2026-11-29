@@ -1,3 +1,4 @@
+import { westernDigits } from "./numerals";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { mountGraph, type GraphHandle } from "./graph";
@@ -65,10 +66,10 @@ function ItemEditor({ item, error, onChange, onDelete }: {
       <div className="gitem-body">
         {item.type === "function" && (<>
           <Field label="الدالة (مثال: x^2-2 أو sin(x) أو sqrt(x))" grow>
-            <input {...ltr} value={item.expr} onChange={e => set({ expr: e.target.value })} />
+            <input {...ltr} value={item.expr} onChange={e => set({ expr: westernDigits(e.target.value) })} />
           </Field>
-          <Field label="من x (اختياري)"><input {...ltr} className="num" value={item.from} onChange={e => set({ from: e.target.value })} /></Field>
-          <Field label="إلى x (اختياري)"><input {...ltr} className="num" value={item.to} onChange={e => set({ to: e.target.value })} /></Field>
+          <Field label="من x (اختياري)"><input {...ltr} className="num" value={item.from} onChange={e => set({ from: westernDigits(e.target.value) })} /></Field>
+          <Field label="إلى x (اختياري)"><input {...ltr} className="num" value={item.to} onChange={e => set({ to: westernDigits(e.target.value) })} /></Field>
           <label className="check"><input type="checkbox" checked={item.dashed} onChange={e => set({ dashed: e.target.checked })} /> متقطع</label>
         </>)}
         {(item.type === "points" || item.type === "segment" || item.type === "line" || item.type === "polygon" || item.type === "angle") && (
@@ -77,10 +78,10 @@ function ItemEditor({ item, error, onChange, onDelete }: {
             : item.type === "points" ? "النقاط، مثل A(1,2) B(-2,1)"
             : item.type === "polygon" ? "رءوس المضلع بالترتيب" : "نقطتان"
           } grow>
-            <input {...ltr} value={item.pts} onChange={e => set({ pts: e.target.value })} />
+            <input {...ltr} value={item.pts} onChange={e => set({ pts: westernDigits(e.target.value) })} />
           </Field>
         )}
-        {item.type === "angle" && <Field label="نص الزاوية (مثل 45° أو θ)"><input value={item.label} onChange={e => set({ label: e.target.value })} /></Field>}
+        {item.type === "angle" && <Field label="نص الزاوية (مثل 45° أو θ)"><input value={item.label} onChange={e => set({ label: westernDigits(e.target.value) })} /></Field>}
         {(item.type === "segment" || item.type === "line") && (
           <label className="check"><input type="checkbox" checked={item.dashed} onChange={e => set({ dashed: e.target.checked })} /> متقطع</label>
         )}
@@ -88,12 +89,12 @@ function ItemEditor({ item, error, onChange, onDelete }: {
           <label className="check"><input type="checkbox" checked={item.fill} onChange={e => set({ fill: e.target.checked })} /> تظليل الداخل</label>
         )}
         {item.type === "circle" && (<>
-          <Field label="المركز، مثل O(0,0)" grow><input {...ltr} value={item.pts} onChange={e => set({ pts: e.target.value })} /></Field>
-          <Field label="نصف القطر"><input {...ltr} className="num" value={item.radius} onChange={e => set({ radius: e.target.value })} /></Field>
+          <Field label="المركز، مثل O(0,0)" grow><input {...ltr} value={item.pts} onChange={e => set({ pts: westernDigits(e.target.value) })} /></Field>
+          <Field label="نصف القطر"><input {...ltr} className="num" value={item.radius} onChange={e => set({ radius: westernDigits(e.target.value) })} /></Field>
         </>)}
         {item.type === "text" && (<>
-          <Field label="الموضع (x,y)"><input {...ltr} className="num" value={item.pts} onChange={e => set({ pts: e.target.value })} /></Field>
-          <Field label="النص" grow><input value={item.text} onChange={e => set({ text: e.target.value })} /></Field>
+          <Field label="الموضع (x,y)"><input {...ltr} className="num" value={item.pts} onChange={e => set({ pts: westernDigits(e.target.value) })} /></Field>
+          <Field label="النص" grow><input value={item.text} onChange={e => set({ text: westernDigits(e.target.value) })} /></Field>
         </>)}
       </div>
       {error && <div className="gerror" role="alert">{error}</div>}
@@ -136,7 +137,7 @@ export default function GraphDialog({ initial, onSave, onClose }: Props) {
             <div className="grow-row">
               {(["xmin", "xmax", "ymin", "ymax"] as const).map(k => (
                 <Field key={k} label={{ xmin: "x الأصغر", xmax: "x الأكبر", ymin: "y الأصغر", ymax: "y الأكبر" }[k]}>
-                  <input dir="ltr" className="num" inputMode="decimal" value={range[k]} onChange={e => setRange(r => ({ ...r, [k]: e.target.value }))} />
+                  <input dir="ltr" className="num" inputMode="decimal" value={range[k]} onChange={e => setRange(r => ({ ...r, [k]: westernDigits(e.target.value) }))} />
                 </Field>
               ))}
             </div>
@@ -150,7 +151,7 @@ export default function GraphDialog({ initial, onSave, onClose }: Props) {
                 </select>
               </Field>
             </div>
-            <Field label="عنوان تحت الرسم (اختياري)" grow><input value={caption} onChange={e => setCaption(e.target.value)} /></Field>
+            <Field label="عنوان تحت الرسم (اختياري)" grow><input value={caption} onChange={e => setCaption(westernDigits(e.target.value))} /></Field>
           </div>
 
           <div className="graph-items">

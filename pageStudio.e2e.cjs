@@ -184,7 +184,6 @@ async function captureTable(browser) {
     await settings.getByLabel("النص المقابل في الرأس").fill("شعبة الرياضيات");
     await settings.getByLabel("النص المقابل في التذييل").fill("العام الدراسي");
     await settings.getByLabel("بداية ترقيم الصفحات").fill("7");
-    await settings.getByText("الأرقام ١٢٣",{exact:true}).click();
     await settings.getByLabel("نوع العلامة المائية").selectOption("text");
     await settings.getByLabel("نص العلامة المائية").fill("مراجعة");
     await settings.getByRole("button",{name:"تطبيق",exact:true}).click();
@@ -201,6 +200,7 @@ async function captureTable(browser) {
     const data=JSON.parse(await readFile(await exported.path(),"utf8"));
     assert.equal(data.schemaVersion,6);
     assert.equal(data.pageFurniture.numberStart,7);
+    assert.equal(data.pageFurniture.arabicDigits,false);
     assert.equal(data.pageFurniture.preset,"academic");
     assert.equal(data.watermark.value,"مراجعة");
     if(output && engine===chromium) await exported.saveAs(join(output,"page-studio.mathdoc"));
@@ -217,18 +217,18 @@ async function captureTable(browser) {
     await printed.getByText("الفصل الأول",{exact:true}).waitFor();
     await printed.getByText("شعبة الرياضيات",{exact:true}).waitFor();
     await printed.getByText("العام الدراسي",{exact:true}).waitFor();
-    await printed.getByText("صفحة ٧ من ٧",{exact:true}).waitFor();
+    await printed.getByText("صفحة 7 من 7",{exact:true}).waitFor();
     if(output && engine===chromium) {
       const path=join(output,"page-studio.pdf");
       await page.pdf({path,preferCSSPageSize:true,displayHeaderFooter:false});
       assert.match(execFileSync("pdfinfo",[path],{encoding:"utf8"}),/^Pages:\s+1$/m);
       const text=execFileSync("pdftotext",[path,"-"],{encoding:"utf8"});
-      assert.match(text,/٧/);
+      assert.match(text,/\b7\b/);
       assert.doesNotMatch(text,/https?:\/\//);
     }
     await page.getByRole("region",{name:"معاينة الطباعة"}).getByText("الرأس والتذييل",{exact:true}).click();
     await printed.getByText("شعبة الرياضيات",{exact:true}).waitFor({state:"detached"});
-    await printed.getByText("صفحة ٧ من ٧",{exact:true}).waitFor();
+    await printed.getByText("صفحة 7 من 7",{exact:true}).waitFor();
     await page.getByRole("region",{name:"معاينة الطباعة"}).getByText("العلامة المائية",{exact:true}).click();
     await printed.locator(".page-watermark").waitFor({state:"detached"});
     await page.getByRole("button",{name:"العودة للتحرير"}).click();

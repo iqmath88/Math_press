@@ -344,3 +344,30 @@ run and its print-compatibility artifact.
 The browser fixture sets the ordinary 12 mm margin preset through the ribbon
 so the expanded solved example and all 11 sections still fit on one A4 page.
 The full Chromium Creative Studio run with sample generation passed locally.
+
+## Alpha.14.1 — Editing & Interaction Refinement
+
+Continue PR #16 on the existing development branch. The verified starting
+head was `dd6b9e9f3627906b0345c5c8fdb694aa9785e614`. The release gates
+established in alpha.14 remain in effect for production.
+
+- `numerals.ts` converts the two Arabic digit ranges for text entry, paste,
+  new authoring content and the explicit file-ribbon conversion. Existing
+  MathDoc input keeps its authored digits until conversion. The conversion
+  uses one editor history entry and an allowlist of display and math fields.
+  Resource references and graph item IDs stay intact. The pre-existing legacy
+  Arabic-Indic footer option is retained. Existing title/header/footer
+  settings can be edited separately and are outside that editor history entry.
+- The shared media resize frame previews through animation-frame transforms.
+  Pointer release commits sizes separately from mathematical definitions.
+  Images and shapes have rotation grips, and JSXGraph preserves equal axes
+  when configured. Resize dimensions round-trip in MathDoc 6. Inspector size
+  controls use mm, cm or px. Font/readability and unusual nested rotated-image
+  layouts still require device checks.
+- `interaction.e2e.cjs` covers numeral input/paste/conversion/history, independent
+  rectangle axes, locked corners for circle/square/triangle, rotation, image/
+  graph sizing, undo/redo, MathDoc reopen, handle-free print, 300/600 DPI PDF
+  and iPad emulation. Actual Safari on iPad, trackpad and Apple Pencil remain
+  a physical-device gate. On iPad, resize each element at two zoom levels,
+  cancel one gesture, compare preview with the saved 300/600 DPI PDFs, and
+  verify that the next Undo restores just the completed resize.

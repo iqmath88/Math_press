@@ -1274,6 +1274,7 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
 .creative-block[data-block-padding] > .creative-block-content { padding:0; }
 .studio-image,.studio-shape { max-width:100%; margin-block:8px; margin-inline:0; }
 .studio-image img { display:block; width:100%; height:auto; max-width:100%; }
+.studio-image:not([style*="width"]) .studio-image-frame { width: fit-content; max-width: 100%; }
 .studio-image:not([style*="width"]) img { width:auto; }
 .studio-image figcaption { text-align:center; font-size:.9em; }
 .studio-shape svg { display:block; width:100%; height:auto; }
@@ -1674,28 +1675,49 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
 .studio-media-properties input[type="number"] { inline-size: 5.5em; }
 .studio-media-properties input[type="file"] { max-inline-size: 100%; }
 
-.studio-image, .studio-shape { position: relative; }
+.studio-image, .studio-shape, .graph-frame, .studio-image-frame { position: relative; }
+.graph-frame { max-width: 100%; margin-inline: auto; }
 .studio-resize-handle { display: none; }
-.editor-source .ProseMirror-selectednode > .studio-resize-handle {
+.editor-source .ProseMirror-selectednode > .studio-resize-handle,
+.editor-source .ProseMirror-selectednode > :is(.graph-frame, .studio-image-frame) > .studio-resize-handle {
+  position: absolute;
+  display: block;
+  inset: 0;
+  z-index: 2;
+  outline: 1px solid var(--accent);
+  pointer-events: none;
+}
+.studio-resize-handle > span {
   position: absolute;
   display: grid;
   place-items: center;
-  inset-inline-end: 0;
-  inset-block-end: 0;
-  inline-size: 32px;
-  block-size: 32px;
-  z-index: 1;
-  cursor: ew-resize;
+  width: 32px;
+  height: 32px;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
   touch-action: none;
+  user-select: none;
 }
-.studio-resize-handle::before {
+.studio-resize-handle > span::before {
   content: "";
-  inline-size: 12px;
-  block-size: 12px;
-  border: 2px solid white;
-  border-radius: 3px;
-  background: var(--accent);
+  width: 9px;
+  height: 9px;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  background: white;
 }
+.studio-resize-handle :is([data-resize="nw"], [data-resize="w"], [data-resize="sw"]) { left: 0; }
+.studio-resize-handle :is([data-resize="n"], [data-resize="s"], [data-resize="rotate"]) { left: 50%; }
+.studio-resize-handle :is([data-resize="ne"], [data-resize="e"], [data-resize="se"]) { left: 100%; }
+.studio-resize-handle :is([data-resize="nw"], [data-resize="n"], [data-resize="ne"]) { top: 0; }
+.studio-resize-handle :is([data-resize="w"], [data-resize="e"]) { top: 50%; cursor: ew-resize; }
+.studio-resize-handle :is([data-resize="sw"], [data-resize="s"], [data-resize="se"]) { top: 100%; }
+.studio-resize-handle :is([data-resize="n"], [data-resize="s"]) { cursor: ns-resize; }
+.studio-resize-handle :is([data-resize="nw"], [data-resize="se"]) { cursor: nwse-resize; }
+.studio-resize-handle :is([data-resize="ne"], [data-resize="sw"]) { cursor: nesw-resize; }
+.studio-resize-handle [data-resize="rotate"] { top: -21px; cursor: grab; }
+.studio-resize-handle [data-resize="rotate"]::before { border-radius: 50%; }
+@media print { .studio-resize-handle { display: none !important; } }
 
 .build-information {
   max-inline-size: min(32rem, 90vw);

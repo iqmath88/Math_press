@@ -5,6 +5,7 @@ import { Plugin, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { Transform } from "@tiptap/pm/transform";
 import type { EditorView } from "@tiptap/pm/view";
 import { validateLatex } from "mathlive";
+import { westernDigits } from "./numerals";
 
 const MAX_FORMULA_LENGTH = 2048;
 const NON_TEXT = "\uFFFC";
@@ -44,7 +45,7 @@ export function delimitedMath(text: string): Match[] {
     const width = end - at;
     if (width > 2) opening = undefined;
     else if (opening?.width === width) {
-      const latex = text.slice(opening.at + width, at);
+      const latex = westernDigits(text.slice(opening.at + width, at));
       // Amounts and prose between two unrelated dollar signs stay literal.
       const trimmed = latex.trim();
       if (trimmed && latex.length <= MAX_FORMULA_LENGTH && !amount.test(latex) &&

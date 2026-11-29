@@ -61,6 +61,8 @@ jobs:
             MATHPRESS_PROFILE_PAGES=10 node experiments/profileConversion.cjs http://127.0.0.1:4174/
             node stability.e2e.cjs chromium long-equation
             node stability.e2e.cjs webkit long-equation
+            node interaction.e2e.cjs chromium
+            node interaction.e2e.cjs webkit
             node compactStudio.e2e.cjs chromium
             node compactStudio.e2e.cjs webkit
             node safariRecovery.e2e.cjs chromium

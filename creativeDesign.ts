@@ -1,3 +1,4 @@
+import { normalizeNewContent } from "./numerals";
 import type { JSONContent } from "@tiptap/core";
 import type { MathPressDocument } from "./types";
 
@@ -192,5 +193,5 @@ export function makeTemplate(doc: MathPressDocument, id: string): MathPressDocum
   const template = creativeTemplates.find(item => item.id === id);
   if (!template) return doc;
   return {...doc, title:template.name, schemaVersion:template.schemaVersion ?? 4,
-    creativeDesign:template.design, content:{type:"doc",content:structuredClone(template.content)}};
+    creativeDesign:template.design, content:normalizeNewContent({type:"doc",content:structuredClone(template.content)})};
 }
