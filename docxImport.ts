@@ -150,7 +150,8 @@ function readStyles(doc: Document | null) {
   return { map, baseSz, baseCs };
 }
 
-type ListNumbering = { ordered: boolean; start: number; restartAt: number };
+const W15 = "http://schemas.microsoft.com/office/word/2012/wordml";
+type ListNumbering = { ordered: boolean; start: number; restartAt: number; restartAfterSection: boolean; format: string; compound: boolean };
 
 function readNumbering(doc: Document | null): Map<string, ListNumbering> {
   const out = new Map<string, ListNumbering>();
@@ -162,6 +163,7 @@ function readNumbering(doc: Document | null): Map<string, ListNumbering> {
     const numId = n.getAttributeNS(W, "numId") ?? "";
     const abs = abstracts.get(wVal(wChild(n, "abstractNumId")) ?? "");
     if (!abs) continue;
+    const restartAfterSection = ["1", "true", "on"].includes(abs.getAttributeNS(W15, "restartNumberingAfterBreak") ?? "");
     const levels = new Map(kids(abs).filter(c => isW(c, "lvl"))
       .map(lvl => [lvl.getAttributeNS(W, "ilvl") ?? "0", { lvl, start: null as string | null }]));
     for (const override of kids(n).filter(c => isW(c, "lvlOverride"))) {
@@ -172,9 +174,12 @@ function readNumbering(doc: Document | null): Map<string, ListNumbering> {
     for (const [level, { lvl, start }] of levels) {
       const value = Number(start ?? wVal(wChild(lvl, "start")) ?? 1);
       const restart = Number(wVal(wChild(lvl, "lvlRestart")) ?? level);
+      const format = wVal(wChild(lvl, "numFmt")) ?? "decimal";
+      const label = wVal(wChild(lvl, "lvlText")) ?? "";
       out.set(`${numId}:${level}`, {
-        ordered: !["bullet", "none"].includes(wVal(wChild(lvl, "numFmt")) ?? "decimal"),
+        ordered: format !== "bullet", format, compound: (label.match(/%[1-9]/g)?.length ?? 0) > 1,
         start: Number.isSafeInteger(value) && value >= 0 ? value : 1,
+        restartAfterSection,
         restartAt: Number.isInteger(restart) && restart >= 0 && restart <= Number(level) ? restart : Number(level)
       });
     }
@@ -385,7 +390,7 @@ async function convertParagraph(p: Element, ctx: Ctx, allowLayout: boolean): Pro
   }
   const direct = numPr && numId ? { numId, level: Number(wVal(wChild(numPr, "ilvl")) ?? 0) || 0 } : null;
   const chosen = direct ?? inherited;
-  const list = !heading && chosen && chosen.numId !== "0" ? chosen : null;
+  const list = !heading && chosen && chosen.numId !== "0" ? { ...chosen, level: Math.max(0, Math.min(8, Math.trunc(chosen.level))) } : null;
 
   const pieces = await inlineChildren(p, ctx, allowLayout);
   const blocks: JSONContent[] = [];
@@ -445,21 +450,26 @@ async function convertParagraph(p: Element, ctx: Ctx, allowLayout: boolean): Pro
 
 /* -------------------------------- القوائم -------------------------------- */
 
-type ListItem = { level: number; ordered: boolean; numId: string; direction: "rtl" | "ltr"; start?: number; blocks: JSONContent[] };
+type ListItem = { level: number; ordered: boolean; numId: string; direction: "rtl" | "ltr"; start?: number; hideNumber?: boolean; blocks: JSONContent[] };
 
 function buildList(items: ListItem[]): JSONContent {
-  type Frame = { level: number; list: JSONContent };
-  const mk = (item: ListItem): JSONContent => ({ type: item.ordered ? "orderedList" : "bulletList", attrs: { dir: item.direction, ...(item.ordered ? { start: item.start ?? 1 } : {}) }, content: [] });
+  type Frame = { item: ListItem; list: JSONContent };
+  const mk = (item: ListItem): JSONContent => ({ type: item.ordered ? "orderedList" : "bulletList", attrs: { dir: item.direction, ...(item.ordered ? { start: item.start ?? 1 } : {}), ...(item.hideNumber ? { listNumbering: "none" } : {}) }, content: [] });
   const stack: Frame[] = [];
   for (const it of items) {
-    while (stack.length > 1 && it.level < stack[stack.length - 1].level) stack.pop();
-    if (!stack.length) stack.push({ level: it.level, list: mk(it) });
-    else if (it.level > stack[stack.length - 1].level) {
+    while (stack.length > 1) {
+      const previous = stack[stack.length - 1].item;
+      if (it.level > previous.level || (it.level === previous.level && it.ordered === previous.ordered &&
+        it.numId === previous.numId && it.direction === previous.direction)) break;
+      stack.pop();
+    }
+    if (!stack.length) stack.push({ item: it, list: mk(it) });
+    else if (it.level > stack[stack.length - 1].item.level) {
       const parent = stack[stack.length - 1].list;
       const last = parent.content![parent.content!.length - 1];
       const nested = mk(it);
       if (last) last.content!.push(nested);
-      stack.push({ level: it.level, list: nested });
+      stack.push({ item: it, list: nested });
     }
     const blocks = it.blocks.length ? [...it.blocks] : [{ type: "paragraph" }];
     if (blocks[0].type !== "paragraph") blocks.unshift({ type: "paragraph" });
@@ -514,8 +524,29 @@ async function convertTable(tbl: Element, ctx: Ctx): Promise<JSONContent | null>
 
 /* --------------------------------- الجسم --------------------------------- */
 
+function sectionStartsAfter(children: Element[]) {
+  const boundaries = new Map<Element, string>();
+  let nextSection: Element | null = null;
+  for (let i = children.length - 1; i >= 0; i--) {
+    const child = children[i];
+    if (isW(child, "sectPr")) {
+      nextSection = child;
+      continue;
+    }
+    const end = isW(child, "p") ? wChild(wChild(child, "pPr"), "sectPr") : null;
+    if (!end) continue;
+    // The paragraph stores the section it closes. The following section
+    // declares whether it starts on a new page or continues on this one.
+    if (nextSection || i < children.length - 1)
+      boundaries.set(child, wVal(wChild(nextSection, "type")) ?? "nextPage");
+    nextSection = end;
+  }
+  return boundaries;
+}
+
 async function convertBody(children: Element[], ctx: Ctx, allowLayout: boolean): Promise<JSONContent[]> {
   const out: JSONContent[] = [];
+  const sectionBoundaries = allowLayout ? sectionStartsAfter(children) : new Map<Element, string>();
   let pending: ListItem[] = [];
   const flushList = () => {
     if (pending.length) { ctx.stats.lists++; out.push(buildList(pending)); pending = []; }
@@ -528,6 +559,8 @@ async function convertBody(children: Element[], ctx: Ctx, allowLayout: boolean):
         const key = `${numId}:${level}`;
         const numbering = ctx.numbering.get(key);
         const ordered = numbering?.ordered ?? false;
+        if (numbering && (numbering.compound || !["decimal", "bullet", "none"].includes(numbering.format)))
+          ctx.warnings.add("بعض علامات القوائم المخصّصة أو المركّبة تُعرض كأرقام مستقلة؛ راجع ترقيم الفروع مع الأصل.");
         // Word uses one counter per numbering instance and level. A page
         // break ends a rendered list but does not create a new Word instance.
         for (let deeper = level + 1; deeper <= 8; deeper++) {
@@ -537,8 +570,8 @@ async function convertBody(children: Element[], ctx: Ctx, allowLayout: boolean):
         const start = ordered ? ctx.nextListNumber.get(key) ?? numbering?.start ?? 1 : undefined;
         if (start !== undefined) ctx.nextListNumber.set(key, start + 1);
         // تغيّر نظام الترقيم عند المستوى الأعلى يبدأ قائمة جديدة (نقطية ثم مرقمة مثلًا).
-        if (pending.length && info.list.level <= pending[0].level && (info.list.numId !== pending[0].numId || ordered !== pending[0].ordered)) flushList();
-        const item = { level, ordered, numId, start, direction: info.direction };
+        if (pending.length && info.list.level <= pending[0].level && (numId !== pending[0].numId || ordered !== pending[0].ordered || info.direction !== pending[0].direction)) flushList();
+        const item = { level, ordered, numId, start, hideNumber: numbering?.format === "none", direction: info.direction };
         const breakAt = info.blocks.findIndex(block => block.type === "pageBreak");
         if (breakAt === -1) pending.push({ ...item, blocks: info.blocks });
         else {
@@ -556,6 +589,20 @@ async function convertBody(children: Element[], ctx: Ctx, allowLayout: boolean):
       } else {
         flushList();
         out.push(...info.blocks);
+      }
+      const sectionStart = sectionBoundaries.get(el);
+      if (sectionStart) {
+        flushList();
+        for (const key of ctx.nextListNumber.keys()) {
+          if (ctx.numbering.get(key)?.restartAfterSection) ctx.nextListNumber.delete(key);
+        }
+        if (["nextPage", "oddPage", "evenPage"].includes(sectionStart) && out.at(-1)?.type !== "pageBreak")
+          out.push({ type: "pageBreak" });
+        if (["oddPage", "evenPage"].includes(sectionStart))
+          ctx.warnings.add("نُقل فاصل القسم إلى صفحة جديدة دون فرض صفحة فردية أو زوجية.");
+        if (sectionStart === "nextColumn")
+          ctx.warnings.add("لم يُنقل فاصل عمود القسم لأن المستند يستخدم عمودًا واحدًا.");
+        ctx.warnings.add("يستخدم MathPress إعدادات صفحة مشتركة للأقسام المستوردة.");
       }
     } else if (isW(el, "tbl")) {
       flushList();

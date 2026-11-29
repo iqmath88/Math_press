@@ -63,6 +63,20 @@ async function prepareImage(source: HTMLImageElement, clone: HTMLImageElement, s
   }
 }
 
+type ExportTimings = {
+  prepareMs: number;
+  styleSetupMs: number;
+  stagingFontWaitMs: number;
+  stagingImageWaitMs: number;
+  cloneMs: number;
+  paintMs: number;
+  rasterAfterCloneMs: number;
+  encodeMs: number;
+  embedMs: number;
+  serializeMs: number;
+  blobMs: number;
+};
+
 type ExportOptions = {
   widthMm: number;
   heightMm: number;
@@ -72,7 +86,7 @@ type ExportOptions = {
   grayscale: boolean;
   signal: AbortSignal;
   onProgress: (done: number) => void;
-  onTimings?: (timings: { prepareMs: number; cloneMs: number; paintMs: number; encodeMs: number; serializeMs: number }) => void;
+  onTimings?: (timings: ExportTimings) => void;
 };
 
 export async function renderPrintEdition(paper: HTMLElement, options: ExportOptions) {
@@ -88,7 +102,10 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
   let compressedBytes = 0;
   const embeddedImages = new Map<string, PDFImage>();
   const equations = new Map<string, string>();
-  const timings = { prepareMs: 0, cloneMs: 0, paintMs: 0, encodeMs: 0, serializeMs: 0 };
+  const timings: ExportTimings = {
+    prepareMs: 0, styleSetupMs: 0, stagingFontWaitMs: 0, stagingImageWaitMs: 0,
+    cloneMs: 0, paintMs: 0, rasterAfterCloneMs: 0, encodeMs: 0, embedMs: 0, serializeMs: 0, blobMs: 0,
+  };
   const sheets = Array.from(paper.querySelectorAll<HTMLElement>(".print-sheet")).slice(first - 1, last);
   if (sheets.length !== last - first + 1) throw new Error("تغيّر عدد صفحات المعاينة.");
   for (const sheet of sheets) {
@@ -103,6 +120,7 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
   const widthPt = widthMm * 72 / 25.4;
   const heightPt = heightMm * 72 / 25.4;
   const owner = paper.ownerDocument;
+  const stylesStart = performance.now();
   const stylesheet = owner.createElement("style");
   stylesheet.textContent = [...owner.styleSheets].flatMap(sheet => {
     try {
@@ -129,6 +147,7 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
     staging.documentElement.lang = owner.documentElement.lang;
     staging.documentElement.dir = owner.documentElement.dir;
     staging.head.append(staging.importNode(stylesheet, true));
+    timings.styleSetupMs = performance.now() - stylesStart;
     for (const [index, sheet] of sheets.entries()) {
       const prepareStart = performance.now();
       signal.throwIfAborted();
@@ -168,14 +187,19 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
         pages.append(clone);
         wrapper.append(pages);
         staging.body.append(wrapper);
+        const fontsStart = performance.now();
         await staging.fonts.ready;
+        const imagesStart = performance.now();
+        timings.stagingFontWaitMs += imagesStart - fontsStart;
         await Promise.all([...clone.querySelectorAll("img")].map(image => image.decode()));
+        timings.stagingImageWaitMs += performance.now() - imagesStart;
         timings.prepareMs += performance.now() - prepareStart;
         for (const [tileIndex, tile] of tiles.entries()) {
           signal.throwIfAborted();
           canvas.width = tile.width;
           canvas.height = tile.height;
           const paintStart = performance.now();
+          let cloneEnd = paintStart;
           await html2canvas(clone, {
             canvas, scale,
             x: tile.x / scale, y: tile.y / scale,
@@ -184,12 +208,14 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
             logging: false,
             onclone: () => {
               // html2canvas already waits for fonts in its clone of the staged document.
-              timings.cloneMs += performance.now() - paintStart;
+              cloneEnd = performance.now();
+              timings.cloneMs += cloneEnd - paintStart;
             },
           });
           signal.throwIfAborted();
-          timings.paintMs += performance.now() - paintStart;
           const encodeStart = performance.now();
+          timings.paintMs += encodeStart - paintStart;
+          timings.rasterAfterCloneMs += encodeStart - cloneEnd;
           if (grayscale) {
             const context = canvas.getContext("2d");
             if (!context) throw new Error("تعذر تجهيز التدرج الرمادي.");
@@ -207,6 +233,7 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
           const payload = await encodeCanvas(canvas, "image/jpeg", .95);
           const bytes = await payload.arrayBuffer();
           signal.throwIfAborted();
+          const embedStart = performance.now();
           const digest = globalThis.crypto?.subtle
             ? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), byte => byte.toString(16).padStart(2, "0")).join("")
             : undefined;
@@ -237,6 +264,7 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
           if (tiles.length > 1) page.pushOperators(popGraphicsState());
           canvas.width = canvas.height = 0;
           timings.encodeMs += performance.now() - encodeStart;
+          timings.embedMs += performance.now() - embedStart;
           onProgress(index + (tileIndex + 1) / tiles.length);
           await new Promise<void>(resolve => setTimeout(resolve, 0));
         }
@@ -254,10 +282,13 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
   const data = await document.save();
   signal.throwIfAborted();
   timings.serializeMs = performance.now() - serializeStart;
-  options.onTimings?.(timings);
+  const blobStart = performance.now();
   // pdf-lib writes into a fresh, exact-size buffer. Avoid a second
   // file-sized typed array before Blob snapshots the bytes.
   const bytes = data.buffer instanceof ArrayBuffer && data.byteOffset === 0 &&
     data.byteLength === data.buffer.byteLength ? data.buffer : new Uint8Array(data);
-  return new Blob([bytes], { type: "application/pdf" });
+  const output = new Blob([bytes], { type: "application/pdf" });
+  timings.blobMs = performance.now() - blobStart;
+  options.onTimings?.(timings);
+  return output;
 }

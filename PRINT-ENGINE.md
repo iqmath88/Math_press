@@ -409,3 +409,5 @@ The raster exporter stages one prepared sheet at a time in a same-origin iframe.
 ## RC.3 persistence batch
 
 The RC.2 PDF rendering and pagination paths are retained in this batch. RC.2 performance figures and the native Safari printing gate remain open.
+
+RC.3 telemetry includes stylesheet setup, staging FontFaceSet and image-decode waits, html2canvas clone completion, post-clone capture, encoding, embedding and Blob creation. Clone completion includes html2canvas's own font and iframe readiness. Post-clone capture includes style resolution, layout and drawing. `paintMs` and `encodeMs` retain their original inclusive meanings for comparison, so their nested timings are not additive.

@@ -462,3 +462,5 @@ P0 persistence work starts from 640da98. RC.2 loaded the library but always init
 The report that a user's work disappeared on refresh does not demonstrate deletion. Without the affected browser profile, the exact balance between a hidden saved document and uncommitted changes remains unknown. The RC.2 PDF performance baselines remain open. Actual iPad, Apple Pencil, native Safari printing and physical print acceptance remain separate gates.
 
 The follow-up adds a standalone save-copy action and covers copying while an edit is still pending. Manual save and export also accept a revision when MathLive focus is temporarily within the contextual controls.
+
+The Word batch brings supported section changes into the existing page-break model and retains numbering continuity or documented section restarts. It warns for odd/even parity, column breaks and unsupported compound labels. PDF timing now separates staging font and image waits, clone time, post-clone raster work, embedding and Blob creation. Rendering and compression settings remain as in RC.2.

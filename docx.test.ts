@@ -175,6 +175,55 @@ describe("DOCX import", () => {
       .toEqual([4, "break", 5, 12, 6]);
   });
 
+  it("preserves the new section's page break and continues numbered items", async () => {
+    const item = (value: string, section = "") =>
+      p(r(value), `<w:bidi/><w:numPr><w:numId w:val="2"/></w:numPr>${section}`);
+    const data = item("أ", '<w:sectPr><w:type w:val="continuous"/></w:sectPr>') +
+      item("ب") + '<w:sectPr><w:type w:val="nextPage"/></w:sectPr>';
+    const result = await importDocx(await makeDocx(data));
+    expect(result.content.content?.map(node => [node.type, node.attrs?.start]))
+      .toEqual([["orderedList", 1], ["pageBreak", undefined], ["orderedList", 2]]);
+    expect(result.warnings.join(" ")).toContain("إعدادات صفحة مشتركة");
+  });
+
+  it("warns about section parity and honors explicit section numbering restarts", async () => {
+    const item = (value: string, section = "") =>
+      p(r(value), `<w:numPr><w:numId w:val="2"/></w:numPr>${section}`);
+    const data = item("أ", '<w:sectPr/>') + item("ب", '<w:sectPr/>') +
+      item("ج") + '<w:sectPr><w:type w:val="oddPage"/></w:sectPr>';
+    const zip = await JSZip.loadAsync(await makeDocx(data));
+    zip.file("word/numbering.xml", `<w:numbering ${NS} xmlns:w15="http://schemas.microsoft.com/office/word/2012/wordml">
+      <w:abstractNum w:abstractNumId="0" w15:restartNumberingAfterBreak="1">
+        <w:lvl w:ilvl="0"><w:start w:val="3"/><w:numFmt w:val="decimal"/></w:lvl>
+      </w:abstractNum>
+      <w:num w:numId="2"><w:abstractNumId w:val="0"/></w:num>
+    </w:numbering>`);
+    const result = await importDocx(await zip.generateAsync({ type: "arraybuffer" }));
+    expect(result.content.content?.map(node => node.type === "pageBreak" ? "break" : node.attrs?.start))
+      .toEqual([3, "break", 3, "break", 3]);
+    expect(result.warnings.join(" ")).toContain("صفحة فردية أو زوجية");
+  });
+
+  it("keeps distinct nested list markers and reports unsupported compound formats", async () => {
+    const item = (value: string, id: number, level: number) =>
+      p(r(value), `<w:numPr><w:numId w:val="${id}"/><w:ilvl w:val="${level}"/></w:numPr>`);
+    const zip = await JSZip.loadAsync(await makeDocx(item("أ", 1, 0) + item("ب", 1, 1) + item("ج", 2, 1)));
+    zip.file("word/numbering.xml", `<w:numbering ${NS}>
+      <w:abstractNum w:abstractNumId="0">
+        <w:lvl w:ilvl="0"><w:numFmt w:val="decimal"/></w:lvl>
+        <w:lvl w:ilvl="1"><w:numFmt w:val="lowerLetter"/><w:lvlText w:val="%1.%2."/></w:lvl>
+      </w:abstractNum>
+      <w:abstractNum w:abstractNumId="1"><w:lvl w:ilvl="1"><w:numFmt w:val="none"/></w:lvl></w:abstractNum>
+      <w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>
+      <w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num>
+    </w:numbering>`);
+    const result = await importDocx(await zip.generateAsync({ type: "arraybuffer" }));
+    const nested = result.content.content?.[0].content?.[0].content?.slice(1);
+    expect(nested?.map(node => [node.type, node.attrs?.listNumbering ?? null]))
+      .toEqual([["orderedList", null], ["orderedList", "none"]]);
+    expect(result.warnings.join(" ")).toContain("المركّبة");
+  });
+
   it("detects lists whose numbering comes from the paragraph style (e.g. List Bullet)", async () => {
     const buf = await makeDocx(p(r("أ"), `<w:pStyle w:val="ListBullet"/>`) + p(r("ب"), `<w:pStyle w:val="ListBullet2"/>`));
     const z = await JSZip.loadAsync(buf);

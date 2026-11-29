@@ -5,6 +5,8 @@
 - Restore the active document before mounting the editor and avoid saving blank startup documents.
 - Add bounded autosave, manual save shortcuts and atomic revision checks.
 - Recover unaccepted MathLive edits from a separate checkpoint while preserving the committed copy.
+- Preserve Word section page breaks, numbering restarts and distinct nested lists with explicit fallback warnings.
+- Report isolated PDF staging and capture timings for performance investigation.
 
 ## v0.8.0-rc.2 — High Performance & Production Readiness
 
