@@ -111,7 +111,7 @@ const Row = ({ children }: { children: ReactNode }) => <div className="rb-line">
 export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, educationalTools, viewTools, paragraphTools, mathTools, onGraph, onError, onProperties, propertiesOpen, designToggle }: Props) {
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const [tab, setTab] = useState<TabId>("home");
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches);
   const fileRef = useRef<HTMLInputElement>(null);
   const openRef = useRef<HTMLInputElement>(null);
   const wordRef = useRef<HTMLInputElement>(null);
@@ -207,6 +207,7 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
               className={`rb-tab${tab === t.id ? " on" : ""}${t.ctx ? " ctx" : ""}`}
               onMouseDown={e => e.preventDefault()}
               onClick={() => selectTab(t.id)}
+              title={t.label}
             >{t.label}</button>
           ))}
         </div>
@@ -214,14 +215,11 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
           {designToggle}
           {actions.onNewBlank && <Btn label="مستند فارغ" onClick={actions.onNewBlank}><FilePlus2 size={18} /></Btn>}
           {mathTools && <>
-            <Btn label="معادلة سطرية" onClick={() => {
+            <Btn label="معادلة سطرية" wide onClick={() => {
               const field = document.activeElement;
               if (field?.matches("math-field") && editor.view.dom.contains(field)) returnFromMath(field as MathfieldElement);
               chain().insertMathInline().run();
-            }}><Sigma size={18} /></Btn>
-            <Btn label="لوحة الرياضيات" active={tab === "math" && !collapsed} onClick={() => selectTab("math")}>
-              <Code2 size={18} /><span>رياضيات</span>
-            </Btn>
+            }}><Sigma size={18} /><span>معادلة</span></Btn>
           </>}
           <Btn label="تراجع" disabled={!editor.can().undo()} onClick={() => chain().undo().run()}><Undo2 size={18} /></Btn>
           <Btn label="إعادة" disabled={!editor.can().redo()} onClick={() => chain().redo().run()}><Redo2 size={18} /></Btn>
