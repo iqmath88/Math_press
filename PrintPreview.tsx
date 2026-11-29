@@ -42,6 +42,7 @@ type Props = {
   options: PrintOptions;
   onChange: (options: PrintOptions) => void;
   watermark?: Watermark;
+  coverImage?: string;
   paperSize?: string;
   documentName: string;
   paperGeometry: { width: number; height: number; top: number; right: number; bottom: number; left: number };
@@ -51,7 +52,7 @@ type Props = {
   selectedOffset?: number;
 };
 
-export default function PrintPreview({ paper, editor, options, onChange, watermark, paperSize = "A4", documentName, paperGeometry, onClose, onPrint, selectedBlock, selectedOffset }: Props) {
+export default function PrintPreview({ paper, editor, options, onChange, watermark, coverImage, paperSize = "A4", documentName, paperGeometry, onClose, onPrint, selectedBlock, selectedOffset }: Props) {
   const { width, height, top, right, bottom, left } = paperGeometry;
   const usableHeightMm = height - top - bottom;
   const [exportOpen, setExportOpen] = useState(false);
@@ -165,7 +166,7 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
       </details>
       {exportOpen && paper.current && <PrintEditionDialog paper={paper.current} pages={pages}
         widthMm={width} heightMm={height} paperSize={paperSize} documentName={documentName}
-        options={options} onOptions={onChange} hasWatermark={!!watermark}
+        options={options} onOptions={onChange} hasWatermark={!!watermark} coverImage={coverImage}
         currentPage={Math.max(1, [...paper.current.querySelectorAll(".print-sheet")].findIndex(sheet =>
           sheet.querySelector("[data-studio-print-anchor]")) + 1)}
         blocked={layoutPending || issues.length > 0} onClose={() => setExportOpen(false)} />}
