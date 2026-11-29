@@ -87,7 +87,8 @@ type StyleInfo = { name: string; outline: number | null; num: { numId: string; l
 
 type Ctx = {
   styles: Map<string, StyleInfo>;
-  numbering: Map<string, boolean>; // "numId:ilvl" => ordered
+  numbering: Map<string, ListNumbering>;
+  nextListNumber: Map<string, number>;
   rels: Map<string, string>;
   zip: JSZip;
   baseSz: number; // نقطة
@@ -149,8 +150,10 @@ function readStyles(doc: Document | null) {
   return { map, baseSz, baseCs };
 }
 
-function readNumbering(doc: Document | null): Map<string, boolean> {
-  const out = new Map<string, boolean>();
+type ListNumbering = { ordered: boolean; start: number; restartAt: number };
+
+function readNumbering(doc: Document | null): Map<string, ListNumbering> {
+  const out = new Map<string, ListNumbering>();
   if (!doc) return out;
   const root = doc.documentElement;
   const abstracts = new Map<string, Element>();
@@ -159,9 +162,21 @@ function readNumbering(doc: Document | null): Map<string, boolean> {
     const numId = n.getAttributeNS(W, "numId") ?? "";
     const abs = abstracts.get(wVal(wChild(n, "abstractNumId")) ?? "");
     if (!abs) continue;
-    for (const lvl of kids(abs).filter(c => isW(c, "lvl"))) {
-      const ilvl = lvl.getAttributeNS(W, "ilvl") ?? "0";
-      out.set(`${numId}:${ilvl}`, wVal(wChild(lvl, "numFmt")) !== "bullet");
+    const levels = new Map(kids(abs).filter(c => isW(c, "lvl"))
+      .map(lvl => [lvl.getAttributeNS(W, "ilvl") ?? "0", { lvl, start: null as string | null }]));
+    for (const override of kids(n).filter(c => isW(c, "lvlOverride"))) {
+      const level = override.getAttributeNS(W, "ilvl") ?? "0";
+      const lvl = wChild(override, "lvl") ?? levels.get(level)?.lvl;
+      if (lvl) levels.set(level, { lvl, start: wVal(wChild(override, "startOverride")) });
+    }
+    for (const [level, { lvl, start }] of levels) {
+      const value = Number(start ?? wVal(wChild(lvl, "start")) ?? 1);
+      const restart = Number(wVal(wChild(lvl, "lvlRestart")) ?? level);
+      out.set(`${numId}:${level}`, {
+        ordered: !["bullet", "none"].includes(wVal(wChild(lvl, "numFmt")) ?? "decimal"),
+        start: Number.isSafeInteger(value) && value >= 0 ? value : 1,
+        restartAt: Number.isInteger(restart) && restart >= 0 && restart <= Number(level) ? restart : Number(level)
+      });
     }
   }
   return out;
@@ -430,11 +445,11 @@ async function convertParagraph(p: Element, ctx: Ctx, allowLayout: boolean): Pro
 
 /* -------------------------------- القوائم -------------------------------- */
 
-type ListItem = { level: number; ordered: boolean; numId: string; direction: "rtl" | "ltr"; blocks: JSONContent[] };
+type ListItem = { level: number; ordered: boolean; numId: string; direction: "rtl" | "ltr"; start?: number; blocks: JSONContent[] };
 
 function buildList(items: ListItem[]): JSONContent {
   type Frame = { level: number; list: JSONContent };
-  const mk = (item: ListItem): JSONContent => ({ type: item.ordered ? "orderedList" : "bulletList", attrs: { dir: item.direction }, content: [] });
+  const mk = (item: ListItem): JSONContent => ({ type: item.ordered ? "orderedList" : "bulletList", attrs: { dir: item.direction, ...(item.ordered ? { start: item.start ?? 1 } : {}) }, content: [] });
   const stack: Frame[] = [];
   for (const it of items) {
     while (stack.length > 1 && it.level < stack[stack.length - 1].level) stack.pop();
@@ -509,12 +524,22 @@ async function convertBody(children: Element[], ctx: Ctx, allowLayout: boolean):
     if (isW(el, "p")) {
       const info = await convertParagraph(el, ctx, allowLayout);
       if (info.list) {
-        const ordered = ctx.numbering.get(`${info.list.numId}:${info.list.level}`) ?? false;
+        const { numId, level } = info.list;
+        const key = `${numId}:${level}`;
+        const numbering = ctx.numbering.get(key);
+        const ordered = numbering?.ordered ?? false;
+        // Word uses one counter per numbering instance and level. A page
+        // break ends a rendered list but does not create a new Word instance.
+        for (let deeper = level + 1; deeper <= 8; deeper++) {
+          const counter = `${numId}:${deeper}`;
+          if (ctx.numbering.get(counter)?.restartAt === level + 1) ctx.nextListNumber.delete(counter);
+        }
+        const start = ordered ? ctx.nextListNumber.get(key) ?? numbering?.start ?? 1 : undefined;
+        if (start !== undefined) ctx.nextListNumber.set(key, start + 1);
         // تغيّر نظام الترقيم عند المستوى الأعلى يبدأ قائمة جديدة (نقطية ثم مرقمة مثلًا).
         if (pending.length && info.list.level <= pending[0].level && (info.list.numId !== pending[0].numId || ordered !== pending[0].ordered)) flushList();
-        const item = { level: info.list.level, ordered, numId: info.list.numId, direction: info.direction };
+        const item = { level, ordered, numId, start, direction: info.direction };
         const breakAt = info.blocks.findIndex(block => block.type === "pageBreak");
-        if (breakAt >= 0 && ordered) ctx.warnings.add("راجع استمرار ترقيم القائمة بعد فاصل الصفحة اليدوي.");
         if (breakAt === -1) pending.push({ ...item, blocks: info.blocks });
         else {
           if (breakAt > 0) pending.push({ ...item, blocks: info.blocks.slice(0, breakAt) });
@@ -622,7 +647,7 @@ export async function importDocx(buffer: ArrayBuffer): Promise<ImportResult> {
   const ctx: Ctx = {
     styles: styles.map, numbering, rels, zip, baseSz: styles.baseSz, baseCs: styles.baseCs,
     stats: { paragraphs: 0, headings: 0, lists: 0, tables: 0, images: 0, equations: 0, mathType: 0, unresolvedImages: 0 },
-    warnings: new Set(), images: new Map()
+    warnings: new Set(), images: new Map(), nextListNumber: new Map()
   };
 
   const body = kids(docXml.documentElement).find(c => isW(c, "body"));

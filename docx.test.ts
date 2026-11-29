@@ -160,6 +160,21 @@ describe("DOCX import", () => {
     expect(result.warnings.join(" ")).toContain("خط خاص");
   });
 
+  it("continues Word numbering after manual breaks and respects start overrides", async () => {
+    const item = (id: number, value: string, pageBreak = "") =>
+      p(r(value), `${pageBreak}<w:bidi/><w:numPr><w:numId w:val="${id}"/></w:numPr>`);
+    const zip = await JSZip.loadAsync(await makeDocx(item(2, "أ") +
+      item(2, "ب", "<w:pageBreakBefore/>") + item(3, "ج") + item(2, "د")));
+    zip.file("word/numbering.xml", `<w:numbering ${NS}>
+      <w:abstractNum w:abstractNumId="0"><w:lvl w:ilvl="0"><w:start w:val="4"/><w:numFmt w:val="decimal"/></w:lvl></w:abstractNum>
+      <w:num w:numId="2"><w:abstractNumId w:val="0"/></w:num>
+      <w:num w:numId="3"><w:abstractNumId w:val="0"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="12"/></w:lvlOverride></w:num>
+    </w:numbering>`);
+    const result = await importDocx(await zip.generateAsync({ type: "arraybuffer" }));
+    expect(result.content.content?.map(node => node.type === "pageBreak" ? "break" : node.attrs?.start))
+      .toEqual([4, "break", 5, 12, 6]);
+  });
+
   it("detects lists whose numbering comes from the paragraph style (e.g. List Bullet)", async () => {
     const buf = await makeDocx(p(r("أ"), `<w:pStyle w:val="ListBullet"/>`) + p(r("ب"), `<w:pStyle w:val="ListBullet2"/>`));
     const z = await JSZip.loadAsync(buf);

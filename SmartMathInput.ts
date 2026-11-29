@@ -1,7 +1,7 @@
 import { Extension } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
 import { Fragment } from "@tiptap/pm/model";
-import { Plugin, TextSelection, type Transaction } from "@tiptap/pm/state";
+import { Plugin, PluginKey, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { Transform } from "@tiptap/pm/transform";
 import type { EditorView } from "@tiptap/pm/view";
 import { validateLatex } from "mathlive";
@@ -10,6 +10,8 @@ import { westernDigits } from "./numerals";
 const MAX_FORMULA_LENGTH = 2048;
 const NON_TEXT = "\uFFFC";
 
+const smartMathConversion = new PluginKey("smartMathConversion");
+type Conversion = { trial: Transform; pos: number; marks: Transaction["storedMarks"] };
 type Match = { from: number; to: number; latex: string; block: boolean };
 
 function completeLatex(latex: string) {
@@ -106,17 +108,28 @@ function finish(view: EditorView, input: Transaction, matches: Match[], caret?: 
   }
   if (!trial.docChanged) return false;
 
-  // Keep the literal input in ProseMirror history without publishing a
-  // temporary draft to React or the autosave queue before conversion.
-  view.dispatch(input.setMeta("preventUpdate", true));
-  const transformation = closeHistory(view.state.tr);
-  for (const step of trial.steps) transformation.step(step);
   const pos = target ?? trial.mapping.map(selection.head);
-  transformation.setSelection(TextSelection.near(transformation.doc.resolve(pos), 1));
-  if (caret !== undefined) transformation.setStoredMarks(storedMarks ?? selection.$head.marks());
-  view.dispatch(transformation.scrollIntoView());
+  const marks = caret === undefined ? null : storedMarks ?? selection.$head.marks();
+  if (raw === input) {
+    // Separate history steps, one view update. Undo still restores the literal
+    // delimiters while TipTap publishes the final document just once.
+    view.dispatch(input.setMeta(smartMathConversion, { trial, pos, marks } satisfies Conversion));
+    return true;
+  }
+
+  // A trailing-paragraph insertion can affect the post-input positions.
+  view.dispatch(input.setMeta("preventUpdate", true));
+  view.dispatch(conversionTransaction(view.state.tr, { trial, pos, marks }));
   view.dispatch(closeHistory(view.state.tr).setMeta("addToHistory", false));
   return true;
+}
+
+function conversionTransaction(transaction: Transaction, { trial, pos, marks }: Conversion) {
+  const tr = closeHistory(transaction);
+  for (const step of trial.steps) tr.step(step);
+  tr.setSelection(TextSelection.near(tr.doc.resolve(pos), 1));
+  if (marks !== null) tr.setStoredMarks(marks);
+  return tr.scrollIntoView();
 }
 
 export const SmartMathInput = Extension.create<{ enabled: () => boolean }>({
@@ -125,6 +138,13 @@ export const SmartMathInput = Extension.create<{ enabled: () => boolean }>({
   addProseMirrorPlugins() {
     const enabled = this.options.enabled;
     return [new Plugin({
+      key: smartMathConversion,
+      appendTransaction(transactions, _oldState, state) {
+        const conversion = transactions[0]?.getMeta(smartMathConversion) as Conversion | undefined;
+        if (conversion && conversion.trial.before.eq(state.doc))
+          return conversionTransaction(state.tr, conversion);
+        return null;
+      },
       props: {
         handleTextInput(view, from, to, text, defaultInput) {
           if (!text.endsWith("$") || !enabled() || view.composing || completeAmountInput.test(text)) return false;

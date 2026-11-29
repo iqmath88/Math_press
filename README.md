@@ -1,6 +1,6 @@
 # MathPress — محرر الرياضيات الاحترافي
 
-## v0.8.0-rc.1 preview
+## v0.8.0-rc.2 preview
 
 See the [Arabic guide](GUIDE-AR.md) and [device acceptance checklist](RC-ACCEPTANCE.md) for publishing, backup and recovery.
 

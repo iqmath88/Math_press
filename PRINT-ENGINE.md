@@ -401,3 +401,7 @@ editor and preview. The independent print scenarios continue to exercise
 300/600 DPI, tiled rendering and offline export. Native Safari and paper
 printing are manual gates described in RC-ACCEPTANCE.md. The RC carries
 the existing independent encoder and compression settings.
+
+## RC.2 raster staging
+
+The raster exporter stages one prepared sheet at a time in a same-origin iframe. The stylesheet and document direction are copied once per export, and html2canvas clones that isolated document. Paper size, DPI and tiling remain properties of the export. The staging frame is disposed even if the job is cancelled or fails. Raster output preserves the visual page and has no searchable text layer. Desktop Chromium verification does not close the native Safari or physical print gates.

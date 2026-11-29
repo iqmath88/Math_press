@@ -446,3 +446,11 @@ List numbering across manual page breaks and font-dependent symbols may need
 review. This pass does not claim full layout fidelity or changes to the
 independent PDF compression algorithm. Guides and backup instructions are in
 GUIDE-AR.md. Keep known-good production and PR #16 open for acceptance.
+
+## v0.8.0-rc.2 — High Performance & Production Readiness
+
+- Base 53d96f24307f7692c56cd3b9d95d002229e9f5c6 on PR #16.
+- Delimiter input and conversion share a view update via an appended transaction. The history boundary remains in place and the positional fallback handles structural changes.
+- Raster export isolates one staged page in a reusable same-origin iframe. The frame loads the print stylesheet once, and html2canvas handles font readiness in each scoped clone. The frame is removed on completion, cancellation or error.
+- DOCX import reads per-list numbering starts and overrides and carries list numbering across explicit page breaks.
+- Local build, 147 unit tests, and focused Chromium equation, page design, Safari-reference and Word round trips passed. Safari-reference runs verify output in Chromium. Actual iPad Safari, Apple Pencil, native printing and physical output remain pending.

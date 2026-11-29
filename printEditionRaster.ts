@@ -116,129 +116,138 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
       throw new Error("تعذر قراءة أنماط المستند اللازمة لتصدير PDF.");
     }
   }).join("\n");
-  for (const [index, sheet] of sheets.entries()) {
-    const prepareStart = performance.now();
-    signal.throwIfAborted();
-    const wrapper = paper.cloneNode(false) as HTMLElement;
-    wrapper.removeAttribute("id");
-    wrapper.style.cssText += ";position:fixed;left:0;top:0;margin:0;min-height:0;zoom:1;z-index:-1;pointer-events:none";
-    const pages = owner.createElement("div");
-    pages.className = "mp-editor print-pages";
-    const clone = sheet.cloneNode(true) as HTMLElement;
-    const sourceImages = [...sheet.querySelectorAll("img")];
-    const objectUrls: string[] = [];
-    const canvas = owner.createElement("canvas");
-    const page = document.addPage([widthPt, heightPt]);
-    try {
-      for (const [i, image] of [...clone.querySelectorAll("img")].entries()) {
-        signal.throwIfAborted();
-        const url = await prepareImage(sourceImages[i], image, scale, Math.min(pixelLimit, 9_000_000));
-        if (url) objectUrls.push(url);
-      }
-      for (const equation of clone.querySelectorAll<HTMLElement>(".math-node[data-latex]")) {
-        const latex = equation.dataset.latex ?? "";
-        const block = equation.classList.contains("math-block");
-        const key = (block ? "display:" : "inline:") + latex;
-        let markup = equations.get(key);
-        if (markup === undefined) {
-          markup = convertLatexToMarkup(latex, { defaultMode: block ? "math" : "inline-math" });
-          // Bound both the number of strings and the cost of unusually large equations.
-          if (equations.size < 128 && markup.length < 16_384) equations.set(key, markup);
+  const host = owner.createElement("iframe");
+  host.setAttribute("aria-hidden", "true");
+  host.tabIndex = -1;
+  host.style.cssText = "position:fixed;left:-100000px;top:0;border:0;pointer-events:none";
+  host.width = String(owner.defaultView?.innerWidth ?? 1024);
+  host.height = String(owner.defaultView?.innerHeight ?? 768);
+  owner.body.append(host);
+  try {
+    const staging = host.contentDocument;
+    if (!staging) throw new Error("تعذّر تجهيز مساحة تصدير PDF.");
+    staging.documentElement.lang = owner.documentElement.lang;
+    staging.documentElement.dir = owner.documentElement.dir;
+    staging.head.append(staging.importNode(stylesheet, true));
+    for (const [index, sheet] of sheets.entries()) {
+      const prepareStart = performance.now();
+      signal.throwIfAborted();
+      const wrapper = paper.cloneNode(false) as HTMLElement;
+      wrapper.removeAttribute("id");
+      wrapper.style.cssText += ";position:fixed;left:0;top:0;margin:0;min-height:0;zoom:1;z-index:-1;pointer-events:none";
+      const pages = owner.createElement("div");
+      pages.className = "mp-editor print-pages";
+      const clone = sheet.cloneNode(true) as HTMLElement;
+      const sourceImages = [...sheet.querySelectorAll("img")];
+      const objectUrls: string[] = [];
+      const canvas = owner.createElement("canvas");
+      const page = document.addPage([widthPt, heightPt]);
+      try {
+        for (const [i, image] of [...clone.querySelectorAll("img")].entries()) {
+          signal.throwIfAborted();
+          const url = await prepareImage(sourceImages[i], image, scale, Math.min(pixelLimit, 9_000_000));
+          if (url) objectUrls.push(url);
         }
-        if (markup.includes("ML__error")) throw new Error("تعذر رسم معادلة في صفحة " + (first + index));
-        const replacement = owner.createElement("span");
-        replacement.className = "math-visual";
-        replacement.dir = "ltr";
-        replacement.innerHTML = markup;
-        equation.replaceChildren(replacement);
-      }
-      pages.append(clone);
-      wrapper.append(pages);
-      owner.body.append(wrapper);
-      await owner.fonts.ready;
-      await Promise.all([...clone.querySelectorAll("img")].map(image => image.decode()));
-      timings.prepareMs += performance.now() - prepareStart;
-      for (const [tileIndex, tile] of tiles.entries()) {
-        signal.throwIfAborted();
-        canvas.width = tile.width;
-        canvas.height = tile.height;
-        const paintStart = performance.now();
-        await html2canvas(clone, {
-          canvas, scale,
-          x: tile.x / scale, y: tile.y / scale,
-          width: tile.width / scale, height: tile.height / scale,
-          backgroundColor: "#ffffff",
-          logging: false,
-          // The staged sheet is the only body subtree used for rasterization.
-          // The normalized stylesheet below already contains all style rules.
-          ignoreElements: element =>
-            (element.parentElement === owner.body && element !== wrapper) ||
-            element.tagName === "STYLE" ||
-            (element.tagName === "LINK" && element.getAttribute("rel") === "stylesheet"),
-          onclone: async cloned => {
-            cloned.head.append(cloned.importNode(stylesheet, true));
-            await cloned.fonts.ready;
-            timings.cloneMs += performance.now() - paintStart;
-          },
-        });
-        signal.throwIfAborted();
-        timings.paintMs += performance.now() - paintStart;
-        const encodeStart = performance.now();
-        if (grayscale) {
-          const context = canvas.getContext("2d");
-          if (!context) throw new Error("تعذر تجهيز التدرج الرمادي.");
-          // Read a bounded row band to avoid allocating a second page-size buffer.
-          for (let top = 0; top < canvas.height; top += 128) {
-            signal.throwIfAborted();
-            const band = context.getImageData(0, top, canvas.width, Math.min(128, canvas.height - top));
-            for (let i = 0; i < band.data.length; i += 4) {
-              const gray = Math.round(band.data[i] * .2126 + band.data[i + 1] * .7152 + band.data[i + 2] * .0722);
-              band.data[i] = band.data[i + 1] = band.data[i + 2] = gray;
-            }
-            context.putImageData(band, 0, top);
+        for (const equation of clone.querySelectorAll<HTMLElement>(".math-node[data-latex]")) {
+          const latex = equation.dataset.latex ?? "";
+          const block = equation.classList.contains("math-block");
+          const key = (block ? "display:" : "inline:") + latex;
+          let markup = equations.get(key);
+          if (markup === undefined) {
+            markup = convertLatexToMarkup(latex, { defaultMode: block ? "math" : "inline-math" });
+            // Bound both the number of strings and the cost of unusually large equations.
+            if (equations.size < 128 && markup.length < 16_384) equations.set(key, markup);
           }
+          if (markup.includes("ML__error")) throw new Error("تعذر رسم معادلة في صفحة " + (first + index));
+          const replacement = owner.createElement("span");
+          replacement.className = "math-visual";
+          replacement.dir = "ltr";
+          replacement.innerHTML = markup;
+          equation.replaceChildren(replacement);
         }
-        const payload = await encodeCanvas(canvas, "image/jpeg", .95);
-        const bytes = await payload.arrayBuffer();
-        signal.throwIfAborted();
-        const digest = globalThis.crypto?.subtle
-          ? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), byte => byte.toString(16).padStart(2, "0")).join("")
-          : undefined;
-        let image = digest ? embeddedImages.get(digest) : undefined;
-        if (!image) {
-          compressedBytes += bytes.byteLength;
-          if (compressedBytes > 96 * 1024 * 1024)
-            throw new Error("تجاوزت الصفحات ميزانية PDF. صدّر نطاقاً أقصر أو اختر دقة أقل.");
-          image = await document.embedJpg(bytes);
-          if (digest) embeddedImages.set(digest, image);
+        pages.append(clone);
+        wrapper.append(pages);
+        staging.body.append(wrapper);
+        await staging.fonts.ready;
+        await Promise.all([...clone.querySelectorAll("img")].map(image => image.decode()));
+        timings.prepareMs += performance.now() - prepareStart;
+        for (const [tileIndex, tile] of tiles.entries()) {
+          signal.throwIfAborted();
+          canvas.width = tile.width;
+          canvas.height = tile.height;
+          const paintStart = performance.now();
+          await html2canvas(clone, {
+            canvas, scale,
+            x: tile.x / scale, y: tile.y / scale,
+            width: tile.width / scale, height: tile.height / scale,
+            backgroundColor: "#ffffff",
+            logging: false,
+            onclone: () => {
+              // html2canvas already waits for fonts in its clone of the staged document.
+              timings.cloneMs += performance.now() - paintStart;
+            },
+          });
+          signal.throwIfAborted();
+          timings.paintMs += performance.now() - paintStart;
+          const encodeStart = performance.now();
+          if (grayscale) {
+            const context = canvas.getContext("2d");
+            if (!context) throw new Error("تعذر تجهيز التدرج الرمادي.");
+            // Read a bounded row band to avoid allocating a second page-size buffer.
+            for (let top = 0; top < canvas.height; top += 128) {
+              signal.throwIfAborted();
+              const band = context.getImageData(0, top, canvas.width, Math.min(128, canvas.height - top));
+              for (let i = 0; i < band.data.length; i += 4) {
+                const gray = Math.round(band.data[i] * .2126 + band.data[i + 1] * .7152 + band.data[i + 2] * .0722);
+                band.data[i] = band.data[i + 1] = band.data[i + 2] = gray;
+              }
+              context.putImageData(band, 0, top);
+            }
+          }
+          const payload = await encodeCanvas(canvas, "image/jpeg", .95);
+          const bytes = await payload.arrayBuffer();
+          signal.throwIfAborted();
+          const digest = globalThis.crypto?.subtle
+            ? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), byte => byte.toString(16).padStart(2, "0")).join("")
+            : undefined;
+          let image = digest ? embeddedImages.get(digest) : undefined;
+          if (!image) {
+            compressedBytes += bytes.byteLength;
+            if (compressedBytes > 96 * 1024 * 1024)
+              throw new Error("تجاوزت الصفحات ميزانية PDF. صدّر نطاقاً أقصر أو اختر دقة أقل.");
+            image = await document.embedJpg(bytes);
+            if (digest) embeddedImages.set(digest, image);
+          }
+          if (tiles.length > 1) {
+            // Overdraw shared opaque pixels inside the bleed to avoid PDF-viewer
+            // antialiasing seams along adjacent clipping rectangles.
+            const left = Math.max(tile.x, tile.left - 3);
+            const right = Math.min(tile.x + tile.width, tile.right + 3);
+            const top = Math.max(tile.y, tile.top - 3);
+            const bottom = Math.min(tile.y + tile.height, tile.bottom + 3);
+            page.pushOperators(pushGraphicsState(), rectangle(
+              left * pxToX, heightPt - bottom * pxToY,
+              (right - left) * pxToX, (bottom - top) * pxToY,
+            ), clip(), endPath());
+          }
+          page.drawImage(image, {
+            x: tile.x * pxToX, y: heightPt - (tile.y + tile.height) * pxToY,
+            width: tile.width * pxToX, height: tile.height * pxToY,
+          });
+          if (tiles.length > 1) page.pushOperators(popGraphicsState());
+          canvas.width = canvas.height = 0;
+          timings.encodeMs += performance.now() - encodeStart;
+          onProgress(index + (tileIndex + 1) / tiles.length);
+          await new Promise<void>(resolve => setTimeout(resolve, 0));
         }
-        if (tiles.length > 1) {
-          // Overdraw shared opaque pixels inside the bleed to avoid PDF-viewer
-          // antialiasing seams along adjacent clipping rectangles.
-          const left = Math.max(tile.x, tile.left - 3);
-          const right = Math.min(tile.x + tile.width, tile.right + 3);
-          const top = Math.max(tile.y, tile.top - 3);
-          const bottom = Math.min(tile.y + tile.height, tile.bottom + 3);
-          page.pushOperators(pushGraphicsState(), rectangle(
-            left * pxToX, heightPt - bottom * pxToY,
-            (right - left) * pxToX, (bottom - top) * pxToY,
-          ), clip(), endPath());
-        }
-        page.drawImage(image, {
-          x: tile.x * pxToX, y: heightPt - (tile.y + tile.height) * pxToY,
-          width: tile.width * pxToX, height: tile.height * pxToY,
-        });
-        if (tiles.length > 1) page.pushOperators(popGraphicsState());
+      } finally {
         canvas.width = canvas.height = 0;
-        timings.encodeMs += performance.now() - encodeStart;
-        onProgress(index + (tileIndex + 1) / tiles.length);
-        await new Promise<void>(resolve => setTimeout(resolve, 0));
+        wrapper.remove();
+        for (const url of objectUrls) URL.revokeObjectURL(url);
       }
-    } finally {
-      canvas.width = canvas.height = 0;
-      wrapper.remove();
-      for (const url of objectUrls) URL.revokeObjectURL(url);
     }
+  } finally {
+    host.remove();
   }
   signal.throwIfAborted();
   const serializeStart = performance.now();

@@ -1,5 +1,11 @@
 # سجل تغييرات MathPress
 
+## v0.8.0-rc.2 — High Performance & Production Readiness
+
+- Publish delimiter input and its math conversion in one editor view update while retaining separate undo steps.
+- Scope PDF raster capture to a reusable, isolated page host and reuse its stylesheet.
+- Preserve Word list starts, numbering overrides and continuation across explicit page breaks.
+
 ## v0.8.0-rc.1 — Professional Production Edition
 
 - Preserve explicit page breaks inside imported Word lists and retain list direction.
