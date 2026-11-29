@@ -383,3 +383,13 @@ A second 200-page candidate run produced the same file size and physical
 page count in 152.70 s from export through download, after 119.60 s preparing
 the preview. It sampled 161.48 MB of V8 heap. Host activity overlapped both
 200-page candidate attempts, so compare these as diagnostic observations.
+
+### Alpha.15 page frame and logo verification
+
+MathDoc 6 page frames are validated drawing parameters. The editor and print
+preview generate the same SVG using the selected paper's physical dimensions.
+It remains separate from an existing raster page background. Safe-area guides
+are confined to the settings preview. The economy mode suppresses paper art.
+Chromium produced one A4 page for the same framed document at 300 and 600 DPI.
+The 600 DPI sample was also reviewed visually. Native Safari and physical
+printing still require independent hardware verification.

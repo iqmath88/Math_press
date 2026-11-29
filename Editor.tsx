@@ -1,3 +1,4 @@
+import { pageFrameUrl } from "./pageFrame";
 import { Palette } from "lucide-react";
 import {createWatermarkLayer,watermarkOnPage} from "./watermark";
 import DocumentIdentity from "./DocumentIdentity";
@@ -432,18 +433,20 @@ export default function DocumentEditor({ doc, onChange, onDesign, onIdentity, on
     "--pw": paperWidth+"mm",
     "--ph": paperHeight+"mm"
   } as CSSProperties;
-  if (doc.background && printOptions?.backgrounds && !printOptions.economical) {
-    Object.assign(paperStyle, { "--print-background": `url("${doc.background}")` });
-  } else if (doc.background && !printOptions) {
-    // طبقة لكل صفحة؛ المسافة بين الصفحات على الشاشة 26px وتُصفَّر عند الطباعة (--gap)
-    const n = Math.max(1, Math.min(pageCount, 60));
-    const url = `url("${doc.background}")`;
-    const pos = Array.from({ length: n }, (_, k) => `0 calc(${k} * (var(--ph) + var(--gap)))`).join(",");
+  const paperImages = [
+    doc.pageFrame && pageFrameUrl(doc.pageFrame, paperWidth, paperHeight),
+    doc.background && `url("${doc.background}")`
+  ].filter(Boolean);
+  if (paperImages.length && printOptions?.backgrounds && !printOptions.economical) {
+    Object.assign(paperStyle, { "--print-background-image": paperImages.join(", ") });
+  } else if (paperImages.length && !printOptions) {
+    const count = Math.min(Math.max(pageCount, 1), 60);
     Object.assign(paperStyle, {
-      backgroundImage: Array(n).fill(url).join(","),
+      backgroundImage: Array.from({ length: count }, () => paperImages.join(", ")).join(", "),
       backgroundSize: "var(--pw) var(--ph)",
       backgroundRepeat: "no-repeat",
-      backgroundPosition: pos
+      backgroundPosition: Array.from({ length: count }, (_, page) =>
+        paperImages.map(() => `0 calc(${page} * (var(--ph) + var(--gap)))`).join(", ")).join(", ")
     });
   }
 

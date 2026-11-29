@@ -38,7 +38,7 @@ async function run() {
         JSON.stringify({ stage, panel }));
       await page.screenshot({ path: join(output, `${engine.name()}-docked-properties-${width}.png`) });
       await properties.getByRole("button", { name: "إغلاق" }).tap();
-      await page.getByRole("button", { name: "الوضع الداكن" }).tap();
+      await page.getByRole("button", { name: /التبديل إلى الوضع (الداكن|الفاتح)/ }).tap();
       await page.screenshot({ path: join(output, `${engine.name()}-compact-dark-${width}.png`) });
       await page.getByRole("tab", { name: "عرض", exact: true }).tap();
       await page.getByRole("button", { name: "وضع التركيز", exact: true }).tap();

@@ -253,3 +253,10 @@ The two rounds show considerable run-to-run spread, including the reference.
 The 10-page median and 100-page P95 conversion failures persist, as do the
 three existing-input median failures. Removing a redundant MathLive value
 read and the shell's document subscription are insufficient to close the gate.
+
+### Alpha.15 publishing changes
+
+Frame drawing and logo cleanup do not run in MathLive. Background cleanup
+is explicit and caps the work surface at 1600 pixels per side. Existing PDF
+tile and compression settings are preserved. The alpha.14 performance and
+v0.6.1-rc.2 acceptance gates remain open; this section does not supersede them.

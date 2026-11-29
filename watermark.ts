@@ -1,6 +1,7 @@
 export type Watermark = {
   kind: "text" | "image";
   value: string;
+  original?: string;
   opacity: number;
   rotation: number;
   size: number;
@@ -27,7 +28,9 @@ export function readWatermark(input: unknown): Watermark | undefined {
       (w.position !== "center" && w.position !== "top" && w.position !== "bottom") ||
       (w.pages !== "all" && w.pages !== "first" && w.pages !== "odd" && w.pages !== "even") ||
       typeof w.repeat !== "boolean" || typeof w.color !== "string" || !/^#[0-9a-f]{6}$/i.test(w.color)) return;
-  return {kind:w.kind,value:w.value,opacity:w.opacity,rotation:w.rotation,size:w.size,
+  if (w.original !== undefined && (w.kind !== "image" || typeof w.original !== "string" || w.original.length > 2_000_000 ||
+      !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(w.original))) return;
+  return {kind:w.kind,value:w.value,...(typeof w.original === "string" ? {original:w.original} : {}),opacity:w.opacity,rotation:w.rotation,size:w.size,
     position:w.position,pages:w.pages,repeat:w.repeat,color:w.color};
 }
 

@@ -78,6 +78,8 @@ jobs:
           if [[ "$MATHPRESS_BRANCH" == feature/v0.8.0-advanced-glass-document-studio ]]; then
             node pageStudio.e2e.cjs chromium
             node pageStudio.e2e.cjs webkit
+            node pageDesign.e2e.cjs chromium
+            node pageDesign.e2e.cjs webkit
           fi
           npm run test:e2e
           node printCompatibility.e2e.cjs chromium

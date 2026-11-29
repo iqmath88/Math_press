@@ -1,3 +1,4 @@
+import type { PageFrame } from "./pageFrame";
 import type {PageFurniture} from "./pageFurniture";
 import type { Watermark } from "./watermark";
 import type { PublishingIdentity } from "./creativeDesign";
@@ -26,6 +27,7 @@ export type MathPressDocument = {
   background: string | null;
   numberingStart?: number;
   watermark?: Watermark;
+  pageFrame?: PageFrame;
   pageFurniture?: PageFurniture;
   creativeDesign?: string;
   publishingIdentity?: PublishingIdentity;

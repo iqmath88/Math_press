@@ -145,7 +145,7 @@ async function lesson(page, capture) {
   await shape.getByText("مثلث المماس").waitFor();
   if (capture) {
     await page.screenshot({path:join(output,"creative-editor.png")});
-    const theme = page.getByRole("button",{name:"الوضع الداكن"});
+    const theme = page.getByRole("button",{name: /التبديل إلى الوضع (الداكن|الفاتح)/});
     const effects = page.getByRole("button",{name:"تأثيرات بصرية منخفضة"});
     const paperColor = () => page.locator(".paper").first().evaluate(element=>getComputedStyle(element).backgroundColor);
     const initialColor = await paperColor();
@@ -170,7 +170,7 @@ async function lesson(page, capture) {
     await page.pdf({path:join(output,"applied-derivatives.pdf"),preferCSSPageSize:true});
     await page.screenshot({path:join(output,"creative-preview.png")});
     await page.getByRole("button",{name:"العودة للتحرير"}).click();
-    await page.getByRole("button",{name:"الوضع الداكن"}).click();
+    await page.getByRole("button",{name: /التبديل إلى الوضع (الداكن|الفاتح)/}).click();
     await page.getByRole("button",{name:"طباعة / PDF",exact:true}).click();
     await page.getByRole("region",{name:"معاينة الطباعة"}).getByText(/6 صفحة A4/).waitFor();
     await page.pdf({path:join(output,"applied-derivatives-dark.pdf"),preferCSSPageSize:true});

@@ -165,7 +165,7 @@ async function visualTools(page, editor, blank, paste) {
     for (const block of [false,true]) {
       await blank();
       await editor.locator("p").first().click();
-      await page.getByRole("button", {name:"لوحة الرياضيات",exact:true}).click();
+      await page.getByRole("tab", {name:"رياضيات",exact:true}).click();
       const tools = page.getByRole("region", {name:"لوحة التأليف الرياضي"});
       await tools.waitFor();
       const raw = "x+1";

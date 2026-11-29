@@ -31,7 +31,7 @@ async function exercise(page, viewportName, touch) {
   await page.keyboard.type("x");
   await page.keyboard.press("Escape");
   await page.keyboard.insertText(" ثم ");
-  await perform(button("لوحة الرياضيات"));
+  await perform(page.getByRole("tab", {name:"رياضيات",exact:true}));
   await perform(button("كسر"));
   await activeField.waitFor();
   await page.keyboard.type("3");
@@ -69,7 +69,7 @@ async function exercise(page, viewportName, touch) {
         await first.click();
         await page.locator(".editor-source math-field:focus").waitFor();
         await first.evaluate(field => { field.position = field.lastOffset; });
-        await page.getByRole("button",{name:"لوحة الرياضيات",exact:true}).click();
+        await page.getByRole("tab", {name:"رياضيات",exact:true}).click();
         await page.getByLabel("البحث عن رمز أو قالب").fill("يساوي");
         await page.getByRole("button",{name:"المفضلة: يساوي",exact:true}).click();
         await page.getByRole("button",{name:"يساوي",exact:true}).click();
@@ -81,7 +81,7 @@ async function exercise(page, viewportName, touch) {
         for (const [label, expected] of structures) {
           await page.getByRole("button",{name:"مستند فارغ",exact:true}).click();
           await page.locator(".editor-source p").first().click();
-          await page.getByRole("button",{name:"لوحة الرياضيات",exact:true}).click();
+          await page.getByRole("tab", {name:"رياضيات",exact:true}).click();
           await page.getByLabel("البحث عن رمز أو قالب").fill(label);
           await page.getByRole("button",{name:label,exact:true}).click();
           const field=page.locator(".editor-source math-field:focus");

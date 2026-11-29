@@ -968,7 +968,11 @@ button.primary:hover:not(:disabled),
 }
 .print-sheet {
   --print-rounding: .75px;
-  background: white var(--print-background, none) center / 100% 100% no-repeat;
+  background: white;
+  background-image: var(--print-background-image, none);
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
 }
 .print-sheet + .print-sheet {
   margin-block-start: var(--gap);
@@ -2005,4 +2009,13 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
   .app-shell[data-theme="light"]:not([data-effects="low"]) .rb-panel {
     background:linear-gradient(150deg,#f9fcff,#e3edff 80%,#f8f1df);
   }
+}
+
+.watermark-comparison { display: flex; gap: 12px; flex-wrap: wrap; }
+.watermark-comparison img {
+  width: 110px;
+  height: 90px;
+  object-fit: contain;
+  border: 1px solid var(--line);
+  background: repeating-conic-gradient(#e6eaf0 0% 25%, #fff 0% 50%) 0 0 / 12px 12px;
 }

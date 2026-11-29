@@ -1,3 +1,4 @@
+import { readPageFrame } from "./pageFrame";
 import {readPageFurniture} from "./pageFurniture";
 import {readWatermark} from "./watermark";
 import { designs, readDocumentIdentity } from "./creativeDesign";
@@ -104,6 +105,8 @@ export function parseDocument(raw: unknown): MathPressDocument | null {
   const m = page?.marginsMm;
   const margins = m && [m.top, m.right, m.bottom, m.left].every(n => typeof n === "number" && n >= 0 && n < 60)
     ? m : DEFAULT_PAGE.marginsMm;
+  const pageFrame = readPageFrame(d.pageFrame);
+  if (d.pageFrame !== undefined && (!pageFrame || d.schemaVersion !== 6)) return null;
   const furniture = readPageFurniture(d.pageFurniture);
   if(d.pageFurniture!==undefined && (!furniture || d.schemaVersion!==6)) return null;
   const watermark = readWatermark(d.watermark);
@@ -131,6 +134,7 @@ export function parseDocument(raw: unknown): MathPressDocument | null {
     ...(typeof d.creativeDesign === "string" && designs.some(([id])=>id===d.creativeDesign) ? {creativeDesign:d.creativeDesign} : {}),
     ...(furniture ? {pageFurniture:furniture} : {}),
     ...(watermark ? {watermark} : {}),
+    ...(pageFrame ? {pageFrame} : {}),
     ...(identity ? {publishingIdentity:identity} : {}),
     ...(d.educationalStyles === undefined ? {} : { educationalStyles: readEducationalStyles(d.educationalStyles) }),
     content: d.content,
@@ -145,7 +149,7 @@ export const publishingBoxFields = ["frame","font","size","exampleNumber",...adv
 /** Protect additions from readers that cannot preserve their attributes. */
 export function protectEducationalDocument(doc: MathPressDocument): MathPressDocument {
   if (doc.schemaVersion === 6) return doc;
-  if (doc.watermark || doc.pageFurniture || doc.page.size==="Letter" || doc.page.size==="Legal") return {...doc,schemaVersion:6};
+  if (doc.pageFrame || doc.watermark || doc.pageFurniture || doc.page.size==="Letter" || doc.page.size==="Legal") return {...doc,schemaVersion:6};
 
   let version = doc.publishingIdentity || doc.page.size !== "A4" ? 5 : doc.schemaVersion;
   const nodes = [doc.content];

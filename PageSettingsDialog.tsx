@@ -1,3 +1,6 @@
+import PublishingProfiles from "./PublishingProfiles";
+import { publishingSettings, type PublishingSettings } from "./publishingProfiles";
+import { defaultPageFrame, frameKinds, frameSafeInset, pageFrameUrl } from "./pageFrame";
 import { westernDigits } from "./numerals";
 import {defaultFurniture,readPageFurniture,furniturePresets} from "./pageFurniture";
 import WatermarkSettings from "./WatermarkSettings";
@@ -11,7 +14,7 @@ export type PageDesignSection = "layout" | "background" | "watermark" | "furnitu
 type Props = {
   section?: PageDesignSection;
   doc: MathPressDocument;
-  onApply: (patch: Pick<MathPressDocument, "page" | "headerText" | "footerText" | "showPageNumbers" | "background" | "watermark" | "pageFurniture">) => void;
+  onApply: (patch: PublishingSettings) => void;
   onClose: () => void;
 };
 
@@ -40,7 +43,11 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
   const [footer, setFooter] = useState(doc.footerText);
   const [numbers, setNumbers] = useState(doc.showPageNumbers);
   const [background, setBackground] = useState<string | null>(doc.background);
+  const [frame, setFrame] = useState(doc.pageFrame);
+  const [appearance, setAppearance] = useState(() => publishingSettings(doc));
+  const [guides, setGuides] = useState(true);
   const [furniture,setFurniture]=useState(doc.pageFurniture);
+  const [watermarkRevision, setWatermarkRevision] = useState(0);
   const [watermark,setWatermark] = useState(doc.watermark);
   const [bgError, setBgError] = useState("");
 
@@ -57,17 +64,38 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
   const dragMark = useRef<{ x:number; y:number; size:number; mode:"size"|"position" } | null>(null);
   const valid = t !== null && b !== null && l !== null && r !== null && (!watermark || !!readWatermark(watermark));
 
-  const apply = () => {
+  const currentSettings = (): PublishingSettings | undefined => {
     if (!valid) return;
-    onApply({
+    return {
+      ...appearance,
       page: { size, orientation, marginsMm: { top: t, bottom: b, left: l, right: r } },
-      headerText: header,
-      footerText: footer,
-      showPageNumbers: numbers,
-      background,
-      watermark:readWatermark(watermark),
-      pageFurniture:readPageFurniture(furniture)
-    });
+      headerText: header, footerText: footer, showPageNumbers: numbers, background,
+      pageFrame: frame, watermark: readWatermark(watermark), pageFurniture: readPageFurniture(furniture)
+    };
+  };
+
+  const apply = () => {
+    const settings = currentSettings();
+    if (settings) onApply(settings);
+  };
+
+  const previewProfile = (settings: PublishingSettings) => {
+    const { page, headerText, footerText, showPageNumbers, background, watermark, pageFrame, pageFurniture } = settings;
+    setAppearance(settings);
+    setSize(page.size);
+    setOrientation(page.orientation);
+    setTop(String(page.marginsMm.top));
+    setRight(String(page.marginsMm.right));
+    setBottom(String(page.marginsMm.bottom));
+    setLeft(String(page.marginsMm.left));
+    setHeader(headerText);
+    setFooter(footerText);
+    setNumbers(showPageNumbers);
+    setBackground(background);
+    setWatermark(watermark);
+    setWatermarkRevision(value => value + 1);
+    setFurniture(pageFurniture);
+    setFrame(pageFrame);
   };
 
   const preset = (mm: number) => {
@@ -120,6 +148,24 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
 
         <div className="setting-block" data-page-design="background">
           <span className="setting-title">إطار الصفحة / خلفية شخصية</span>
+          <label>نمط إطار الصفحة <select value={frame?.kind ?? ""} onChange={event => {
+            const kind = frameKinds.find(([id]) => id === event.target.value)?.[0];
+            setFrame(kind ? { ...defaultPageFrame, ...frame, kind } : undefined);
+          }}>
+            <option value="">بلا إطار</option>
+            {frameKinds.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select></label>
+          {frame && <div className="grow-row">
+            <label>لون الإطار <input type="color" value={frame.color} onChange={e => setFrame({ ...frame, color: e.target.value })} /></label>
+            <label>سماكة الإطار (مم) <input type="range" min=".15" max="2" step=".05" value={frame.thickness}
+              onChange={e => setFrame({ ...frame, thickness: e.target.valueAsNumber })} /> {frame.thickness}</label>
+            <label>بعد الإطار عن الحافة (مم) <input type="range" min="2" max="25" step=".5" value={frame.inset}
+              onChange={e => setFrame({ ...frame, inset: e.target.valueAsNumber })} /> {frame.inset}</label>
+            <label>شفافية الإطار <input type="range" min=".1" max="1" step=".05" value={frame.opacity}
+              onChange={e => setFrame({ ...frame, opacity: e.target.valueAsNumber })} /> {Math.round(frame.opacity * 100)}%</label>
+          </div>}
+          {frame && Math.min(t ?? m.top, b ?? m.bottom, l ?? m.left, r ?? m.right) < frameSafeInset(frame) &&
+            <p role="status">قد يقترب المتن أو رقم الصفحة من الإطار. راجع الهوامش ومعاينة الطباعة.</p>}
           <div className="grow-row">
             <label className="file-btn">
               {background ? "تغيير الصورة" : "اختيار صورة"}
@@ -156,13 +202,14 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
           <label><input type="checkbox" checked={furniture?.rule ?? false} onChange={e=>setFurniture({...defaultFurniture,...furniture,rule:e.target.checked})}/> خط فاصل للرأس والتذييل</label>
           <button type="button" onClick={()=>setFurniture(undefined)}>استعادة الإعداد البسيط</button>
         </details>
-        <div data-page-design="watermark"><WatermarkSettings value={watermark} onChange={setWatermark}/></div>
+        <div data-page-design="watermark"><WatermarkSettings key={watermarkRevision} value={watermark} onChange={setWatermark}/></div>
         <div className="setting-block">
           <strong>معاينة تقريبية لتصميم الصفحة</strong>
+          <label><input type="checkbox" checked={guides} onChange={e => setGuides(e.target.checked)} /> إظهار أدلة مساحة الكتابة</label>
           <div className="page-design-sample" aria-label="معاينة الإطار والعلامة المائية والهوامش"
-            style={{aspectRatio: `${previewWidth} / ${previewHeight}`, backgroundImage: background ? `url("${background}")` : undefined}}>
-            <div className="page-design-safe" style={{top:`${(t ?? m.top)/previewHeight*100}%`,bottom:`${(b ?? m.bottom)/previewHeight*100}%`,left:`${(l ?? m.left)/previewWidth*100}%`,right:`${(r ?? m.right)/previewWidth*100}%`}}>
-              <small>{header}</small><span>مساحة الكتابة</span><small>{footer} {numbers ? "1" : ""}</small>
+            style={{aspectRatio: `${previewWidth} / ${previewHeight}`, backgroundImage: [frame && pageFrameUrl(frame, previewWidth, previewHeight), background && `url("${background}")`].filter(Boolean).join(", ") || undefined}}>
+            <div className="page-design-safe" style={{borderColor: guides ? undefined : "transparent", top:`${(t ?? m.top)/previewHeight*100}%`,bottom:`${(b ?? m.bottom)/previewHeight*100}%`,left:`${(l ?? m.left)/previewWidth*100}%`,right:`${(r ?? m.right)/previewWidth*100}%`}}>
+              <small>{header}</small>{guides && <span>مساحة الكتابة</span>}<small>{footer} {numbers ? "1" : ""}</small>
               {watermark?.value && <div className="page-design-watermark-control" style={{width:watermark.kind==="image"?`${watermark.size}%`:"90%",top:watermark.position==="top"?"16%":watermark.position==="bottom"?"84%":"50%"}}>
                 <div className="page-design-watermark-art" style={{opacity:watermark.opacity,transform:`rotate(${watermark.rotation}deg)`,color:watermark.color,fontSize:watermark.kind==="text"?`${watermark.size*.32}px`:undefined}}>
                   {watermark.kind === "image" ? <img src={watermark.value} alt="" draggable={false}/> : watermark.value}
@@ -185,6 +232,7 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
           <p className="muted">ملاحظة: بعض المتصفحات (خصوصًا Safari على الآيباد) قد تتجاهل الاتجاه الأفقي عند الطباعة؛ إن حدث ذلك اختر الاتجاه الأفقي من نافذة الطباعة نفسها.</p>
         )}
 
+        <PublishingProfiles current={currentSettings} apply={previewProfile} />
         <div className="modal-actions">
           <button type="button" className="primary-action" disabled={!valid} onClick={apply}>تطبيق</button>
           <button type="button" onClick={onClose}>إلغاء</button>

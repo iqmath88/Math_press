@@ -386,3 +386,30 @@ alpha.14 release gates were outside this run. Chromium and WebKit passed the
 new interaction scenario in the first CI run. The existing Creative Studio
 scenario has been updated to assert Western digits for the shape dimension
 while still entering Arabic-Indic digits as input.
+
+## v0.8.0-alpha.15 — Royal Glass Professional Publishing Studio
+
+The starting point was PR #16 at `cddc6d9`, including the reorganized Royal
+Glass ribbon, section-specific page shortcuts, and watermark grips. The CI
+failure at 46282364074 came from browser scenarios targeting the old
+“لوحة الرياضيات” button and old theme labels. Assertions now exercise the
+new math tab and theme controls without skipping the scenarios.
+
+- Added five physical frame presets with color, opacity, line weight and
+  edge inset, plus optional safe-area guides and a clearance warning.
+  Existing raster backgrounds can coexist with frames.
+- Logo cleanup previews a user-selected color and tolerance, reports real
+  source transparency, clears pixels connected to image edges and preserves
+  the saved source for restoration. The processed PNG can be downloaded.
+- Publishing identities use a separate IndexedDB database for appearance
+  snapshots. Save, reuse, rename/update, duplicate, import/export and delete
+  a named identity. The draft settings are previewed, then applied explicitly.
+  Content, identifiers and image assets in the editor are preserved.
+- The focused Chromium scenario produced MathDoc and 300/600 DPI A4 PDFs
+  with the same frame and processed logo. CI includes the matching WebKit
+  scenario. Keep PR #16 in Draft and production at its existing release.
+- Resume with physical Safari printing and device checks, standalone raster
+  frame transform controls, default/standalone asset libraries, contextual
+  math and quick commands, richer Word fixtures, PDF compression profiling,
+  and the previous performance gates. Use the print-compatibility artifact
+  for the sample document, PDFs and settings screenshot.

@@ -1,5 +1,13 @@
 # MathPress — محرر الرياضيات الاحترافي
 
+### v0.8.0-alpha.15 preview
+
+Page settings include five physical page frames, optional safe-area guides, logo
+background cleanup and a local publishing identity library. Identities store
+appearance settings in IndexedDB and can be transferred as JSON. Use independent
+PDF export for printing from Safari while native print remains experimental.
+
+
 محرر مستندات عربي (RTL) للملازم والملخصات الرياضية، يعمل كتطبيق ويب تقدمي (PWA) على Windows وiPad، ويحفظ كل شيء محليًا على الجهاز.
 
 ## الإصدار 0.5.1

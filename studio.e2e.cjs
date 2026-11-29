@@ -86,7 +86,7 @@ const samples = [
     await page.getByLabel("حدود مساحة الكتابة").check();
     assert.equal(await page.locator(".studio-margins").count(), 1);
     const paperColor = await page.locator(".paper").evaluate(node => getComputedStyle(node).backgroundColor);
-    await button("الوضع الداكن").click();
+    await button("التبديل إلى الوضع الداكن").click();
     assert.equal(await page.locator(".app-shell").getAttribute("data-theme"), "dark");
     assert.equal(await page.locator(".paper").evaluate(node => getComputedStyle(node).backgroundColor), paperColor);
     await page.screenshot({ path: join(output, `studio-${engine.name()}-dark.png`) });

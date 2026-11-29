@@ -1,5 +1,12 @@
 # سجل تغييرات MathPress
 
+## v0.8.0-alpha.15 — Royal Glass Professional Publishing Studio
+
+- Add physical page frame presets, safe-area guidance, and reusable local publishing identities.
+- Preview edge-connected background cleanup and keep the source logo alongside the processed PNG.
+- Update browser regression scenarios for the reorganized math ribbon and theme controls.
+
+
 ## Royal Glass Publishing Studio — development increment
 
 - Add explicit watermark opacity, size and rotation values, upright image defaults, centering and reset controls.
