@@ -423,3 +423,9 @@ strengthens the controls without affecting the page. Local Chromium design,
 editing, publishing, responsiveness and educational scenarios passed, along
 with 144 unit tests. Word and PDF performance work and the native iPad
 acceptance still remain open.
+
+The 10-page Royal Glass profiling compared the default design, low effects
+and the same build with only two CSS adjustments. The latter reproduced
+the benefit without switching the workspace to low effects. The light
+workspace ships one stage gradient and no redundant blur behind its opaque
+Royal header. The full matrix and native-device gates remain open.

@@ -260,3 +260,22 @@ Frame drawing and logo cleanup do not run in MathLive. Background cleanup
 is explicit and caps the work surface at 1600 pixels per side. Existing PDF
 tile and compression settings are preserved. The alpha.14 performance and
 v0.6.1-rc.2 acceptance gates remain open; this section does not supersede them.
+
+Chromium, 10 pages, 20 measured rounds plus two warmups, milliseconds
+(median / P95). The reference was the published alpha.14.1 artifact.
+
+| Configuration | Existing exponent edit |
+| --- | ---: |
+| alpha.14.1 reference in the first comparison | 64.10 / 113.32 |
+| alpha.15 Royal Glass before the CSS adjustment | 124.78 / 188.05 |
+| alpha.15 normal in the low-effects comparison | 127.40 / 184.05 |
+| alpha.15 low effects in that comparison | 41.01 / 64.68 |
+| alpha.15 normal in the two-rule comparison | 123.89 / 144.19 |
+| alpha.15 one stage gradient and no header backdrop blur | 44.44 / 67.30 |
+
+The controlled two-rule change was injected into the same build. It
+preserved the Royal header colors, gold accents and paper styling. Ship
+those two changes for the light workspace. This test does not separate
+the contribution of each rule or establish the long-document/reference
+release gate. In the first comparison, dollar conversion median / P95
+was 33.28 / 55.47 in alpha.14.1 and 31.80 / 60.09 in alpha.15.

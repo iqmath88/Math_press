@@ -1922,11 +1922,14 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
     --studio-highlight: #fff;
     --studio-shadow: 0 8px 22px rgb(32 62 127 / 12%);
     --stage: var(--studio-bg);
-    background: radial-gradient(ellipse at 8% 100%, #eadbb8 0, transparent 35%), radial-gradient(ellipse at 68% 26%, #a9c6fa 0, transparent 54%), linear-gradient(135deg,#dbe9fc,#edf4ff 70%);
+    background: linear-gradient(135deg,#dbe9fc,#edf4ff 70%);
   }
   .app-shell[data-theme="light"] > .topbar {
     color: #f7f9ff;
     background: linear-gradient(110deg,#17264f 0%,#27468d 65%,#365db4 100%);
+    /* The opaque Royal header does not need to sample the scrolling document. */
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
     border-block-end: 2px solid #c6a35c;
     box-shadow: 0 4px 16px rgb(24 45 93 / 20%);
   }

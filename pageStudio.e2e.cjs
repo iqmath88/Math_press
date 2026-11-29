@@ -177,7 +177,7 @@ async function captureTable(browser) {
       return page.getByRole("dialog",{name:"إعدادات الصفحة"});
     };
     const settings=await configure();
-    await settings.getByText("خيارات الرأس والتذييل",{exact:true}).click();
+    await settings.getByText("خيارات الرأس والتذييل والترقيم",{exact:true}).click();
     await settings.getByLabel("قالب الرأس والتذييل").selectOption("academic");
     await settings.getByLabel("وسط الرأس").fill("المراجعة النهائية");
     await settings.getByLabel("وسط التذييل").fill("الفصل الأول");
