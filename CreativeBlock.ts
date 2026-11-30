@@ -9,6 +9,8 @@ export const CreativeBlock = Node.create({
   isolating: true,
   addAttributes() {
     return {
+      exampleRole:{default:null,parseHTML:el=>el.dataset.exampleRole??null,renderHTML:attrs=>["root","question","given","required","solution","step","result","note"].includes(attrs.exampleRole)?{"data-example-role":attrs.exampleRole}:{}},
+      examplePalette:{default:null,parseHTML:el=>el.dataset.examplePalette??null,renderHTML:attrs=>["royal","emerald","burgundy","ivory","math","economy"].includes(attrs.examplePalette)?{"data-example-palette":attrs.examplePalette}:{}},
       headingColor: {default:null,parseHTML:el=>el.dataset.boxHeadingColor??null,renderHTML:attrs=>typeof attrs.headingColor==="string"&&/^#[0-9a-f]{6}$/i.test(attrs.headingColor)?{"data-box-heading-color":attrs.headingColor,style:`--box-heading:${attrs.headingColor}`}:{ }},
       headingFinish: {default:null,parseHTML:el=>el.dataset.boxHeadingFinish==="gradient"?"gradient":null,renderHTML:attrs=>attrs.headingFinish==="gradient"?{"data-box-heading-finish":"gradient"}:{}},
       sourceTag: {default:null,parseHTML:el=>el.dataset.boxSourceTag??null,renderHTML:attrs=>typeof attrs.sourceTag==="string"&&attrs.sourceTag.trim()?{"data-box-source-tag":attrs.sourceTag.trim().slice(0,80)}:{}},
