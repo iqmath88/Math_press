@@ -444,7 +444,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
   const exampleSection = (() => {
     if (!selected) return null;
     const at = editor.state.doc.resolve(selected.pos);
-    return at.parent.type.name === "educationBlock" && at.parent.attrs.kind === "example"
+    return at.parent.type.name === "educationBlock" && (at.parent.attrs.kind === "example" || at.parent.attrs.exampleRole === "solution")
       ? { parent:at.parent, pos:at.start(), index:at.index() } : null;
   })();
   const moveExampleSection = (direction: -1 | 1) => {
@@ -697,10 +697,10 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
             {exampleSection && <>
               <button type="button" disabled={exampleSection.index===0} onClick={()=>moveExampleSection(-1)}>تقديم القسم</button>
               <button type="button" disabled={exampleSection.index===exampleSection.parent.childCount-1} onClick={()=>moveExampleSection(1)}>تأخير القسم</button>
-              <button type="button" onClick={()=>{
-                const note=educationBlock("note");
+              {exampleSection.parent.attrs.exampleRole!=="solution"&&<button type="button" onClick={()=>{
+                const note=exampleSection.parent.attrs.exampleRole==="root"?premiumExampleSection("note",exampleSection.parent.attrs.examplePalette??"royal"):educationBlock("note");
                 editor.chain().focus().insertContentAt(exampleSection.pos+exampleSection.parent.content.size,note).run();
-              }}>إضافة ملاحظة للمثال</button>
+              }}>إضافة ملاحظة للمثال</button>}
             </>}
             <button type="button" onClick={() => editBlock({appearance:null,headingColor:null,headingFinish:null,sourceTag:null,title:"",accent:null,background:null,padding:null,radius:null,hideTitle:false,frame:null,font:null,size:null,surface:null,shadow:null})}>استعادة التنسيق</button>
             <button type="button" onClick={() => {
