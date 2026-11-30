@@ -1,3 +1,4 @@
+import {parseConic,conicCurves,conicFeatures} from "./graphConics";
 import { westernDigits } from "./numerals";
 import { compileExpr, evalNumber } from "./expr";
 import { parsePoints, type GraphItem, type GraphSpec, type ParsedPoint } from "./graphSpec";
@@ -55,6 +56,13 @@ export function drawItems(board: any, spec: GraphSpec): string[] {
 
 function drawItem(board: any, spec: GraphSpec, item: GraphItem) {
   switch (item.type) {
+    case "conic": {
+      const c=parseConic(item.equation);if(!c)throw Error("معادلة قطع غير مدعومة");
+      const span=Math.max(Math.abs(spec.xmin-c.h),Math.abs(spec.xmax-c.h),Math.abs(spec.ymin-c.k),Math.abs(spec.ymax-c.k));
+      for(const curve of conicCurves(c,span))board.create("curve",[curve.x,curve.y,curve.from,curve.to],{...lineAttrs(item.color,item.dashed),numberPointsHigh:800});
+      if(item.features){const f=conicFeatures(c);f.vertices.forEach((p,i)=>board.create("point",p,pointAttrs(item.color,"V"+(i+1))));f.foci.forEach((p,i)=>board.create("point",p,pointAttrs("#be123c","F"+(i+1))));if(f.directrix){const v=f.directrix.value;board.create("line",f.directrix.axis==="x"?[[v,0],[v,1]]:[[0,v],[1,v]],lineAttrs("#64748b",true));}}
+      return;
+    }
     case "function": {
       const fn = compileExpr(item.expr);
       const a = item.from.trim() ? evalNumber(item.from) : spec.xmin;
