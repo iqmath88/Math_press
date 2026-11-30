@@ -1,3 +1,4 @@
+import {WordShortcuts} from "./wordShortcuts";
 import {createLayout,layoutPresets,layoutGap} from "./layoutStudio";
 import { Extension, Node, mergeAttributes } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
@@ -241,6 +242,7 @@ export function buildExtensions() {
     DocumentSearch,
     EducationalStyleAttributes,
     EducationalLists,
+    WordShortcuts,
     ParagraphFormatAttributes,
     // extend() ينشئ نسخة جديدة؛ فيملك كل محرر تخزينه الخاص (إعدادات الصفحة وعدد الصفحات) ولا تتسرب بين المستندات.
     Pagination.extend({})
