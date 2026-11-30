@@ -2140,3 +2140,8 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
  .graph-studio .graph-items {order:-1;}
  .graph-studio .graph-studio-toolbar {max-height:100px; overflow:auto;}
 }
+
+.graph-studio .graph-box[data-interactive="true"]{touch-action:none;cursor:crosshair;user-select:none;}
+.graph-studio .graph-touch-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;}
+.graph-studio .graph-touch-tools button{min-height:42px;}
+.graph-studio .graph-touch-tools button[aria-pressed="true"]{background:#244e91;color:white;border-color:#244e91;}
