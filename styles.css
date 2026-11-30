@@ -2236,3 +2236,20 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
 .creative-block[data-example-role="result"] {max-inline-size:100%;inline-size:fit-content;margin-inline:auto;flex-wrap:wrap;}
 .creative-block[data-example-role="result"] > .creative-block-content {flex:1 1 auto;min-width:0;}
 .economical-paper .print-sheet .creative-block[data-example-role="step"] > .creative-block-label::before {background:transparent;color:#222;border:1px solid #555;}
+
+/* Layout Studio — same paper geometry in editor and print. */
+.columns-block[data-layout-preset]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--layout-gap,12px);align-items:start;direction:rtl;min-width:0;break-inside:avoid;}
+.columns-block[data-layout-preset="wide-right"]{grid-template-columns:minmax(0,3fr) minmax(0,2fr);}
+.columns-block[data-layout-preset="wide-left"]{grid-template-columns:minmax(0,2fr) minmax(0,3fr);}
+.columns-block[data-layout-preset="two-thirds-right"]{grid-template-columns:minmax(0,7fr) minmax(0,3fr);}
+.columns-block[data-layout-preset="two-thirds-left"]{grid-template-columns:minmax(0,3fr) minmax(0,7fr);}
+.columns-block[data-layout-preset="three"],.columns-block[data-layout-preset]:has(> .col:nth-child(3)){grid-template-columns:repeat(3,minmax(0,1fr));}
+.columns-block[data-layout-align="center"]{align-items:center;}
+.columns-block[data-layout-preset] > .col{min-width:0;max-width:100%;overflow-wrap:anywhere;flex:none;}
+.columns-block[data-layout-separator="true"] > .col + .col{border-inline-start:1px solid #aab6c5;padding-inline-start:6px;}
+.columns-block[data-layout-preset] > .col :is(img,.graph-frame,.studio-shape,.creative-block){max-inline-size:100%;}
+.columns-block[data-layout-preset] > .col > :first-child{margin-block-start:0;}
+.columns-block[data-layout-preset] > .col > :last-child{margin-block-end:0;}
+.layout-studio-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--studio-rule,#bfcde0);}
+.layout-studio-controls label{display:inline-flex;align-items:center;gap:4px;}
+.layout-studio-controls input[type="number"]{width:4em;}
