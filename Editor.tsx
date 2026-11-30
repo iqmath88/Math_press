@@ -14,7 +14,7 @@ import type { JSONContent } from "@tiptap/core";
 import type { MathfieldElement } from "mathlive";
 import { paperDimensions, type MathPressDocument } from "./types";
 import StudioMediaControls from "./StudioMediaControls";
-import { blockTypes, blockFonts, blockFrames, designVariables, designs, educationBlock, solvedExample, type PublishingIdentity } from "./creativeDesign";
+import { blockTypes, blockFonts, blockFrames, designVariables, designs, educationBlock, solvedExample, premiumSolvedExample, premiumExampleSection, type PublishingIdentity } from "./creativeDesign";
 import { createEditorSnapshot } from "./editorSnapshot";
 import { normalizeDocumentNumbers, WesternNumerals, westernDigits } from "./numerals";
 import { SmartMathInput } from "./SmartMathInput";
@@ -635,7 +635,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
               if (!editor.chain().focus().wrapIn("educationBlock",{kind,...attrs}).run())
                 onNotice("تعذر إحاطة هذا التحديد. اختر فقرات من المستوى نفسه.");
             }}
-            insertSolvedExample={() => {
+            insertSolvedExample={(palette,detailed) => {
               let number=0;
               editor.state.doc.descendants(node=>{
                 if (node.type.name==="educationBlock" && node.attrs.kind==="example" && /^[0-9]+$/.test(node.attrs.exampleNumber ?? ""))
@@ -643,8 +643,8 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
               });
               const target=findBlock(true);
               const edit=editor.chain().focus();
-              if(target) edit.insertContentAt(target.pos+target.node.nodeSize,solvedExample(number+1)).run();
-              else edit.insertContent(solvedExample(number+1)).run();
+              if(target) edit.insertContentAt(target.pos+target.node.nodeSize,(palette?premiumSolvedExample(number+1,palette,detailed):solvedExample(number+1))).run();
+              else edit.insertContent((palette?premiumSolvedExample(number+1,palette,detailed):solvedExample(number+1))).run();
             }}
             insert={(kind, attrs) => {
               const block = educationBlock(kind);
@@ -691,6 +691,9 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
               editBlock({radius:Number.isInteger(value) ? Math.max(0,Math.min(30,value)) : null});
             }}/></label>
             <label><input type="checkbox" checked={selected.node.attrs.hideTitle} onChange={event=>editBlock({hideTitle:event.target.checked})}/> إخفاء العنوان</label>
+            {selected.node.attrs.exampleRole==="solution"&&<button type="button" onClick={()=>{const b=findBlock();if(b)editor.chain().focus().insertContentAt(b.pos+b.node.nodeSize-1,premiumExampleSection("step",b.node.attrs.examplePalette??"royal")).run();}}>إضافة خطوة حل</button>}
+            {selected.node.attrs.exampleRole==="step"&&<button type="button" onClick={()=>{const b=findBlock();if(b)editor.chain().focus().insertContentAt(b.pos+b.node.nodeSize,premiumExampleSection("step",b.node.attrs.examplePalette??"royal")).run();}}>إضافة خطوة تالية</button>}
+            {selected.node.attrs.exampleRole==="root"&&<button type="button" onClick={()=>{const b=findBlock();if(b)editor.chain().focus().insertContentAt(b.pos+b.node.nodeSize-1,premiumExampleSection("note",b.node.attrs.examplePalette??"royal")).run();}}>إضافة ملاحظة للمثال</button>}
             {exampleSection && <>
               <button type="button" disabled={exampleSection.index===0} onClick={()=>moveExampleSection(-1)}>تقديم القسم</button>
               <button type="button" disabled={exampleSection.index===exampleSection.parent.childCount-1} onClick={()=>moveExampleSection(1)}>تأخير القسم</button>
