@@ -2219,3 +2219,20 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
   .block-style-library.box-studio-wide .block-style-grid {grid-template-columns:repeat(auto-fit,minmax(160px,1fr));}
  }
 }
+
+/* Solved Example Studio 2.0: lightweight nested academic sections.
+   CSS counters follow document order, including after moving steps. */
+.creative-block[data-example-role="root"] {background:#fff;border-color:color-mix(in srgb,var(--premium-ink) 35%,white);}
+.creative-block[data-example-role="root"] > .creative-block-content {padding:8px 10px;}
+.creative-block[data-example-role="question"] {background:var(--premium-surface);border:1px solid color-mix(in srgb,var(--premium-ink) 40%,white);}
+.creative-block[data-example-role="solution"] {background:#fff;border:0;border-inline-start:2px solid color-mix(in srgb,var(--premium-ink) 55%,white);}
+.creative-block[data-example-role="solution"] > .creative-block-content {counter-reset:worked-step;padding:4px 8px;}
+.creative-block[data-example-role="solution"] > .creative-block-content > .creative-block[data-example-role="step"] {counter-increment:worked-step;background:#fff;border:0;border-radius:0;padding:0;margin-block:5px;}
+.creative-block[data-example-role="solution"] > .creative-block-content > .creative-block[data-example-role="step"] > .creative-block-label {display:flex;align-items:center;gap:6px;border:0;padding:4px 0;color:var(--heading-ink);}
+.creative-block[data-example-role="step"] > .creative-block-label::before {content:counter(worked-step);display:inline-flex;align-items:center;justify-content:center;min-inline-size:1.7em;block-size:1.7em;padding-inline:.15em;border-radius:5px;background:var(--heading-ink);color:white;font-weight:700;}
+.creative-block[data-example-role="step"] > .creative-block-label > .academic-block-mark {display:none;}
+.creative-block[data-example-role="step"] > .creative-block-content {padding:4px 8px;}
+.creative-block[data-example-role="step"][data-hide-title="true"] > .creative-block-label {display:none!important;}
+.creative-block[data-example-role="result"] {max-inline-size:100%;inline-size:fit-content;margin-inline:auto;flex-wrap:wrap;}
+.creative-block[data-example-role="result"] > .creative-block-content {flex:1 1 auto;min-width:0;}
+.economical-paper .print-sheet .creative-block[data-example-role="step"] > .creative-block-label::before {background:transparent;color:#222;border:1px solid #555;}
