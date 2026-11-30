@@ -22,7 +22,7 @@ const url=process.env.MATHPRESS_QA_URL||"http://127.0.0.1:4174/";
  page.once("dialog",d=>d.accept());
  await studio.getByRole("button",{name:"صفحة فارغة",exact:true}).click();
  await studio.getByRole("button",{name:"إضافة نص حر",exact:true}).click();
- await studio.getByRole("textbox",{name:"النص",exact:true}).fill("اختبار غلاف عربي");
+ await studio.getByRole("group",{name:"تحرير العناصر والطبقات",exact:true}).getByLabel("النص",{exact:true}).fill("اختبار غلاف عربي");
  await studio.locator(".cover-art svg text").filter({hasText:"اختبار غلاف عربي"}).waitFor();
  await studio.getByRole("button",{name:"إضافة شكل هندسي",exact:true}).click();
  await studio.getByRole("button",{name:"تراجع",exact:true}).click();
