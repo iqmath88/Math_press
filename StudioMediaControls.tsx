@@ -1,3 +1,4 @@
+import {trianglePresets,triangleConstructions} from "./triangleStudio";
 import { useState } from "react";
 import { mediaDimension, mediaWidthLimit, pxPerMm } from "./mediaResize";
 import { westernDigits } from "./numerals";
@@ -122,7 +123,7 @@ export default function StudioMediaControls({editor,onNotice,showShapePicker}:{e
   return <>
     {(showShapePicker || shape) && <label>الأشكال الهندسية <select value="" onChange={event=>{
       if (!event.target.value) return;
-      const shape = {type:"studioShape",attrs:{kind:event.target.value}};
+      const shape = {type:"studioShape",attrs:{kind:event.target.value,...(event.target.value==="triangle"?{trianglePreset:"scalene"}:{})}};
       const chain = editor.chain().focus();
       if (selection instanceof NodeSelection) chain.insertContentAt(selection.to,shape).run();
       else chain.insertContent(shape).run();
@@ -167,9 +168,19 @@ export default function StudioMediaControls({editor,onNotice,showShapePicker}:{e
         <button type="button" onMouseDown={event=>event.preventDefault()} onClick={()=>move(-1)}>نقل الصورة لأعلى</button>
         <button type="button" onMouseDown={event=>event.preventDefault()} onClick={()=>move(1)}>نقل الصورة لأسفل</button>
       </> : <>
-        {number("سماكة خط الشكل","weight",1,10)}
+        {number("سماكة خط الشكل","weight",1,10,.25)}
+        {attrs.kind==="triangle"&&<section className="triangle-studio" aria-label="Triangle Studio"><strong>Triangle Studio · المثلث الأكاديمي</strong>
+          <label>نوع المثلث <select value={attrs.trianglePreset??""} onChange={e=>edit({trianglePreset:e.target.value||null,triangleConstruction:"none"})}><option value="">الشكل السابق</option>{trianglePresets.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
+          {attrs.trianglePreset&&<>
+          <label>الإنشاء الهندسي <select value={attrs.triangleConstruction??"none"} onChange={e=>edit({triangleConstruction:e.target.value})}>{triangleConstructions.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></label>
+          <label><input type="checkbox" checked={attrs.triangleMarks!==false} onChange={e=>edit({triangleMarks:e.target.checked})}/> علامات الزوايا القائمة وتساوي الأضلاع</label>
+          <label><input type="checkbox" checked={attrs.triangleLabels!==false} onChange={e=>edit({triangleLabels:e.target.checked})}/> أسماء الرؤوس والنقاط</label>
+          <label><input type="checkbox" checked={attrs.triangleAngles===true} onChange={e=>edit({triangleAngles:e.target.checked})}/> قياسات الزوايا المحسوبة</label>
+          <label>تسميات الأضلاع AB، AC، BC <input maxLength={72} value={attrs.triangleSideLabels??""} onChange={e=>edit({triangleSideLabels:e.target.value})}/></label>
+          </>}
+        </section>}
         {["triangle","rectangle","square","circle"].includes(attrs.kind) && <>
-          <label>قياس خط البُعد <input maxLength={50} value={attrs.dimension ?? ""} onChange={event=>edit({dimension:westernDigits(event.target.value)})}/></label>
+          {!attrs.trianglePreset&&<label>قياس خط البُعد <input maxLength={50} value={attrs.dimension ?? ""} onChange={event=>edit({dimension:westernDigits(event.target.value)})}/></label>}
           <label>أسماء النقاط، مفصولة بفاصلة <input maxLength={60} value={attrs.pointNames ?? ""} onChange={event=>edit({pointNames:westernDigits(event.target.value)})}/></label>
         </>}
         <label>لون الحدود <input type="color" value={attrs.stroke} onChange={event=>edit({stroke:westernDigits(event.target.value)})}/></label>
