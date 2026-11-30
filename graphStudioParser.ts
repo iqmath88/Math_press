@@ -1,3 +1,4 @@
+import {CALCULUS_LABELS} from "./graphCalculus";
 import {parseConic} from "./graphConics";
 import {compileExpr,evalNumber} from "./expr";
 import {newItem,parsePoints,validateItem,type GraphItem} from "./graphSpec";
@@ -31,6 +32,7 @@ export function parseGraphCommand(raw:string,items:GraphItem[]):GraphItem {
 }
 export function graphItemSummary(item:GraphItem):string{
  switch(item.type){
+ case "calculus":return CALCULUS_LABELS[item.mode]+" · "+item.expr+(item.mode==="intersection"?" / "+item.other:item.mode==="tangent"||item.mode==="normal"?" @ "+item.at:"");
  case "conic":return item.equation;
  case "function":return "y = "+item.expr;
  case "circle":return "C: "+item.pts+" · r = "+item.radius;
