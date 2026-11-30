@@ -13,7 +13,7 @@ const url=process.env.MATHPRESS_QA_URL||"http://127.0.0.1:4174/";
  await page.goto(url);await page.getByRole("button",{name:"مستند فارغ",exact:true}).click();
  async function open(){
   // The cover studio entry is in the templates gallery.
-  await page.getByRole("button",{name:"القوالب",exact:true}).click();
+  const templates=page.getByRole("button",{name:"القوالب",exact:true});if(await templates.getAttribute("aria-expanded")!=="true")await templates.click();
   await page.getByRole("button",{name:"استوديو الأغلفة الاحترافية",exact:true}).click();
   const studio=page.getByRole("dialog",{name:"استوديو الأغلفة",exact:true});
   await studio.getByText("الغلاف محفوظ محلياً",{exact:true}).waitFor();return studio;
@@ -22,7 +22,7 @@ const url=process.env.MATHPRESS_QA_URL||"http://127.0.0.1:4174/";
  page.once("dialog",d=>d.accept());
  await studio.getByRole("button",{name:"صفحة فارغة",exact:true}).click();
  await studio.getByRole("button",{name:"إضافة نص حر",exact:true}).click();
- await studio.getByLabel("النص",{exact:true}).filter({hasNot:page.locator('input[type="color"]')}).first().fill("اختبار غلاف عربي");
+ await studio.getByRole("textbox",{name:"النص",exact:true}).fill("اختبار غلاف عربي");
  await studio.locator(".cover-art svg text").filter({hasText:"اختبار غلاف عربي"}).waitFor();
  await studio.getByRole("button",{name:"إضافة شكل هندسي",exact:true}).click();
  await studio.getByRole("button",{name:"تراجع",exact:true}).click();
