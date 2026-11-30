@@ -1,3 +1,4 @@
+import {boxPalettes,premiumBox} from "./boxStudio";
 import { createPortal } from "react-dom";
 import { useState, type CSSProperties } from "react";
 import { blockMark, blockLabel, blockTypes, blockFonts, blockFrames } from "./creativeDesign";
@@ -9,6 +10,7 @@ function styleAttributes(attrs: Record<string, unknown>) {
   const color = (value: unknown) => typeof value === "string" && /^#[\da-f]{6}$/i.test(value) ? value : null;
   const length = (value: unknown, max: number) => typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= max ? value : null;
   return {
+    appearance: attrs.appearance==="premium"?"premium":null,
     surface: typeof attrs.surface==="number" && attrs.surface>=20 ? length(attrs.surface,100) : null,
     shadow: attrs.shadow==="soft" || attrs.shadow==="none" ? attrs.shadow : null,
     frame: blockFrames.find(frame=>frame===attrs.frame) ?? null,
@@ -60,6 +62,9 @@ export default function BlockStyleLibrary({ open, setOpen, dock, selected, inser
   const [query,setQuery] = useState("");
   const [category,setCategory] = useState("");
   const [frame,setFrame] = useState("");
+  const [appearance,setAppearance]=useState("premium");
+  const [palette,setPalette]=useState("royal");
+  const preset=(kind:string)=>appearance==="premium"?premiumBox(kind,palette,frame):{appearance:null,frame:frame||null};
   const [mode,setMode] = useState("insert");
   const [pinned,setPinned] = useState(false);
   const finish = () => { if (!pinned) { setFrame(""); setOpen(false); } };
@@ -121,11 +126,13 @@ export default function BlockStyleLibrary({ open, setOpen, dock, selected, inser
     <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>مكتبة أنماط الصناديق</button>
     {open && dock && createPortal(<section className="block-style-library no-print" aria-label="مكتبة أنماط الصناديق">
       <div className="block-style-actions block-style-heading">
-        <strong style={{flex:"1 1 auto"}}>معرض الصناديق التعليمية</strong>
+        <strong style={{flex:"1 1 auto"}}>Box Studio 2.0 · معرض الصناديق التعليمية</strong>
         <button type="button" aria-pressed={pinned} onClick={()=>setPinned(value=>!value)}>{pinned?"إلغاء التثبيت":"تثبيت"}</button>
         <button type="button" onClick={()=>{setFrame("");setOpen(false);}} aria-label="إغلاق معرض الصناديق">إغلاق ×</button>
       </div>
       <div className="block-style-actions block-style-filters">
+        <label>التصميم <select value={appearance} onChange={e=>setAppearance(e.target.value)}><option value="premium">النشر الأكاديمي الفاخر</option><option value="legacy">التصميم السابق</option></select></label>
+        <label>الهوية اللونية <select disabled={appearance!=="premium"} value={palette} onChange={e=>setPalette(e.target.value)}>{boxPalettes.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
         <label>بحث الصناديق <input type="search" value={query} onChange={event=>setQuery(event.target.value)}/></label>
         <label>التصنيف <select aria-label="التصنيف" value={category} onChange={event=>setCategory(event.target.value)}>
           <option value="">جميع الصناديق</option><option value="favorites">المفضلة</option>
@@ -159,7 +166,7 @@ export default function BlockStyleLibrary({ open, setOpen, dock, selected, inser
       </form>}
       {styles.length > 0 && <ul className="block-style-saved">
         {styles.map(style => <li key={style.id}>
-          <span className="creative-block" data-education-block={String(style.attrs.kind)}
+          <span className="creative-block" data-education-block={String(style.attrs.kind)} data-box-appearance={style.attrs.appearance==="premium"?"premium":undefined}
             data-block-background={style.attrs.background ?? undefined}
             data-block-padding={style.attrs.padding ?? undefined}
             data-block-frame={style.attrs.frame ? String(style.attrs.frame) : undefined}
@@ -183,14 +190,14 @@ export default function BlockStyleLibrary({ open, setOpen, dock, selected, inser
       <div className="block-style-grid">
         {visible.map(([kind,label]) => <div className="block-style-card" key={kind}>
           <button type="button" aria-label={`${mode==="wrap"?"إحاطة التحديد بـ":mode==="apply"?"تطبيق":"إدراج"} ${blockLabel(kind)}`} onMouseDown={event=>event.preventDefault()} onClick={()=>{
-            const attrs={frame:frame || null};
+            const attrs=preset(kind);
             if(mode==="wrap") wrap(kind,attrs);
             else if(mode==="apply") {
               if(selected) apply({kind,...attrs});
               else notice("حدد صندوقًا لتغيير تصميمه.");
             } else { insert(kind,attrs); finish(); }
           }}>
-            <span className="creative-block" data-education-block={kind} data-block-frame={frame || undefined}>
+            <span className="creative-block" data-education-block={kind} data-box-appearance={appearance==="premium"?"premium":undefined} data-block-frame={preset(kind).frame||undefined} style={appearance==="premium"?{"--block-accent":premiumBox(kind,palette,frame).accent,"--block-background":premiumBox(kind,palette,frame).background,"--block-radius":"10px","--block-padding":"10px"} as CSSProperties:undefined}>
               <span className="creative-block-label"><span className="academic-block-mark" aria-hidden="true">{blockMark(kind)}</span>{label}</span>
               <span dir="rtl" className="creative-block-content">{samples[kind] ?? "مثال على تنسيق المحتوى."}</span>
             </span>
