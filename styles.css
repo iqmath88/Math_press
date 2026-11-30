@@ -2114,6 +2114,38 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
   .graph-modal .graph-side {grid-row:2;}
 }
 
+/* Graph Studio: scoped specificity overrides compact tablet modal rules. */
+.app-shell .modal.graph-modal.graph-studio, .modal.graph-modal.graph-studio {
+ display:flex; flex-direction:column; width:min(1200px,100%); max-width:100%; height:min(820px,calc(100dvh - 32px)); max-height:calc(100dvh - 32px); overflow:hidden; min-height:0;
+}
+.app-shell .graph-studio .graph-modal-body, .graph-studio .graph-modal-body {
+ display:grid; grid-template-columns:minmax(0, 3fr) minmax(0, 2fr); grid-template-rows:minmax(0,1fr); flex:1 1 0; min-height:0; overflow:hidden; align-items:stretch;
+}
+.graph-studio .graph-side,.graph-studio .graph-items {overflow:auto; min-height:0; min-width:0; padding:8px; max-height:none;}
+.graph-studio .graph-side {grid-column:2; grid-row:1;}
+.graph-studio .graph-items {grid-column:1; grid-row:1;}
+.graph-studio .graph-studio-toolbar,.graph-studio .graph-view-controls {display:flex; flex-wrap:wrap; gap:5px; flex-shrink:0;}
+.graph-studio .graph-studio-toolbar button,.graph-studio .graph-view-controls button {min-height:36px;}
+.graph-studio .graph-command,.graph-studio .graph-algebra-row {display:flex; align-items:center; gap:8px; min-width:0;}
+.graph-studio .graph-command input {width:100%; min-width:0; box-sizing:border-box; font-size:16px;}
+.graph-studio .graph-command button {align-self:end; min-height:42px;}
+.graph-studio .graph-algebra-item {border:1px solid var(--line); border-radius:8px; padding:7px; margin:8px 0;}
+.graph-studio .graph-expression {flex:1; min-width:0; overflow-wrap:anywhere; font-family:monospace;}
+.graph-studio .graph-visibility {flex:0 0 24px; width:24px; height:24px; min-width:24px; min-height:24px; padding:0; border:2px solid; border-radius:50%;}
+.graph-studio .graph-footer {flex:0 0 auto; margin-top:0;}
+.graph-studio .graph-advanced-settings {margin-top:10px;}
+@media(max-width:700px){
+ .app-shell .graph-studio .graph-modal-body,.graph-studio .graph-modal-body {display:flex; flex-direction:column; overflow:auto;}
+ .graph-studio .graph-side,.graph-studio .graph-items {flex:none; overflow:visible;}
+ .graph-studio .graph-items {order:-1;}
+ .graph-studio .graph-studio-toolbar {max-height:100px; overflow:auto;}
+}
+
+.graph-studio .graph-box[data-interactive="true"]{touch-action:none;cursor:crosshair;user-select:none;}
+.graph-studio .graph-touch-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;}
+.graph-studio .graph-touch-tools button{min-height:42px;}
+.graph-studio .graph-touch-tools button[aria-pressed="true"]{background:#244e91;color:white;border-color:#244e91;}
+
 /* Box Studio 2.0: explicit opt-in, shared paper/gallery/print rendering.
    Keep labels in normal flow so page pagination can measure them. */
 .creative-block[data-box-appearance="premium"] {
