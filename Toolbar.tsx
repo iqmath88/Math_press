@@ -212,7 +212,7 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
     { label: "معادلة مستقلة", keywords: "equation display math", run: () => { chain().insertMathBlock().run(); } },
     { label: "إدراج جدول", keywords: "table grid", run: () => { chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(); } },
     { label: "إدراج صورة", keywords: "image photo", run: () => fileRef.current?.click() },
-    { label: "إدراج مثلث هندسي", keywords: "shape geometry triangle شكل", run: () => { chain().insertContent({ type: "studioShape", attrs: { kind: "triangle" } }).run(); } },
+    { label: "إدراج مثلث هندسي", keywords: "shape geometry triangle شكل", run: () => { chain().insertContent({ type: "studioShape", attrs: { kind: "triangle", trianglePreset:"scalene" } }).run(); } },
     { label: "إدراج رسم بياني", keywords: "graph plot", run: () => onGraph() },
     { label: "إدراج مثال محلول", keywords: "worked solved example", run: () => { chain().insertContent(solvedExample()).run(); } },
     ...([["definition", "تعريف", "definition"], ["law", "قانون", "law formula"], ["exercise", "تمرين", "exercise practice"]] as const)
