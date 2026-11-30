@@ -1,6 +1,10 @@
+import {validateCalculus,type CalculusSpec} from "./graphCalculus";
+import {parseConic} from "./graphConics";
 import { compileExpr, evalNumber } from "./expr";
 
 export type GraphItem =
+  | ({ id: string; type: "calculus"; color:string; dashed:boolean } & CalculusSpec)
+  | { id: string; type: "conic"; equation:string; color:string; dashed:boolean; features:boolean }
   | { id: string; type: "function"; expr: string; color: string; dashed: boolean; from: string; to: string }
   | { id: string; type: "points"; pts: string; color: string }
   | { id: string; type: "segment"; pts: string; color: string; dashed: boolean }
@@ -23,6 +27,8 @@ export type GraphSpec = {
 export const GRAPH_COLORS = ["#1d4ed8", "#c2410c", "#15803d", "#7e22ce", "#be123c", "#111111"];
 
 export const ITEM_LABELS: Record<GraphItemType, string> = {
+  calculus: "تحليل الدالة",
+  conic: "قطع مخروطي",
   function: "دالة y = f(x)",
   points: "نقاط",
   segment: "قطعة مستقيمة",
@@ -40,6 +46,8 @@ export function newItem(type: GraphItemType, colorIndex = 0): GraphItem {
   const color = GRAPH_COLORS[colorIndex % GRAPH_COLORS.length];
   const id = uid();
   switch (type) {
+    case "calculus": return {id,type,color,dashed:false,mode:"tangent",expr:"x^2",other:"x",at:"1",from:"-5",to:"5"};
+    case "conic": return {id,type,equation:"x^2/9+y^2/4=1",color,dashed:false,features:true};
     case "function": return { id, type, expr: "x^2-2", color, dashed: false, from: "", to: "" };
     case "points": return { id, type, pts: "A(1,2) B(-2,1)", color };
     case "segment": return { id, type, pts: "A(0,0) B(3,2)", color, dashed: false };
@@ -103,6 +111,8 @@ export function parsePoints(src: string): ParsedPoint[] {
 export function validateItem(item: GraphItem): string | null {
   try {
     switch (item.type) {
+      case "calculus": return validateCalculus(item);
+      case "conic": return parseConic(item.equation)?null:"استخدم الصيغة القياسية للقطع المخروطي";
       case "function": {
         compileExpr(item.expr);
         if (item.from.trim()) evalNumber(item.from);
