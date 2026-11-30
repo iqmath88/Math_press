@@ -1,5 +1,13 @@
 # سجل تغييرات MathPress
 
+## v0.8.0-rc.5 — Graph & Publishing Studio (2026-11-30)
+
+- Merge Graph Studio 1.0–1.3: algebra input, touch geometry, standard conics and approximate numerical calculus.
+- Merge Box Studio 2.0–2.1: opt-in premium frames, palettes, wide gallery, heading badges and editable worked examples.
+- Add proportional two- and three-column layouts, configurable gaps and non-destructive unwrapping.
+- Resolve shared stylesheet conflict while retaining both branches. Existing documents retain legacy appearance unless explicitly changed.
+- Candidate only: combined mandatory CI, physical iPad/Windows, PDF visual parity, long-column pagination and numerical accuracy acceptance remain to be verified.
+
 ## v0.8.0-rc.4 — Stability & Quality Assurance (2026-11-30)
 
 - Run advanced recovery, page design, creative studio, Word import and repeated smart-math checks on main; require build and all smart-math jobs before GitHub Pages deployment.
