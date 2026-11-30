@@ -1,3 +1,4 @@
+import {parseConic} from "./graphConics";
 import {compileExpr,evalNumber} from "./expr";
 import {newItem,parsePoints,validateItem,type GraphItem} from "./graphSpec";
 import {westernDigits} from "./numerals";
@@ -21,6 +22,7 @@ export function parseGraphCommand(raw:string,items:GraphItem[]):GraphItem {
  // Explicitly support only axis-aligned circles in standard form; no symbolic guessing.
  const circle=/^(?:x\^2|\(x([+-][^()]+)\)\^2)\+(?:y\^2|\(y([+-][^()]+)\)\^2)=(.+)$/.exec(s.replace(/\s+/g,""));
  if(circle){const a=circle[1]?-evalNumber(circle[1]):0,b=circle[2]?-evalNumber(circle[2]):0,r=Math.sqrt(evalNumber(circle[3]));if(!Number.isFinite(r)||r<=0)throw Error("مربع نصف القطر يجب أن يكون موجباً.");return {...newItem("circle",index),type:"circle",pts:`(${a},${b})`,radius:String(r),fill:false};}
+ const conic=parseConic(s);if(conic)return {...newItem("conic",index),type:"conic",equation:s,dashed:false,features:true};
  const named=/^([A-Za-z][A-Za-z0-9]*)\s*\(\s*x\s*\)\s*=\s*(.+)$/i.exec(s);
  const expr=named?named[2]:s.replace(/^y\s*=\s*/i,"");
  compileExpr(expr);
@@ -29,6 +31,7 @@ export function parseGraphCommand(raw:string,items:GraphItem[]):GraphItem {
 }
 export function graphItemSummary(item:GraphItem):string{
  switch(item.type){
+ case "conic":return item.equation;
  case "function":return "y = "+item.expr;
  case "circle":return "C: "+item.pts+" · r = "+item.radius;
  case "text":return item.text+" · "+item.pts;
