@@ -15,5 +15,5 @@ export function premiumBox(kind:string,paletteId:string,frame?:string|null){
  const gold=["note","warning","summary"].includes(kind),question=["example","ministerial-question","ministerial-idea"].includes(kind);
  return {appearance:"premium",frame:frame||boxKinds[kind]||"floating",accent:gold?p.accent:question?p.question:p.primary,
  background:p.id==="economy"?"#FFFFFF":gold?"#FCF5E5":question?"#FCF4F6":p.surface,
- radius:10,padding:10,shadow:"none",surface:100};
+ radius:10,padding:10,shadow:"none",surface:100,headingColor:null,headingFinish:p.id==="economy"?null:"gradient"};
 }
