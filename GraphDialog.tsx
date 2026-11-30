@@ -1,3 +1,4 @@
+import {CALCULUS_LABELS,analyzeCalculus,type CalculusMode} from "./graphCalculus";
 import { westernDigits } from "./numerals";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { buildGeometry,moveStandalonePoint,roundPoint,type XY,type GeometryTool } from "./graphGeometry";
@@ -54,6 +55,12 @@ function Field(props: { label: string; children: React.ReactNode; grow?: boolean
   return <label className={`gfield${props.grow ? " grow" : ""}`}><span>{props.label}</span>{props.children}</label>;
 }
 
+function CalculusResults({item}:{item:Extract<GraphItem,{type:"calculus"}>}){
+ const result=useMemo(()=>{try{return analyzeCalculus(item);}catch{return null;}},[item]);
+ if(!result)return null;
+ return <div className="graph-calculus-results" aria-live="polite">{result.points.map(p=><div key={p.label} dir="ltr">{p.label} ≈ ({Number(p.x.toPrecision(7))}, {Number(p.y.toPrecision(7))})</div>)}{result.line&&<div dir="ltr">{Math.abs(result.line[1][0]-result.line[0][0])<1e-10?"x ≈ "+Number(result.line[0][0].toPrecision(7)):"m ≈ "+Number(((result.line[1][1]-result.line[0][1])/(result.line[1][0]-result.line[0][0])).toPrecision(7))}</div>}{!result.points.length&&!result.curve&&!result.line&&<span>لم تُكتشف نقاط ضمن المجال؛ لا يعني ذلك عدم وجودها.</span>}</div>;
+}
+
 function ItemEditor({ item, error, onChange, onDelete }: {
   item: GraphItem; error: string | null; onChange: (i: GraphItem) => void; onDelete: () => void;
 }) {
@@ -67,6 +74,17 @@ function ItemEditor({ item, error, onChange, onDelete }: {
         <button type="button" className="icon-button danger" aria-label="حذف العنصر" onClick={onDelete}><Trash2 size={16} /></button>
       </div>
       <div className="gitem-body">
+        {item.type === "calculus" && <>
+          <Field label="نوع التحليل"><select value={item.mode} onChange={e=>set({mode:e.target.value as CalculusMode})}>{Object.entries(CALCULUS_LABELS).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></Field>
+          <Field label="الدالة الأصلية f(x)" grow><input {...ltr} value={item.expr} onChange={e=>set({expr:westernDigits(e.target.value)})}/></Field>
+          {item.mode==="intersection"&&<Field label="الدالة الثانية g(x)" grow><input {...ltr} value={item.other} onChange={e=>set({other:westernDigits(e.target.value)})}/></Field>}
+          {(item.mode==="tangent"||item.mode==="normal")&&<Field label="إحداثي نقطة التماس x"><input {...ltr} value={item.at} onChange={e=>set({at:westernDigits(e.target.value)})}/></Field>}
+          <Field label="بداية مجال التحليل"><input {...ltr} className="num" value={item.from} onChange={e=>set({from:westernDigits(e.target.value)})}/></Field>
+          <Field label="نهاية مجال التحليل"><input {...ltr} className="num" value={item.to} onChange={e=>set({to:westernDigits(e.target.value)})}/></Field>
+          <label className="check"><input type="checkbox" checked={item.dashed} onChange={e=>set({dashed:e.target.checked})}/> متقطع</label>
+          <p className="graph-help">تحليل عددي تقريبي ضمن المجال المحدد. قد لا يكتشف جميع الجذور أو نقاط التماس. أضف الدالة الأصلية إلى الرسم للمقارنة.</p>
+          {!error&&<CalculusResults item={item}/>}
+        </>}
         {item.type === "conic" && <><Field label="المعادلة القياسية للقطع" grow><input {...ltr} value={item.equation} onChange={e=>set({equation:westernDigits(e.target.value)})}/></Field><label className="check"><input type="checkbox" checked={item.features} onChange={e=>set({features:e.target.checked})}/> الرؤوس والبؤر والدليل</label><label className="check"><input type="checkbox" checked={item.dashed} onChange={e=>set({dashed:e.target.checked})}/> متقطع</label></>}
         {item.type === "function" && (<>
           <Field label="الدالة (مثال: x^2-2 أو sin(x) أو sqrt(x))" grow>
@@ -150,7 +168,7 @@ export default function GraphDialog({ initial, onSave, onClose }: Props) {
     <div className="modal-backdrop no-print" onClick={onClose}>
       <div className="modal graph-modal graph-studio" role="dialog" aria-modal="true" aria-label="الرسم البياني" onClick={e => e.stopPropagation()}>
         <div className="graph-modal-head">
-          <div><strong>MathPress Graph Studio 1.2</strong><p className="graph-help">{initial?"تعديل الرسم":"رسم بياني / هندسي جديد"} · أدخل معادلة أو نقطة، ثم اعتمد الرسم.</p></div><button type="button" aria-label="إغلاق محرر الرسم" onClick={onClose}>إغلاق</button>
+          <div><strong>MathPress Graph Studio 1.3</strong><p className="graph-help">{initial?"تعديل الرسم":"رسم بياني / هندسي جديد"} · أدخل معادلة أو نقطة، ثم اعتمد الرسم.</p></div><button type="button" aria-label="إغلاق محرر الرسم" onClick={onClose}>إغلاق</button>
         </div>
 
         <div className="graph-studio-toolbar" aria-label="أدوات الرسم"><button type="button" disabled={!past.length} onClick={undo}>تراجع</button><button type="button" disabled={!future.length} onClick={redo}>إعادة</button>{TYPES.map(type=><button key={type} type="button" onClick={()=>addItem(type)}><Plus size={14}/> {ITEM_LABELS[type]}</button>)}<button type="button" onClick={()=>setSettings(v=>!v)} aria-expanded={settings}>إعدادات الرسم</button></div>
