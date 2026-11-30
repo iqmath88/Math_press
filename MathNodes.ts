@@ -321,6 +321,18 @@ function createMathNode(name: "mathInline" | "mathBlock") {
           } else if (ev.key === "Escape" && returnToText(false, true)) {
             ev.preventDefault();
             ev.stopImmediatePropagation();
+          } else if (ev.key === "Enter" && !ev.altKey && !ev.ctrlKey && !ev.metaKey) {
+            const pos=nodePos();
+            if(pos===null||!editor.isEditable||dom.closest("[inert]"))return;
+            ev.preventDefault();ev.stopImmediatePropagation();
+            if(inline){if(returnToText(false,true)) {if(ev.shiftKey)editor.commands.setHardBreak();else editor.commands.splitBlock();}}
+            else {
+              settleDraft(true);const {view}=editor;const end=pos+current.nodeSize;const $end=view.state.doc.resolve(end);const next=view.state.doc.nodeAt(end);
+              let tr=view.state.tr;
+              if(next?.type.name!=="paragraph"||next.content.size>0)tr=tr.insert(end,view.state.schema.nodes.paragraph.create());
+              tr.setSelection(TextSelection.near(tr.doc.resolve(end+1),1));
+              view.dispatch(closeHistory(tr).scrollIntoView());textHandoff.set(editor,mf);view.focus();
+            }
           } else if (ev.altKey && ev.key === "Enter") {
             ev.preventDefault();
             ev.stopImmediatePropagation();
