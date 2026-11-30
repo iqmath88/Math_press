@@ -10,6 +10,8 @@ function styleAttributes(attrs: Record<string, unknown>) {
   const color = (value: unknown) => typeof value === "string" && /^#[\da-f]{6}$/i.test(value) ? value : null;
   const length = (value: unknown, max: number) => typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= max ? value : null;
   return {
+    headingColor:color(attrs.headingColor),
+    headingFinish:attrs.headingFinish==="gradient"?"gradient":null,
     appearance: attrs.appearance==="premium"?"premium":null,
     surface: typeof attrs.surface==="number" && attrs.surface>=20 ? length(attrs.surface,100) : null,
     shadow: attrs.shadow==="soft" || attrs.shadow==="none" ? attrs.shadow : null,
@@ -67,6 +69,7 @@ export default function BlockStyleLibrary({ open, setOpen, dock, selected, inser
   const preset=(kind:string)=>appearance==="premium"?premiumBox(kind,palette,frame):{appearance:null,frame:frame||null};
   const [mode,setMode] = useState("insert");
   const [pinned,setPinned] = useState(false);
+  const [wide,setWide]=useState(true);
   const finish = () => { if (!pinned) { setFrame(""); setOpen(false); } };
   const [favorites,setFavorites] = useState<string[]>(()=>{
     try {
@@ -124,9 +127,10 @@ export default function BlockStyleLibrary({ open, setOpen, dock, selected, inser
   }
   return <>
     <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>مكتبة أنماط الصناديق</button>
-    {open && dock && createPortal(<section className="block-style-library no-print" aria-label="مكتبة أنماط الصناديق">
+    {open && dock && createPortal(<section className={`block-style-library no-print ${wide?"box-studio-wide":""}`} aria-label="مكتبة أنماط الصناديق">
       <div className="block-style-actions block-style-heading">
-        <strong style={{flex:"1 1 auto"}}>Box Studio 2.0 · معرض الصناديق التعليمية</strong>
+        <strong style={{flex:"1 1 auto"}}>Box Studio 2.1 · معرض الصناديق التعليمية</strong>
+        <button type="button" aria-pressed={wide} onClick={()=>setWide(v=>!v)}>{wide?"عرض جانبي":"توسيع المعرض"}</button>
         <button type="button" aria-pressed={pinned} onClick={()=>setPinned(value=>!value)}>{pinned?"إلغاء التثبيت":"تثبيت"}</button>
         <button type="button" onClick={()=>{setFrame("");setOpen(false);}} aria-label="إغلاق معرض الصناديق">إغلاق ×</button>
       </div>
@@ -146,6 +150,7 @@ export default function BlockStyleLibrary({ open, setOpen, dock, selected, inser
           <option value="apply" disabled={!selected}>تغيير تصميم الصندوق الحالي</option>
         </select></label>
       </div>
+      {appearance==="premium"&&<div className="box-palette-cards" aria-label="الهويات اللونية">{boxPalettes.map(p=><button type="button" key={p.id} aria-pressed={palette===p.id} onClick={()=>setPalette(p.id)}><span className="box-palette-swatches">{[p.primary,p.secondary,p.question,p.accent,p.surface].map((c,i)=><span key={i} style={{background:c}}/>)}</span><span>{p.label}</span></button>)}</div>}
       <div className="block-style-scroll">
       <div className="block-style-actions">
         <button type="button" onClick={()=>{insertSolvedExample();finish();}}>إدراج مثال محلول</button>
@@ -171,10 +176,11 @@ export default function BlockStyleLibrary({ open, setOpen, dock, selected, inser
             data-block-padding={style.attrs.padding ?? undefined}
             data-block-frame={style.attrs.frame ? String(style.attrs.frame) : undefined}
             data-block-surface={style.attrs.surface ?? undefined}
-            data-block-shadow={style.attrs.shadow ?? undefined}
+            data-block-shadow={style.attrs.shadow ?? undefined} data-box-heading-finish={style.attrs.headingFinish==="gradient"?"gradient":undefined}
             style={{
               "--block-surface": style.attrs.surface != null ? `${style.attrs.surface}%` : undefined,
               "--block-accent": style.attrs.accent ?? undefined,
+              "--box-heading":style.attrs.headingColor??undefined,
               "--block-background": style.attrs.background ?? undefined,
               "--block-padding": style.attrs.padding != null ? `${style.attrs.padding}px` : undefined,
               "--block-radius": style.attrs.radius != null ? `${style.attrs.radius}px` : undefined
@@ -197,9 +203,9 @@ export default function BlockStyleLibrary({ open, setOpen, dock, selected, inser
               else notice("حدد صندوقًا لتغيير تصميمه.");
             } else { insert(kind,attrs); finish(); }
           }}>
-            <span className="creative-block" data-education-block={kind} data-box-appearance={appearance==="premium"?"premium":undefined} data-block-frame={preset(kind).frame||undefined} style={appearance==="premium"?{"--block-accent":premiumBox(kind,palette,frame).accent,"--block-background":premiumBox(kind,palette,frame).background,"--block-radius":"10px","--block-padding":"10px"} as CSSProperties:undefined}>
-              <span className="creative-block-label"><span className="academic-block-mark" aria-hidden="true">{blockMark(kind)}</span>{label}</span>
-              <span dir="rtl" className="creative-block-content">{samples[kind] ?? "مثال على تنسيق المحتوى."}</span>
+            <span className="creative-block" data-education-block={kind} data-box-appearance={appearance==="premium"?"premium":undefined} data-block-frame={preset(kind).frame||undefined} data-box-heading-finish={appearance==="premium"?"gradient":undefined} style={appearance==="premium"?{"--block-accent":premiumBox(kind,palette,frame).accent,"--block-background":premiumBox(kind,palette,frame).background,"--block-radius":"10px","--block-padding":"10px"} as CSSProperties:undefined}>
+              <span className="creative-block-label"><span className="academic-block-mark" aria-hidden="true">{blockMark(kind)}</span>{label}{appearance==="premium"&&["example","ministerial-question","exercise"].includes(kind)&&<span className="box-number-tag">1</span>}{appearance==="premium"&&kind==="ministerial-question"&&<span className="box-source-tag">السنة · الدور</span>}</span>
+              <span dir="rtl" className="creative-block-content">{samples[kind] ?? "مثال على تنسيق المحتوى."}{["example","law","exercise","ministerial-question","solution"].includes(kind)&&<span className="box-gallery-equation" dir="ltr">f(x) = x<sup>2</sup> − 4x + 5</span>}</span>
             </span>
           </button>
           <button type="button" className="block-style-favorite" aria-label={`المفضلة: ${label}`}
