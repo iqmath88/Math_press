@@ -9,6 +9,7 @@ export const CreativeBlock = Node.create({
   isolating: true,
   addAttributes() {
     return {
+      appearance: {default:null,parseHTML:el=>el.dataset.boxAppearance==="premium"?"premium":null,renderHTML:attrs=>attrs.appearance==="premium"?{"data-box-appearance":"premium"}:{}},
       kind: {default:"definition",parseHTML:el=>el.dataset.educationBlock,renderHTML:attrs=>({"data-education-block":attrs.kind})},
       title: {default:"",parseHTML:el=>el.dataset.blockTitle ?? "",renderHTML:attrs=>({"data-block-title":attrs.title})},
       hideTitle: {default:false,parseHTML:el=>el.dataset.hideTitle==="true",renderHTML:attrs=>({"data-hide-title":attrs.hideTitle ? "true" : null})},
