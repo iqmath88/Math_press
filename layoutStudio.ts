@@ -1,0 +1,21 @@
+import type {JSONContent} from "@tiptap/core";
+export const layoutPresets=[
+ {id:"equal",label:"عمودان متساويان",weights:[1,1]},
+ {id:"wide-right",label:"واسع يميناً 60/40",weights:[3,2]},
+ {id:"wide-left",label:"واسع يساراً 40/60",weights:[2,3]},
+ {id:"two-thirds-right",label:"شرح يميناً ورسم يساراً 70/30",weights:[7,3]},
+ {id:"two-thirds-left",label:"رسم يميناً وشرح يساراً 30/70",weights:[3,7]},
+ {id:"three",label:"ثلاثة أعمدة",weights:[1,1,1]}
+] as const;
+export function layoutWeights(preset:unknown,count:number):readonly number[]{
+ const p=layoutPresets.find(p=>p.id===preset&&p.weights.length===count);
+ return p?.weights??Array.from({length:count},()=>1);
+}
+export function layoutGap(gap:unknown):number{return typeof gap==="number"&&Number.isFinite(gap)?Math.min(24,Math.max(0,Math.round(gap))):12;}
+export function createLayout(preset:string="equal"):JSONContent{
+ const p=layoutPresets.find(p=>p.id===preset)??layoutPresets[0];
+ return {type:"columns",attrs:{layout:p.id,gap:12,separator:false,align:"start"},content:p.weights.map(()=>({type:"column",content:[{type:"paragraph"}]}))};
+}
+export function flattenLayout(node:JSONContent):JSONContent[]{
+ return (node.content??[]).flatMap(c=>c.content??[]);
+}
