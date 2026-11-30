@@ -2084,3 +2084,32 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
 .cover-studio-grid input[type="checkbox"] {accent-color:#365db4;}
 .cover-studio-grid > aside {scrollbar-gutter:stable;}
 }
+
+/* Graph editor: keep the insertion controls reachable on real tablet viewports. */
+.app-shell .graph-modal.modal, .graph-modal.modal {
+  display:flex; flex-direction:column; width:min(1060px,100%); max-width:100%;
+  max-height:calc(100dvh - 32px); min-height:0; overflow:hidden; box-sizing:border-box;
+  gap:10px; padding:16px;
+}
+.graph-modal .graph-modal-head, .graph-modal .graph-footer {flex:0 0 auto;}
+.graph-modal .graph-modal-body {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  flex:1 1 auto; min-height:0; overflow-y:auto; overflow-x:hidden;
+  overscroll-behavior:contain; align-items:start; gap:16px;
+}
+.graph-modal .graph-side, .graph-modal .graph-items {min-width:0; min-height:0; max-height:none; overflow:visible;}
+.graph-modal .graph-preview {min-width:0; display:flex; justify-content:center; align-items:center; width:100%; overflow:hidden;}
+.graph-modal .graph-box {flex:none; max-width:100%; overflow:hidden;}
+.graph-modal h3 {font-size:14px; margin:4px 0 10px;}
+.graph-modal .graph-help {font-size:12px; line-height:1.5; margin:4px 0; color:inherit;}
+.graph-modal .add-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:8px 0 12px;}
+.graph-modal .add-grid button {min-width:0; min-height:42px; white-space:normal;}
+.graph-modal .gitem-body input:not(.num):not([type=checkbox]) {width:100%; min-width:0; box-sizing:border-box;}
+.graph-modal .graph-footer {margin-top:0; padding-top:10px; border-top:1px solid var(--line); align-items:center;}
+.graph-modal .graph-footer button {min-height:44px;}
+@media(max-width:700px) {
+  .graph-modal.modal {padding:12px; max-height:calc(100dvh - 24px);}
+  .graph-modal .graph-modal-body {grid-template-columns:minmax(0,1fr);}
+  .graph-modal .graph-items {grid-row:1;}
+  .graph-modal .graph-side {grid-row:2;}
+}
