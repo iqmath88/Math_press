@@ -67,6 +67,7 @@ function ItemEditor({ item, error, onChange, onDelete }: {
         <button type="button" className="icon-button danger" aria-label="حذف العنصر" onClick={onDelete}><Trash2 size={16} /></button>
       </div>
       <div className="gitem-body">
+        {item.type === "conic" && <><Field label="المعادلة القياسية للقطع" grow><input {...ltr} value={item.equation} onChange={e=>set({equation:westernDigits(e.target.value)})}/></Field><label className="check"><input type="checkbox" checked={item.features} onChange={e=>set({features:e.target.checked})}/> الرؤوس والبؤر والدليل</label><label className="check"><input type="checkbox" checked={item.dashed} onChange={e=>set({dashed:e.target.checked})}/> متقطع</label></>}
         {item.type === "function" && (<>
           <Field label="الدالة (مثال: x^2-2 أو sin(x) أو sqrt(x))" grow>
             <input {...ltr} value={item.expr} onChange={e => set({ expr: westernDigits(e.target.value) })} />
@@ -149,7 +150,7 @@ export default function GraphDialog({ initial, onSave, onClose }: Props) {
     <div className="modal-backdrop no-print" onClick={onClose}>
       <div className="modal graph-modal graph-studio" role="dialog" aria-modal="true" aria-label="الرسم البياني" onClick={e => e.stopPropagation()}>
         <div className="graph-modal-head">
-          <div><strong>MathPress Graph Studio 1.1</strong><p className="graph-help">{initial?"تعديل الرسم":"رسم بياني / هندسي جديد"} · أدخل معادلة أو نقطة، ثم اعتمد الرسم.</p></div><button type="button" aria-label="إغلاق محرر الرسم" onClick={onClose}>إغلاق</button>
+          <div><strong>MathPress Graph Studio 1.2</strong><p className="graph-help">{initial?"تعديل الرسم":"رسم بياني / هندسي جديد"} · أدخل معادلة أو نقطة، ثم اعتمد الرسم.</p></div><button type="button" aria-label="إغلاق محرر الرسم" onClick={onClose}>إغلاق</button>
         </div>
 
         <div className="graph-studio-toolbar" aria-label="أدوات الرسم"><button type="button" disabled={!past.length} onClick={undo}>تراجع</button><button type="button" disabled={!future.length} onClick={redo}>إعادة</button>{TYPES.map(type=><button key={type} type="button" onClick={()=>addItem(type)}><Plus size={14}/> {ITEM_LABELS[type]}</button>)}<button type="button" onClick={()=>setSettings(v=>!v)} aria-expanded={settings}>إعدادات الرسم</button></div>
@@ -188,7 +189,7 @@ export default function GraphDialog({ initial, onSave, onClose }: Props) {
               <label className="gfield grow"><span>أدخل معادلة أو نقطة</span><input dir="ltr" value={command} onChange={e=>{setCommand(e.target.value);setCommandError("");}} placeholder="y=x^2-2" autoCapitalize="off" spellCheck={false}/></label>
               <button type="submit">إضافة</button>
             </form>
-            <p className="graph-help" dir="ltr">y=x^2-2 · A=(2,3) · x=3 · x^2+y^2=25</p>
+            <p className="graph-help" dir="ltr">y=x^2-2 · A=(2,3) · x=3 · x^2+y^2=25 · x^2/9-y^2/4=1 · y^2=8x</p>
             {commandError&&<p role="alert" className="gerror">{commandError}</p>}
             {items.length===0&&<p className="muted">أدخل معادلة أو اختر أداة من الشريط.</p>}
             {items.map((item,i)=><div className="graph-algebra-item" key={item.id}>
