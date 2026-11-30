@@ -1,3 +1,4 @@
+import {createLayout,layoutPresets,layoutGap} from "./layoutStudio";
 import { Extension, Node, mergeAttributes } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
@@ -31,7 +32,7 @@ declare module "@tiptap/core" {
     direction: { setDirection: (dir: "rtl" | "ltr") => ReturnType };
     fontSize: { setFontSize: (size: string) => ReturnType; unsetFontSize: () => ReturnType };
     pageBreak: { insertPageBreak: () => ReturnType };
-    columns: { insertColumns: () => ReturnType; deleteColumns: () => ReturnType };
+    columns: { insertColumns: (preset?:string) => ReturnType; deleteColumns: () => ReturnType; unwrapColumns: () => ReturnType };
   }
 }
 
@@ -135,7 +136,13 @@ const Column = Node.create({
 const Columns = Node.create({
   name: "columns",
   group: "layoutBlock",
-  content: "column column",
+  content: "column{2,3}",
+  addAttributes(){return {
+    layout:{default:"equal",parseHTML:el=>layoutPresets.some(p=>p.id===el.dataset.layoutPreset)?el.dataset.layoutPreset:"equal",renderHTML:attrs=>({"data-layout-preset":layoutPresets.some(p=>p.id===attrs.layout)?attrs.layout:"equal"})},
+    gap:{default:12,parseHTML:el=>layoutGap(Number(el.dataset.layoutGap??12)),renderHTML:attrs=>({"data-layout-gap":layoutGap(attrs.gap),style:`--layout-gap:${layoutGap(attrs.gap)}px`})},
+    separator:{default:false,parseHTML:el=>el.dataset.layoutSeparator==="true",renderHTML:attrs=>({"data-layout-separator":attrs.separator===true?"true":"false"})},
+    align:{default:"start",parseHTML:el=>el.dataset.layoutAlign==="center"?"center":"start",renderHTML:attrs=>({"data-layout-align":attrs.align==="center"?"center":"start"})}
+  };},
   isolating: true,
   defining: true,
   parseHTML() {
@@ -145,10 +152,15 @@ const Columns = Node.create({
     return ["div", mergeAttributes(HTMLAttributes, { "data-columns": "", class: "columns-block" }), 0];
   },
   addCommands() {
-    const emptyColumn = { type: "column", content: [{ type: "paragraph" }] };
     return {
-      insertColumns: () => ({ commands }) =>
-        commands.insertContent({ type: "columns", content: [emptyColumn, emptyColumn] }),
+      insertColumns: (preset="equal") => ({ commands }) => commands.insertContent(createLayout(preset)),
+      unwrapColumns: () => ({state,tr,dispatch}) => {
+        const {$from}=state.selection;
+        for(let d=$from.depth;d>0;d--){const node=$from.node(d);if(node.type.name!=="columns")continue;
+          const children: import("@tiptap/pm/model").Node[]=[];node.forEach(col=>col.forEach(child=>children.push(child)));
+          if(dispatch)dispatch(tr.replaceWith($from.before(d),$from.after(d),children));return true;
+        }return false;
+      },
       deleteColumns: () => ({ state, tr, dispatch }) => {
         const { $from } = state.selection;
         for (let d = $from.depth; d > 0; d--) {
