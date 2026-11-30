@@ -29,7 +29,7 @@ function Preview({ spec, valid }: { spec: GraphSpec; valid: boolean }) {
   const aspect = valid ? graphAspect(spec) : 1;
   return (
     <div className="graph-preview">
-      <div ref={ref} className="graph-box" style={{ aspectRatio: String(aspect), width: "100%" }} />
+      <div ref={ref} className="graph-box" style={{ aspectRatio: String(aspect), width: `min(100%, ${Math.min(420, 300 * aspect)}px, ${Math.min(46, 34 * aspect)}dvh)` }} />
     </div>
   );
 }
@@ -127,11 +127,12 @@ export default function GraphDialog({ initial, onSave, onClose }: Props) {
     <div className="modal-backdrop no-print" onClick={onClose}>
       <div className="modal graph-modal" role="dialog" aria-modal="true" aria-label="الرسم البياني" onClick={e => e.stopPropagation()}>
         <div className="graph-modal-head">
-          <strong>{initial ? "تعديل الرسم" : "رسم بياني / هندسي جديد"}</strong>
+          <div><strong>{initial ? "تعديل الرسم" : "رسم بياني / هندسي جديد"}</strong><p className="graph-help">اختر عناصر الرسم، عدّل المعادلة والإحداثيات، ثم اضغط إدراج الرسم.</p></div><button type="button" aria-label="إغلاق محرر الرسم" onClick={onClose}>إغلاق</button>
         </div>
 
         <div className="graph-modal-body">
-          <div className="graph-side">
+          <div className="graph-side" aria-label="معاينة وإعدادات الرسم">
+            <h3>المعاينة المباشرة</h3>
             <Preview spec={spec} valid={!hasError} />
             {specError && <div className="gerror" role="alert">{specError}</div>}
             <div className="grow-row">
@@ -154,7 +155,13 @@ export default function GraphDialog({ initial, onSave, onClose }: Props) {
             <Field label="عنوان تحت الرسم (اختياري)" grow><input value={caption} onChange={e => setCaption(westernDigits(e.target.value))} /></Field>
           </div>
 
-          <div className="graph-items">
+          <div className="graph-items" aria-label="عناصر الرسم">
+            <h3>عناصر الرسم والمعادلات</h3><p className="graph-help">مثال: اكتب x^2-2 لرسم قطع مكافئ، أو أضف نقاطاً وأشكالاً من القائمة.</p>
+            <div className="add-grid">
+              {TYPES.map(type => (
+                <button key={type} type="button" onClick={() => addItem(type)}><Plus size={14} /> {ITEM_LABELS[type]}</button>
+              ))}
+            </div>
             {items.length === 0 && <p className="muted">لا توجد عناصر. أضف دالة أو شكلًا من الأزرار أدناه.</p>}
             {items.map((item, i) => (
               <ItemEditor
@@ -163,15 +170,11 @@ export default function GraphDialog({ initial, onSave, onClose }: Props) {
                 onDelete={() => setItems(list => list.filter((_, j) => j !== i))}
               />
             ))}
-            <div className="add-grid">
-              {TYPES.map(type => (
-                <button key={type} type="button" onClick={() => addItem(type)}><Plus size={14} /> {ITEM_LABELS[type]}</button>
-              ))}
-            </div>
+
           </div>
         </div>
 
-        <div className="modal-actions">
+        <div className="modal-actions graph-footer">
           <button type="button" className="primary-action" disabled={hasError} onClick={() => onSave(spec)}>
             {initial ? "حفظ التعديل" : "إدراج الرسم"}
           </button>
