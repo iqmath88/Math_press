@@ -656,7 +656,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
             }} />
           {selected && <fieldset className="selected-box-properties">
             <legend>خصائص الصندوق</legend>
-            <label>التصميم <select value={selected.node.attrs.appearance==="premium"?"premium":"legacy"} onChange={e=>editBlock(e.target.value==="premium"?premiumBox(selected.node.attrs.kind,"royal",selected.node.attrs.frame):{appearance:null})}><option value="legacy">التصميم السابق</option><option value="premium">Box Studio 2.0</option></select></label>
+            <label>التصميم <select value={selected.node.attrs.appearance==="premium"?"premium":"legacy"} onChange={e=>editBlock(e.target.value==="premium"?premiumBox(selected.node.attrs.kind,"royal",selected.node.attrs.frame):{appearance:null})}><option value="legacy">التصميم السابق</option><option value="premium">Box Studio 2.1</option></select></label>
             <label>تطبيق هوية <select aria-label="تطبيق هوية الصندوق" value="" onChange={e=>{if(e.target.value)editBlock(premiumBox(selected.node.attrs.kind,e.target.value,selected.node.attrs.frame));}}><option value="">اختر هوية</option>{boxPalettes.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
             <label>النوع <select value={selected.node.attrs.kind} onChange={event=>editBlock({kind:event.target.value})}>
               {blockTypes.map(([id,label]) => <option key={id} value={id}>{label}</option>)}
@@ -672,8 +672,9 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
             </select></label>
             <label>حجم خط الصندوق <input type="number" min={10} max={30} value={selected.node.attrs.size ?? ""}
               onChange={event=>{const size=event.target.valueAsNumber;editBlock({size:Number.isInteger(size)?Math.max(10,Math.min(30,size)):null});}} /></label>
-            {selected.node.attrs.kind==="example" && <label>رقم المثال <input inputMode="numeric" maxLength={8}
+            {["example","ministerial-question","exercise","homework","custom"].includes(selected.node.attrs.kind) && <label>رقم السؤال / المثال <input inputMode="numeric" maxLength={8}
               value={selected.node.attrs.exampleNumber ?? ""} onChange={event=>editBlock({exampleNumber:westernDigits(event.target.value).replace(/[^0-9]/g,"") || null})} /></label>}
+            {selected.node.attrs.appearance==="premium"&&<><label>لون العنوان <input type="color" value={selected.node.attrs.headingColor??selected.node.attrs.accent??"#17477d"} onChange={e=>editBlock({headingColor:e.target.value})}/></label><label>تعبئة العنوان <select value={selected.node.attrs.headingFinish??""} onChange={e=>editBlock({headingFinish:e.target.value||null})}><option value="">لون ثابت</option><option value="gradient">تدرج لوني</option></select></label><label>السنة والدور / الشارة <input maxLength={80} value={selected.node.attrs.sourceTag??""} onChange={e=>editBlock({sourceTag:e.target.value||null})} placeholder="2023 · التمهيدي"/></label></>}
             <label>اللون <input type="color" value={selected.node.attrs.accent ?? "#193c6b"} onChange={event=>editBlock({accent:event.target.value})}/></label>
             <label>الخلفية <input type="color" value={selected.node.attrs.background ?? "#eef4fa"} onChange={event=>editBlock({background:event.target.value})}/></label>
             <label>الحشوة <input type="number" min={0} max={48} value={selected.node.attrs.padding ?? ""} onChange={event=> {
@@ -698,7 +699,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
                 editor.chain().focus().insertContentAt(exampleSection.pos+exampleSection.parent.content.size,note).run();
               }}>إضافة ملاحظة للمثال</button>
             </>}
-            <button type="button" onClick={() => editBlock({appearance:null,title:"",accent:null,background:null,padding:null,radius:null,hideTitle:false,frame:null,font:null,size:null,surface:null,shadow:null})}>استعادة التنسيق</button>
+            <button type="button" onClick={() => editBlock({appearance:null,headingColor:null,headingFinish:null,sourceTag:null,title:"",accent:null,background:null,padding:null,radius:null,hideTitle:false,frame:null,font:null,size:null,surface:null,shadow:null})}>استعادة التنسيق</button>
             <button type="button" onClick={() => {
               const block = findBlock();
               if (block) editor.chain().focus().insertContentAt(block.pos + block.node.nodeSize,block.node.toJSON()).run();
