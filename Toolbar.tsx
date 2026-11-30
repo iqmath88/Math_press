@@ -1,3 +1,4 @@
+import {layoutPresets} from "./layoutStudio";
 import { Save } from "lucide-react";
 import QuickCommands, { type QuickCommand } from "./QuickCommands";
 import { educationBlock, solvedExample } from "./creativeDesign";
@@ -404,6 +405,8 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
             </Group>
             <Group title="تخطيط">
               <Big label="كتلة بعمودين" text="عمودان" onClick={() => chain().insertColumns().run()}><Columns2 size={24} /></Big>
+              <select aria-label="قوالب Layout Studio" value="" onChange={e=>{if(e.target.value)chain().insertColumns(e.target.value).run();}}><option value="">Layout Studio · توزيع المحتوى</option>{layoutPresets.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select>
+              {editor.isActive("columns")&&<button type="button" onClick={()=>chain().unwrapColumns().run()}>فك الأعمدة مع حفظ المحتوى</button>}
               <Big label="خط فاصل" text="خط فاصل" onClick={() => chain().setHorizontalRule().run()}><Minus size={24} /></Big>
               <Big label="فاصل صفحة" text="فاصل صفحة" onClick={() => chain().insertPageBreak().run()}><SeparatorHorizontal size={24} /></Big>
             </Group>

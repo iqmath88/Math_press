@@ -1,3 +1,5 @@
+import {layoutPresets} from "./layoutStudio";
+import {premiumBox,boxPalettes} from "./boxStudio";
 import { pageFrameUrl } from "./pageFrame";
 import { Palette } from "lucide-react";
 import {createWatermarkLayer,watermarkOnPage} from "./watermark";
@@ -13,7 +15,7 @@ import type { JSONContent } from "@tiptap/core";
 import type { MathfieldElement } from "mathlive";
 import { paperDimensions, type MathPressDocument } from "./types";
 import StudioMediaControls from "./StudioMediaControls";
-import { blockTypes, blockFonts, blockFrames, designVariables, designs, educationBlock, solvedExample, type PublishingIdentity } from "./creativeDesign";
+import { blockTypes, blockFonts, blockFrames, designVariables, designs, educationBlock, solvedExample, premiumSolvedExample, premiumExampleSection, type PublishingIdentity } from "./creativeDesign";
 import { createEditorSnapshot } from "./editorSnapshot";
 import { normalizeDocumentNumbers, WesternNumerals, westernDigits } from "./numerals";
 import { SmartMathInput } from "./SmartMathInput";
@@ -435,6 +437,9 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
 
   const findBlock = (outermost = false) => educationalBlock(editor.state.selection, outermost);
   const selected = findBlock();
+  const currentLayout=(()=>{const {$from}=editor.state.selection;for(let d=$from.depth;d>0;d--)if($from.node(d).type.name==="columns")return {node:$from.node(d),pos:$from.before(d)};return null;})();
+  const updateLayout=(attrs:Record<string,unknown>)=>{if(!currentLayout)return;editor.view.dispatch(editor.state.tr.setNodeMarkup(currentLayout.pos,undefined,{...currentLayout.node.attrs,...attrs}));};
+
   const mediaSelected = isMediaSelection(editor.state.selection);
   const editBlock = (attrs: Record<string, unknown>) => {
     const block = findBlock();
@@ -443,7 +448,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
   const exampleSection = (() => {
     if (!selected) return null;
     const at = editor.state.doc.resolve(selected.pos);
-    return at.parent.type.name === "educationBlock" && at.parent.attrs.kind === "example"
+    return at.parent.type.name === "educationBlock" && (at.parent.attrs.kind === "example" || at.parent.attrs.exampleRole === "solution")
       ? { parent:at.parent, pos:at.start(), index:at.index() } : null;
   })();
   const moveExampleSection = (direction: -1 | 1) => {
@@ -617,6 +622,13 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
       {showParagraphFormat && <ParagraphFormatDialog editor={editor} close={() => setShowParagraphFormat(false)} />}
       {showStyles && <StyleManager key={doc.id} overrides={doc.educationalStyles ?? []}
         onChange={onStyles} onApply={id => applyEducationalStyle(editor, id)} onClose={() => setShowStyles(false)} />}
+      {!focusMode&&!printOptions&&currentLayout&&<section className="layout-studio-controls no-print" aria-label="خصائص توزيع المحتوى">
+        <strong>Layout Studio</strong><label>نسبة الأعمدة <select value={currentLayout.node.attrs.layout} onChange={e=>updateLayout({layout:e.target.value})}>{layoutPresets.filter(p=>p.weights.length===currentLayout.node.childCount).map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
+        <label>الفاصل (px) <input type="number" min={0} max={24} value={currentLayout.node.attrs.gap} onChange={e=>{const n=e.target.valueAsNumber;if(Number.isFinite(n))updateLayout({gap:Math.min(24,Math.max(0,n))});}}/></label>
+        <label><input type="checkbox" checked={currentLayout.node.attrs.separator} onChange={e=>updateLayout({separator:e.target.checked})}/> خط بين الأعمدة</label>
+        <label>المحاذاة <select value={currentLayout.node.attrs.align} onChange={e=>updateLayout({align:e.target.value})}><option value="start">أعلى</option><option value="center">وسط</option></select></label>
+        <button type="button" onClick={()=>editor.chain().focus().unwrapColumns().run()}>فك التخطيط دون حذف المحتوى</button>
+      </section>}
       {!focusMode && !printOptions && (showCreative || selected || mediaSelected || showBoxGallery) && <section className="creative-tools no-print" aria-label="أدوات Creative Studio">
         {(mediaSelected || selected || showCreative) && <StudioMediaControls editor={editor} onNotice={onNotice}
           showShapePicker={showCreative || !!selected} />}
@@ -634,7 +646,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
               if (!editor.chain().focus().wrapIn("educationBlock",{kind,...attrs}).run())
                 onNotice("تعذر إحاطة هذا التحديد. اختر فقرات من المستوى نفسه.");
             }}
-            insertSolvedExample={() => {
+            insertSolvedExample={(palette,detailed) => {
               let number=0;
               editor.state.doc.descendants(node=>{
                 if (node.type.name==="educationBlock" && node.attrs.kind==="example" && /^[0-9]+$/.test(node.attrs.exampleNumber ?? ""))
@@ -642,8 +654,8 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
               });
               const target=findBlock(true);
               const edit=editor.chain().focus();
-              if(target) edit.insertContentAt(target.pos+target.node.nodeSize,solvedExample(number+1)).run();
-              else edit.insertContent(solvedExample(number+1)).run();
+              if(target) edit.insertContentAt(target.pos+target.node.nodeSize,(palette?premiumSolvedExample(number+1,palette,detailed):solvedExample(number+1))).run();
+              else edit.insertContent((palette?premiumSolvedExample(number+1,palette,detailed):solvedExample(number+1))).run();
             }}
             insert={(kind, attrs) => {
               const block = educationBlock(kind);
@@ -655,6 +667,8 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
             }} />
           {selected && <fieldset className="selected-box-properties">
             <legend>خصائص الصندوق</legend>
+            <label>التصميم <select value={selected.node.attrs.appearance==="premium"?"premium":"legacy"} onChange={e=>editBlock(e.target.value==="premium"?premiumBox(selected.node.attrs.kind,"royal",selected.node.attrs.frame):{appearance:null})}><option value="legacy">التصميم السابق</option><option value="premium">Box Studio 2.1</option></select></label>
+            <label>تطبيق هوية <select aria-label="تطبيق هوية الصندوق" value="" onChange={e=>{if(e.target.value)editBlock(premiumBox(selected.node.attrs.kind,e.target.value,selected.node.attrs.frame));}}><option value="">اختر هوية</option>{boxPalettes.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
             <label>النوع <select value={selected.node.attrs.kind} onChange={event=>editBlock({kind:event.target.value})}>
               {blockTypes.map(([id,label]) => <option key={id} value={id}>{label}</option>)}
             </select></label>
@@ -669,8 +683,9 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
             </select></label>
             <label>حجم خط الصندوق <input type="number" min={10} max={30} value={selected.node.attrs.size ?? ""}
               onChange={event=>{const size=event.target.valueAsNumber;editBlock({size:Number.isInteger(size)?Math.max(10,Math.min(30,size)):null});}} /></label>
-            {selected.node.attrs.kind==="example" && <label>رقم المثال <input inputMode="numeric" maxLength={8}
+            {["example","ministerial-question","exercise","homework","custom"].includes(selected.node.attrs.kind) && <label>رقم السؤال / المثال <input inputMode="numeric" maxLength={8}
               value={selected.node.attrs.exampleNumber ?? ""} onChange={event=>editBlock({exampleNumber:westernDigits(event.target.value).replace(/[^0-9]/g,"") || null})} /></label>}
+            {selected.node.attrs.appearance==="premium"&&<><label>لون العنوان <input type="color" value={selected.node.attrs.headingColor??selected.node.attrs.accent??"#17477d"} onChange={e=>editBlock({headingColor:e.target.value})}/></label><label>تعبئة العنوان <select value={selected.node.attrs.headingFinish??""} onChange={e=>editBlock({headingFinish:e.target.value||null})}><option value="">لون ثابت</option><option value="gradient">تدرج لوني</option></select></label><label>السنة والدور / الشارة <input maxLength={80} value={selected.node.attrs.sourceTag??""} onChange={e=>editBlock({sourceTag:e.target.value||null})} placeholder="2023 · التمهيدي"/></label></>}
             <label>اللون <input type="color" value={selected.node.attrs.accent ?? "#193c6b"} onChange={event=>editBlock({accent:event.target.value})}/></label>
             <label>الخلفية <input type="color" value={selected.node.attrs.background ?? "#eef4fa"} onChange={event=>editBlock({background:event.target.value})}/></label>
             <label>الحشوة <input type="number" min={0} max={48} value={selected.node.attrs.padding ?? ""} onChange={event=> {
@@ -687,15 +702,18 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
               editBlock({radius:Number.isInteger(value) ? Math.max(0,Math.min(30,value)) : null});
             }}/></label>
             <label><input type="checkbox" checked={selected.node.attrs.hideTitle} onChange={event=>editBlock({hideTitle:event.target.checked})}/> إخفاء العنوان</label>
+            {selected.node.attrs.exampleRole==="solution"&&<button type="button" onClick={()=>{const b=findBlock();if(b)editor.chain().focus().insertContentAt(b.pos+b.node.nodeSize-1,premiumExampleSection("step",b.node.attrs.examplePalette??"royal")).run();}}>إضافة خطوة حل</button>}
+            {selected.node.attrs.exampleRole==="step"&&<button type="button" onClick={()=>{const b=findBlock();if(b)editor.chain().focus().insertContentAt(b.pos+b.node.nodeSize,premiumExampleSection("step",b.node.attrs.examplePalette??"royal")).run();}}>إضافة خطوة تالية</button>}
+            {selected.node.attrs.exampleRole==="root"&&<button type="button" onClick={()=>{const b=findBlock();if(b)editor.chain().focus().insertContentAt(b.pos+b.node.nodeSize-1,premiumExampleSection("note",b.node.attrs.examplePalette??"royal")).run();}}>إضافة ملاحظة للمثال</button>}
             {exampleSection && <>
               <button type="button" disabled={exampleSection.index===0} onClick={()=>moveExampleSection(-1)}>تقديم القسم</button>
               <button type="button" disabled={exampleSection.index===exampleSection.parent.childCount-1} onClick={()=>moveExampleSection(1)}>تأخير القسم</button>
-              <button type="button" onClick={()=>{
-                const note=educationBlock("note");
+              {exampleSection.parent.attrs.exampleRole!=="solution"&&<button type="button" onClick={()=>{
+                const note=exampleSection.parent.attrs.exampleRole==="root"?premiumExampleSection("note",exampleSection.parent.attrs.examplePalette??"royal"):educationBlock("note");
                 editor.chain().focus().insertContentAt(exampleSection.pos+exampleSection.parent.content.size,note).run();
-              }}>إضافة ملاحظة للمثال</button>
+              }}>إضافة ملاحظة للمثال</button>}
             </>}
-            <button type="button" onClick={() => editBlock({title:"",accent:null,background:null,padding:null,radius:null,hideTitle:false,frame:null,font:null,size:null,surface:null,shadow:null})}>استعادة التنسيق</button>
+            <button type="button" onClick={() => editBlock({appearance:null,headingColor:null,headingFinish:null,sourceTag:null,title:"",accent:null,background:null,padding:null,radius:null,hideTitle:false,frame:null,font:null,size:null,surface:null,shadow:null})}>استعادة التنسيق</button>
             <button type="button" onClick={() => {
               const block = findBlock();
               if (block) editor.chain().focus().insertContentAt(block.pos + block.node.nodeSize,block.node.toJSON()).run();
