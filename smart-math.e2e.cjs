@@ -13,9 +13,23 @@ const examples = [
 ];
 const block = String.raw`\frac{dy}{dx}=3x^2`;
 
+// Startup is a separate phase from the five-second editing interaction budget.
+// Do not retry clicks or suppress failures; wait for actual editor readiness.
+async function openReadyEditor(page) {
+  const start = performance.now();
+  await page.goto(base, {waitUntil:"domcontentloaded"});
+  await page.waitForFunction(() => {
+    const root = document.querySelector(".editor-source .tiptap");
+    return !!root?.editor && !root.editor.isDestroyed && root.isConnected;
+  }, undefined, {timeout:30000});
+  const blank = page.getByRole("button", {name:"مستند فارغ",exact:true});
+  await blank.click({timeout:30000});
+  await page.locator(".editor-source .tiptap p").first().waitFor({state:"visible",timeout:30000});
+  console.log("editor startup ms", Math.round(performance.now()-start));
+}
+
 async function check(page, capture) {
-  await page.goto(base);
-  await page.getByRole("button", { name: "مستند فارغ", exact: true }).click();
+  await openReadyEditor(page);
   const editor = page.locator(".editor-source .tiptap");
   await editor.locator("p").first().click();
   const before = "نبدأ بالمعادلة ";
@@ -233,9 +247,8 @@ async function visualTools(page, editor, blank, paste) {
 }
 
 async function edgeCases(page) {
-  await page.goto(base);
+  await openReadyEditor(page);
   const blank = () => page.getByRole("button", {name:"مستند فارغ", exact:true}).click();
-  await blank();
   const editor = page.locator(".editor-source .tiptap");
   const paragraph = () => editor.locator("p").first();
   await paragraph().click();
