@@ -1,5 +1,6 @@
 import { westernDigits } from "./numerals";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { parseGraphCommand, graphItemSummary } from "./graphStudioParser";
 import { Plus, Trash2 } from "lucide-react";
 import { mountGraph, type GraphHandle } from "./graph";
 import {
@@ -105,6 +106,12 @@ function ItemEditor({ item, error, onChange, onDelete }: {
 export default function GraphDialog({ initial, onSave, onClose }: Props) {
   const base = useMemo(() => initial ?? defaultGraphSpec(), [initial]);
   const [items, setItems] = useState<GraphItem[]>(base.items);
+  const [command,setCommand]=useState("");
+  const [commandError,setCommandError]=useState("");
+  const [expanded,setExpanded]=useState<string|null>(null);
+  const [settings,setSettings]=useState(false);
+  const [hidden,setHidden]=useState<Set<string>>(new Set());
+  const submitCommand=()=>{try{const item=parseGraphCommand(command,items);setItems(v=>[...v,item]);setCommand("");setCommandError("");setExpanded(null);}catch(e){setCommandError(e instanceof Error?e.message:"تعذر قراءة التعبير");}};
   const [range, setRange] = useState({ xmin: String(base.xmin), xmax: String(base.xmax), ymin: String(base.ymin), ymax: String(base.ymax) });
   const [axes, setAxes] = useState(base.axes);
   const [grid, setGrid] = useState(base.grid);
@@ -121,21 +128,25 @@ export default function GraphDialog({ initial, onSave, onClose }: Props) {
   const itemErrors = items.map(validateItem);
   const hasError = !!specError || itemErrors.some(Boolean);
 
-  const addItem = (type: GraphItemType) => setItems(list => [...list, newItem(type, list.length)]);
+  const addItem = (type: GraphItemType) => {const item=newItem(type,items.length);setItems(list=>[...list,item]);setExpanded(item.id);};
+  const zoom=(factor:number)=>setRange(v=>{const x=(Number(v.xmin)+Number(v.xmax))/2,y=(Number(v.ymin)+Number(v.ymax))/2,dx=(Number(v.xmax)-Number(v.xmin))*factor/2,dy=(Number(v.ymax)-Number(v.ymin))*factor/2;return dx>1e-6&&dy>1e-6&&dx<1e8&&dy<1e8?{xmin:String(x-dx),xmax:String(x+dx),ymin:String(y-dy),ymax:String(y+dy)}:v;});
+  const pan=(x:number,y:number)=>setRange(v=>{const dx=(Number(v.xmax)-Number(v.xmin))*x,dy=(Number(v.ymax)-Number(v.ymin))*y;return {xmin:String(Number(v.xmin)+dx),xmax:String(Number(v.xmax)+dx),ymin:String(Number(v.ymin)+dy),ymax:String(Number(v.ymax)+dy)};});
 
   return (
     <div className="modal-backdrop no-print" onClick={onClose}>
-      <div className="modal graph-modal" role="dialog" aria-modal="true" aria-label="الرسم البياني" onClick={e => e.stopPropagation()}>
+      <div className="modal graph-modal graph-studio" role="dialog" aria-modal="true" aria-label="الرسم البياني" onClick={e => e.stopPropagation()}>
         <div className="graph-modal-head">
-          <div><strong>{initial ? "تعديل الرسم" : "رسم بياني / هندسي جديد"}</strong><p className="graph-help">اختر عناصر الرسم، عدّل المعادلة والإحداثيات، ثم اضغط إدراج الرسم.</p></div><button type="button" aria-label="إغلاق محرر الرسم" onClick={onClose}>إغلاق</button>
+          <div><strong>MathPress Graph Studio 1.0</strong><p className="graph-help">{initial?"تعديل الرسم":"رسم بياني / هندسي جديد"} · أدخل معادلة أو نقطة، ثم اعتمد الرسم.</p></div><button type="button" aria-label="إغلاق محرر الرسم" onClick={onClose}>إغلاق</button>
         </div>
 
+        <div className="graph-studio-toolbar" aria-label="أدوات الرسم">{TYPES.map(type=><button key={type} type="button" onClick={()=>addItem(type)}><Plus size={14}/> {ITEM_LABELS[type]}</button>)}<button type="button" onClick={()=>setSettings(v=>!v)} aria-expanded={settings}>إعدادات الرسم</button></div>
         <div className="graph-modal-body">
           <div className="graph-side" aria-label="معاينة وإعدادات الرسم">
             <h3>المعاينة المباشرة</h3>
-            <Preview spec={spec} valid={!hasError} />
+            <Preview spec={{...spec,items:items.filter(i=>!hidden.has(i.id)&&!validateItem(i))}} valid={!specError} />
+            <div className="graph-view-controls" aria-label="تحريك وتكبير الرسم"><button type="button" onClick={()=>zoom(.8)} aria-label="تكبير الرسم">+</button><button type="button" onClick={()=>zoom(1.25)} aria-label="تصغير الرسم">−</button>{([[0,.2,"↑"],[-.2,0,"←"],[.2,0,"→"],[0,-.2,"↓"]] as const).map(([x,y,t])=><button key={t} type="button" onClick={()=>pan(x,y)}>{t}</button>)}<button type="button" onClick={()=>setRange({xmin:"-5",xmax:"5",ymin:"-5",ymax:"5"})}>إعادة تمركز</button></div>
             {specError && <div className="gerror" role="alert">{specError}</div>}
-            <div className="grow-row">
+            <div hidden={!settings} className="graph-advanced-settings"><div className="grow-row">
               {(["xmin", "xmax", "ymin", "ymax"] as const).map(k => (
                 <Field key={k} label={{ xmin: "x الأصغر", xmax: "x الأكبر", ymin: "y الأصغر", ymax: "y الأكبر" }[k]}>
                   <input dir="ltr" className="num" inputMode="decimal" value={range[k]} onChange={e => setRange(r => ({ ...r, [k]: westernDigits(e.target.value) }))} />
@@ -152,25 +163,27 @@ export default function GraphDialog({ initial, onSave, onClose }: Props) {
                 </select>
               </Field>
             </div>
-            <Field label="عنوان تحت الرسم (اختياري)" grow><input value={caption} onChange={e => setCaption(westernDigits(e.target.value))} /></Field>
+            <Field label="عنوان تحت الرسم (اختياري)" grow><input value={caption} onChange={e => setCaption(westernDigits(e.target.value))} /></Field></div>
           </div>
 
           <div className="graph-items" aria-label="عناصر الرسم">
-            <h3>عناصر الرسم والمعادلات</h3><p className="graph-help">مثال: اكتب x^2-2 لرسم قطع مكافئ، أو أضف نقاطاً وأشكالاً من القائمة.</p>
-            <div className="add-grid">
-              {TYPES.map(type => (
-                <button key={type} type="button" onClick={() => addItem(type)}><Plus size={14} /> {ITEM_LABELS[type]}</button>
-              ))}
-            </div>
-            {items.length === 0 && <p className="muted">لا توجد عناصر. أضف دالة أو شكلًا من الأزرار أدناه.</p>}
-            {items.map((item, i) => (
-              <ItemEditor
-                key={item.id} item={item} error={itemErrors[i]}
-                onChange={next => setItems(list => list.map((x, j) => (j === i ? next : x)))}
-                onDelete={() => setItems(list => list.filter((_, j) => j !== i))}
-              />
-            ))}
-
+            <h3>الجبر · عناصر الرسم</h3>
+            <form className="graph-command" onSubmit={e=>{e.preventDefault();submitCommand();}}>
+              <label className="gfield grow"><span>أدخل معادلة أو نقطة</span><input dir="ltr" value={command} onChange={e=>{setCommand(e.target.value);setCommandError("");}} placeholder="y=x^2-2" autoCapitalize="off" spellCheck={false}/></label>
+              <button type="submit">إضافة</button>
+            </form>
+            <p className="graph-help" dir="ltr">y=x^2-2 · A=(2,3) · x=3 · x^2+y^2=25</p>
+            {commandError&&<p role="alert" className="gerror">{commandError}</p>}
+            {items.length===0&&<p className="muted">أدخل معادلة أو اختر أداة من الشريط.</p>}
+            {items.map((item,i)=><div className="graph-algebra-item" key={item.id}>
+              <div className="graph-algebra-row"><button type="button" className="graph-visibility" style={{background:hidden.has(item.id)?"transparent":item.color,borderColor:item.color}} aria-label={hidden.has(item.id)?"إظهار العنصر":"إخفاء العنصر"} aria-pressed={!hidden.has(item.id)} onClick={()=>setHidden(v=>{const next=new Set(v);if(next.has(item.id))next.delete(item.id);else next.add(item.id);return next;})}/>
+              <span dir="ltr" className="graph-expression">{graphItemSummary(item)}</span>
+              <button type="button" aria-expanded={expanded===item.id} onClick={()=>setExpanded(v=>v===item.id?null:item.id)}>تعديل</button>
+              <button type="button" aria-label="حذف عنصر جبري" onClick={()=>setItems(v=>v.filter(x=>x.id!==item.id))}><Trash2 size={16}/></button></div>
+              {itemErrors[i]&&expanded!==item.id&&<p className="gerror" role="alert">{itemErrors[i]}</p>}
+              {expanded===item.id&&<ItemEditor item={item} error={itemErrors[i]} onChange={next=>setItems(v=>v.map(x=>x.id===item.id?next:x))} onDelete={()=>setItems(v=>v.filter(x=>x.id!==item.id))}/>}
+            </div>)}
+            <p className="graph-help">الإخفاء للمعاينة فقط؛ جميع العناصر ستُحفظ في المستند.</p>
           </div>
         </div>
 
