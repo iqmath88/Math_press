@@ -1,3 +1,4 @@
+import {layoutPresets} from "./layoutStudio";
 import {premiumBox,boxPalettes} from "./boxStudio";
 import { pageFrameUrl } from "./pageFrame";
 import { Palette } from "lucide-react";
@@ -436,6 +437,9 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
 
   const findBlock = (outermost = false) => educationalBlock(editor.state.selection, outermost);
   const selected = findBlock();
+  const currentLayout=(()=>{const {$from}=editor.state.selection;for(let d=$from.depth;d>0;d--)if($from.node(d).type.name==="columns")return {node:$from.node(d),pos:$from.before(d)};return null;})();
+  const updateLayout=(attrs:Record<string,unknown>)=>{if(!currentLayout)return;editor.view.dispatch(editor.state.tr.setNodeMarkup(currentLayout.pos,undefined,{...currentLayout.node.attrs,...attrs}));};
+
   const mediaSelected = isMediaSelection(editor.state.selection);
   const editBlock = (attrs: Record<string, unknown>) => {
     const block = findBlock();
@@ -618,6 +622,13 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
       {showParagraphFormat && <ParagraphFormatDialog editor={editor} close={() => setShowParagraphFormat(false)} />}
       {showStyles && <StyleManager key={doc.id} overrides={doc.educationalStyles ?? []}
         onChange={onStyles} onApply={id => applyEducationalStyle(editor, id)} onClose={() => setShowStyles(false)} />}
+      {!focusMode&&!printOptions&&currentLayout&&<section className="layout-studio-controls no-print" aria-label="خصائص توزيع المحتوى">
+        <strong>Layout Studio</strong><label>نسبة الأعمدة <select value={currentLayout.node.attrs.layout} onChange={e=>updateLayout({layout:e.target.value})}>{layoutPresets.filter(p=>p.weights.length===currentLayout.node.childCount).map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
+        <label>الفاصل (px) <input type="number" min={0} max={24} value={currentLayout.node.attrs.gap} onChange={e=>{const n=e.target.valueAsNumber;if(Number.isFinite(n))updateLayout({gap:Math.min(24,Math.max(0,n))});}}/></label>
+        <label><input type="checkbox" checked={currentLayout.node.attrs.separator} onChange={e=>updateLayout({separator:e.target.checked})}/> خط بين الأعمدة</label>
+        <label>المحاذاة <select value={currentLayout.node.attrs.align} onChange={e=>updateLayout({align:e.target.value})}><option value="start">أعلى</option><option value="center">وسط</option></select></label>
+        <button type="button" onClick={()=>editor.chain().focus().unwrapColumns().run()}>فك التخطيط دون حذف المحتوى</button>
+      </section>}
       {!focusMode && !printOptions && (showCreative || selected || mediaSelected || showBoxGallery) && <section className="creative-tools no-print" aria-label="أدوات Creative Studio">
         {(mediaSelected || selected || showCreative) && <StudioMediaControls editor={editor} onNotice={onNotice}
           showShapePicker={showCreative || !!selected} />}
