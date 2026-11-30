@@ -2285,3 +2285,9 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
 .layout-studio-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 12px;border-bottom:1px solid var(--studio-rule,#bfcde0);}
 .layout-studio-controls label{display:inline-flex;align-items:center;gap:4px;}
 .layout-studio-controls input[type="number"]{width:4em;}
+
+/* Triangle Studio: compact controls, touch-friendly on iPad. */
+.triangle-studio { display:flex; flex-wrap:wrap; align-items:center; gap:8px; flex-basis:100%; padding:8px; border:1px solid var(--studio-rule,#bfcde0); border-radius:8px; }
+.triangle-studio > strong {flex-basis:100%;}
+.triangle-studio label {display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;}
+@media (pointer:coarse){.triangle-studio :is(select,input:not([type=checkbox])){min-height:44px;font-size:16px;max-width:100%;}.triangle-studio label:has(input[type=checkbox]){min-height:44px;}}
