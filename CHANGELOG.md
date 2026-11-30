@@ -1,5 +1,14 @@
 # سجل تغييرات MathPress
 
+## v0.8.0-rc.4 — Stability & Quality Assurance (2026-11-30)
+
+- Run advanced recovery, page design, creative studio, Word import and repeated smart-math checks on main; require build and all smart-math jobs before GitHub Pages deployment.
+- Add Chromium/WebKit cover studio end-to-end checks for free design, photo editing, undo/redo, 300/600 DPI PDF and persistence. Give DPI control an explicit accessible label.
+- Separate startup readiness from the five-second math interaction timeout without retries or reduced round counts.
+- Extend the PDF benchmark to 150/216/300/450/600 DPI, page size and aggregate raster area checks, Linux browser process-tree RSS and JSON reports. Large-document benchmark results remain pending; aggregate image area is not proof of seam-free coverage.
+- Verified application checkpoint `25d98d25bd996426fc7c3d1f8734bd18c6252d17`: all four repeated editing jobs, build and Pages deployment passed ([CI](https://github.com/iqmath88/Math_press/actions/runs/46367203072)).
+- Keep release-candidate status pending physical iPad/Windows, printed output, backup resilience and performance acceptance. Version metadata is synchronized to 0.8.0-rc.4; verify its separate deployment before claiming that label is live.
+
 ## Cover Studio 5.1 — Professional Creative Edition (RC.3 preview)
 
 - Add 12 cover templates, editable independent layers, custom photo/text/shape elements, blank canvas and original-resolution image storage.
