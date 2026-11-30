@@ -1,3 +1,5 @@
+import {analyzeCalculus} from "./graphCalculus";
+import {parseConic,conicCurves,conicFeatures} from "./graphConics";
 import { westernDigits } from "./numerals";
 import { compileExpr, evalNumber } from "./expr";
 import { parsePoints, type GraphItem, type GraphSpec, type ParsedPoint } from "./graphSpec";
@@ -55,6 +57,20 @@ export function drawItems(board: any, spec: GraphSpec): string[] {
 
 function drawItem(board: any, spec: GraphSpec, item: GraphItem) {
   switch (item.type) {
+    case "calculus": {
+      const result=analyzeCalculus(item);
+      if(result.curve)board.create("functiongraph",[result.curve,result.a,result.b],{...lineAttrs(item.color,item.dashed),numberPointsHigh:600});
+      if(result.line)board.create("line",result.line,lineAttrs(item.color,item.dashed));
+      for(const p of result.points)board.create("point",[p.x,p.y],pointAttrs(item.color,p.label));
+      return;
+    }
+    case "conic": {
+      const c=parseConic(item.equation);if(!c)throw Error("معادلة قطع غير مدعومة");
+      const span=Math.max(Math.abs(spec.xmin-c.h),Math.abs(spec.xmax-c.h),Math.abs(spec.ymin-c.k),Math.abs(spec.ymax-c.k));
+      for(const curve of conicCurves(c,span))board.create("curve",[curve.x,curve.y,curve.from,curve.to],{...lineAttrs(item.color,item.dashed),numberPointsHigh:800});
+      if(item.features){const f=conicFeatures(c);f.vertices.forEach((p,i)=>board.create("point",p,pointAttrs(item.color,"V"+(i+1))));f.foci.forEach((p,i)=>board.create("point",p,pointAttrs("#be123c","F"+(i+1))));if(f.directrix){const v=f.directrix.value;board.create("line",f.directrix.axis==="x"?[[v,0],[v,1]]:[[0,v],[1,v]],lineAttrs("#64748b",true));}}
+      return;
+    }
     case "function": {
       const fn = compileExpr(item.expr);
       const a = item.from.trim() ? evalNumber(item.from) : spec.xmin;
@@ -141,6 +157,7 @@ function drawItem(board: any, spec: GraphSpec, item: GraphItem) {
 export type GraphHandle = {
   update(spec: GraphSpec): void;
   destroy(): void;
+  coordinates(clientX:number,clientY:number): {x:number;y:number}|null;
   /** أخطاء آخر رسم (للمعاينة). */
   errors(): string[];
 };
@@ -204,6 +221,7 @@ export function mountGraph(box: HTMLElement, initial: GraphSpec, onDrawn?: (erro
 
   return {
     update(next) { spec = next; void draw(); },
+    coordinates(clientX,clientY) {if(!board)return null;const rect=box.getBoundingClientRect();if(!rect.width||!rect.height)return null;const bounds=board.getBoundingBox();const x=bounds[0]+(clientX-rect.left)/rect.width*(bounds[2]-bounds[0]);const y=bounds[1]-(clientY-rect.top)/rect.height*(bounds[1]-bounds[3]);return Number.isFinite(x)&&Number.isFinite(y)?{x,y}:null;},
     errors: () => lastErrors,
     destroy() {
       destroyed = true;
