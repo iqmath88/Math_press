@@ -1,3 +1,4 @@
+import {analyzeCalculus} from "./graphCalculus";
 import {parseConic,conicCurves,conicFeatures} from "./graphConics";
 import { westernDigits } from "./numerals";
 import { compileExpr, evalNumber } from "./expr";
@@ -56,6 +57,13 @@ export function drawItems(board: any, spec: GraphSpec): string[] {
 
 function drawItem(board: any, spec: GraphSpec, item: GraphItem) {
   switch (item.type) {
+    case "calculus": {
+      const result=analyzeCalculus(item);
+      if(result.curve)board.create("functiongraph",[result.curve,result.a,result.b],{...lineAttrs(item.color,item.dashed),numberPointsHigh:600});
+      if(result.line)board.create("line",result.line,lineAttrs(item.color,item.dashed));
+      for(const p of result.points)board.create("point",[p.x,p.y],pointAttrs(item.color,p.label));
+      return;
+    }
     case "conic": {
       const c=parseConic(item.equation);if(!c)throw Error("معادلة قطع غير مدعومة");
       const span=Math.max(Math.abs(spec.xmin-c.h),Math.abs(spec.xmax-c.h),Math.abs(spec.ymin-c.k),Math.abs(spec.ymax-c.k));
