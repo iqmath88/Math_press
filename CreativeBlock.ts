@@ -9,6 +9,9 @@ export const CreativeBlock = Node.create({
   isolating: true,
   addAttributes() {
     return {
+      headingColor: {default:null,parseHTML:el=>el.dataset.boxHeadingColor??null,renderHTML:attrs=>typeof attrs.headingColor==="string"&&/^#[0-9a-f]{6}$/i.test(attrs.headingColor)?{"data-box-heading-color":attrs.headingColor,style:`--box-heading:${attrs.headingColor}`}:{ }},
+      headingFinish: {default:null,parseHTML:el=>el.dataset.boxHeadingFinish==="gradient"?"gradient":null,renderHTML:attrs=>attrs.headingFinish==="gradient"?{"data-box-heading-finish":"gradient"}:{}},
+      sourceTag: {default:null,parseHTML:el=>el.dataset.boxSourceTag??null,renderHTML:attrs=>typeof attrs.sourceTag==="string"&&attrs.sourceTag.trim()?{"data-box-source-tag":attrs.sourceTag.trim().slice(0,80)}:{}},
       appearance: {default:null,parseHTML:el=>el.dataset.boxAppearance==="premium"?"premium":null,renderHTML:attrs=>attrs.appearance==="premium"?{"data-box-appearance":"premium"}:{}},
       kind: {default:"definition",parseHTML:el=>el.dataset.educationBlock,renderHTML:attrs=>({"data-education-block":attrs.kind})},
       title: {default:"",parseHTML:el=>el.dataset.blockTitle ?? "",renderHTML:attrs=>({"data-block-title":attrs.title})},
@@ -49,7 +52,9 @@ export const CreativeBlock = Node.create({
     return ["section",mergeAttributes(HTMLAttributes,{class:"creative-block"}),[
       "div",{class:"creative-block-label",contenteditable:"false"},
       ["span", {class:"academic-block-mark", "aria-hidden":"true"}, blockMark(node.attrs.kind)],
-      ["span", {}, number ? `${title} ${number}` : title]
+      ["span", {class:"box-title-text"}, node.attrs.appearance==="premium"?title:number ? `${title} ${number}` : title],
+      ...(node.attrs.appearance==="premium"&&number?[["span",{class:"box-number-tag"},String(number)]]:[]),
+      ...(node.attrs.appearance==="premium"&&HTMLAttributes["data-box-source-tag"]?[["span",{class:"box-source-tag"},String(HTMLAttributes["data-box-source-tag"])]]:[])
     ],["div",{class:"creative-block-content"},0]];
   }
 });
