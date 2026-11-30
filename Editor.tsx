@@ -372,10 +372,11 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
   useEffect(() => {
     if (!editor) return;
     const saveShortcut = (event: KeyboardEvent) => {
-      if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "s") return;
+      if ((!event.ctrlKey && !event.metaKey) || event.altKey || event.shiftKey || event.isComposing) return;
+      const key=event.key.toLowerCase();if(key!=="s"&&key!=="p")return;
       event.preventDefault();
       finishActiveEquation();
-      actions.onSave();
+      if(key==="s")actions.onSave();else actions.onPrint();
     };
     window.addEventListener("keydown", saveShortcut, true);
     return () => window.removeEventListener("keydown", saveShortcut, true);
