@@ -2167,3 +2167,55 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
 @media print {
  .creative-block[data-box-appearance="premium"] {box-shadow:none; print-color-adjust:exact; -webkit-print-color-adjust:exact;}
 }
+
+/* Box Studio 2.1 — title badges and spacious, switchable gallery. */
+.creative-block[data-box-appearance="premium"] {--heading-ink:var(--box-heading,var(--premium-ink));}
+.creative-block[data-box-appearance="premium"] > .creative-block-label {
+ color:var(--heading-ink); white-space:normal; font-family:inherit;
+}
+.creative-block[data-box-appearance="premium"]:is([data-block-frame="header"],[data-block-frame="floating"],[data-block-frame="result"]) > .creative-block-label {color:white;background-color:var(--heading-ink);}
+.creative-block[data-box-appearance="premium"][data-box-heading-finish="gradient"]:is([data-block-frame="header"],[data-block-frame="floating"],[data-block-frame="result"]) > .creative-block-label {
+ background-image:linear-gradient(110deg,color-mix(in srgb,var(--heading-ink) 84%,#000),var(--heading-ink),color-mix(in srgb,var(--heading-ink) 84%,#fff));
+}
+.creative-block[data-box-appearance="premium"][data-block-frame="floating"]:not([data-hide-title="true"]) {
+ margin-block-start:1.2em;
+}
+.creative-block[data-box-appearance="premium"][data-block-frame="floating"] > .creative-block-label {
+ margin-block:-.8em 0; margin-inline:10px auto; position:relative;
+ max-inline-size:calc(100% - 20px); box-decoration-break:clone;
+}
+.creative-block[data-box-appearance="premium"] :is(.box-number-tag,.box-source-tag) {
+ display:inline-block; vertical-align:middle; font-size:.76em; line-height:1.35;
+ margin-inline-start:.5em; padding:.12em .5em; border:1px solid currentColor;
+ border-radius:.45em; max-inline-size:100%; overflow-wrap:anywhere;
+}
+.creative-block[data-box-appearance="premium"] .box-number-tag {font-weight:700;}
+.creative-block[data-box-appearance="premium"] .box-source-tag {font-weight:500;}
+.economical-paper .print-sheet .creative-block[data-box-appearance="premium"] > .creative-block-label {background:none!important;color:#222!important;}
+@media screen {
+ .app-shell .block-style-library.box-studio-wide {
+  position:fixed; inset: max(12px,env(safe-area-inset-top))  max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+  width:auto; height:auto; max-width:1120px; max-height:none; margin-inline:auto;
+  z-index:100; display:flex; flex-direction:column; overflow:hidden; padding:16px;
+  background:var(--studio-panel,#f5f8fc); box-shadow:0 0 0 100vmax #14233f55,0 15px 50px #14233f40;
+ }
+ .block-style-library.box-studio-wide .block-style-heading {flex:0 0 auto;}
+ .block-style-library.box-studio-wide .block-style-filters {flex:0 0 auto; display:grid; grid-template-columns:repeat(auto-fit,minmax(125px,1fr));}
+ .block-style-library.box-studio-wide .block-style-scroll {flex:1 1 0; min-height:0; max-height:none; overflow:auto; overscroll-behavior:contain;}
+ .block-style-library.box-studio-wide .block-style-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:14px;}
+ .block-style-library.box-studio-wide .block-style-card {min-width:0;}
+ .block-style-library.box-studio-wide .block-style-card > button:first-child {width:100%; padding:12px; text-align:start; min-height:150px;}
+ .block-style-library.box-studio-wide .block-style-card .creative-block {font-size:1em; min-height:110px;}
+ .box-palette-cards {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px; margin-block:6px;}
+ .box-studio-wide .box-palette-cards {grid-template-columns:repeat(6,minmax(0,1fr));flex:0 0 auto;}
+ .box-palette-cards button {display:grid;gap:4px; font-size:12px; white-space:normal; min-width:0; padding:5px;}
+ .box-palette-cards button[aria-pressed="true"] {outline:2px solid var(--studio-accent,#245f9d);outline-offset:-2px;}
+ .box-palette-swatches {display:flex; height:14px; border-radius:4px; overflow:hidden; border:1px solid #9995;}
+ .box-palette-swatches > span {flex:1;}
+ .box-gallery-equation {display:block;text-align:center;font-family:"Times New Roman",serif; font-size:1.12em;margin-block:4px;}
+ @media(max-width:700px) {
+  .app-shell .block-style-library.box-studio-wide {padding:10px; overflow:auto; display:block;}
+  .box-studio-wide .box-palette-cards {grid-template-columns:repeat(3,minmax(0,1fr));}
+  .block-style-library.box-studio-wide .block-style-grid {grid-template-columns:repeat(auto-fit,minmax(160px,1fr));}
+ }
+}
