@@ -141,6 +141,7 @@ function drawItem(board: any, spec: GraphSpec, item: GraphItem) {
 export type GraphHandle = {
   update(spec: GraphSpec): void;
   destroy(): void;
+  coordinates(clientX:number,clientY:number): {x:number;y:number}|null;
   /** أخطاء آخر رسم (للمعاينة). */
   errors(): string[];
 };
@@ -204,6 +205,7 @@ export function mountGraph(box: HTMLElement, initial: GraphSpec, onDrawn?: (erro
 
   return {
     update(next) { spec = next; void draw(); },
+    coordinates(clientX,clientY) {if(!board)return null;const rect=box.getBoundingClientRect();if(!rect.width||!rect.height)return null;const bounds=board.getBoundingBox();const x=bounds[0]+(clientX-rect.left)/rect.width*(bounds[2]-bounds[0]);const y=bounds[1]-(clientY-rect.top)/rect.height*(bounds[1]-bounds[3]);return Number.isFinite(x)&&Number.isFinite(y)?{x,y}:null;},
     errors: () => lastErrors,
     destroy() {
       destroyed = true;
