@@ -1,3 +1,4 @@
+import {BoxNumbering} from "./boxNumbering";
 import {WordShortcuts} from "./wordShortcuts";
 import {createLayout,layoutPresets,layoutGap} from "./layoutStudio";
 import { Extension, Node, mergeAttributes } from "@tiptap/core";
@@ -234,6 +235,7 @@ export function buildExtensions() {
     MathInline,
     MathBlock,
     CreativeBlock,
+    BoxNumbering,
     GraphNode,
     Columns,
     Column,
