@@ -180,7 +180,7 @@ export default function StudioMediaControls({editor,onNotice,showShapePicker}:{e
           </>}
         </section>}
         {["triangle","rectangle","square","circle"].includes(attrs.kind) && <>
-          {!attrs.trianglePreset&&<label>قياس خط البُعد <input maxLength={50} value={attrs.dimension ?? ""} onChange={event=>edit({dimension:westernDigits(event.target.value)})}/></label>}
+          <label>قياس خط البُعد <input maxLength={50} value={attrs.dimension ?? ""} onChange={event=>edit({dimension:westernDigits(event.target.value)})}/></label>
           <label>أسماء النقاط، مفصولة بفاصلة <input maxLength={60} value={attrs.pointNames ?? ""} onChange={event=>edit({pointNames:westernDigits(event.target.value)})}/></label>
         </>}
         <label>لون الحدود <input type="color" value={attrs.stroke} onChange={event=>edit({stroke:westernDigits(event.target.value)})}/></label>
