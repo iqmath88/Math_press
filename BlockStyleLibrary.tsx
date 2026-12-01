@@ -69,8 +69,8 @@ export default function BlockStyleLibrary({ open, setOpen, dock, selected, inser
   const preset=(kind:string)=>appearance==="premium"?premiumBox(kind,palette,frame):{appearance:null,frame:frame||null};
   const [mode,setMode] = useState("insert");
   const [pinned,setPinned] = useState(false);
-  const [wide,setWide]=useState(true);
-  const finish = () => { if (!pinned) { setFrame(""); setOpen(false); } };
+  const [wide,setWide]=useState(false);
+  const finish = () => { if (!pinned || wide) { setFrame(""); setOpen(false); } };
   const [favorites,setFavorites] = useState<string[]>(()=>{
     try {
       const values:unknown=JSON.parse(localStorage.getItem(favoritesKey) ?? "[]");
@@ -130,8 +130,8 @@ export default function BlockStyleLibrary({ open, setOpen, dock, selected, inser
     {open && dock && createPortal(<section className={`block-style-library no-print ${wide?"box-studio-wide":""}`} aria-label="مكتبة أنماط الصناديق">
       <div className="block-style-actions block-style-heading">
         <strong style={{flex:"1 1 auto"}}>Box Studio 2.1 · معرض الصناديق التعليمية</strong>
-        <button type="button" aria-pressed={wide} onClick={()=>setWide(v=>!v)}>{wide?"عرض جانبي":"توسيع المعرض"}</button>
-        <button type="button" aria-pressed={pinned} onClick={()=>setPinned(value=>!value)}>{pinned?"إلغاء التثبيت":"تثبيت"}</button>
+        <button type="button" aria-pressed={wide} onClick={()=>{setWide(v=>!v);if(!wide)setPinned(false);}}>{wide?"عرض جانبي":"توسيع المعرض"}</button>
+        <button type="button" aria-pressed={pinned} onClick={()=>{setPinned(value=>!value);if(!pinned)setWide(false);}}>{pinned?"إلغاء التثبيت":"تثبيت"}</button>
         <button type="button" onClick={()=>{setFrame("");setOpen(false);}} aria-label="إغلاق معرض الصناديق">إغلاق ×</button>
       </div>
       <div className="block-style-actions block-style-filters">
