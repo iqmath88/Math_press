@@ -1040,7 +1040,8 @@ button.primary:hover:not(:disabled),
   suffix: ". ";
 }
 
-ol[data-educational-list] { direction: rtl; padding-inline-start: 2rem; }
+ol[data-educational-list] { padding-inline-start: 2rem; }
+ol[data-educational-list]:not([dir]) { direction: rtl; }
 ol[data-educational-list="branches"], ol[data-educational-list="choices"],
 ol[data-list-numbering="arabic"] { list-style-type: mathpress-arabic-letters; }
 ol[data-list-numbering="decimal"] { list-style-type: decimal; }

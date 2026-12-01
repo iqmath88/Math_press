@@ -1,3 +1,10 @@
+## Professional Publishing Studio 1.0 — list rendering checkpoint (RC.6, PR #20)
+
+- html2canvas 1.4.1 renders an outside list marker at the physical left of its item. The raster export now stages list markers as ordinary, positioned text on the correct side after pagination. Native browser markers remain in the editor and HTML print preview.
+- When a direct list in an educational box spans several pages, the print paginator splits it between items and carries the ordered-list start into each fragment. An oversized individual item inside a box and lists inside an oversized column still require follow-up.
+- The regression test renders the resulting PDF to pixels and checks both marker gutters. It also checks numbering across an 80-item list inside a box and emits a MathDoc, preview screenshot and PDF through the existing CI artifact.
+- Continue with Header & Footer Studio 2.0, Typography Studio 1.0, visual parity across paper and device sizes, performance and production acceptance. Physical iPad acceptance remains separate.
+
 # MathPress v0.8.0-alpha.1 — Advanced Glass Document Studio
 
 Branch: `feature/v0.8.0-advanced-glass-document-studio`. The exact base is `884bd684a1e9076404db13b413d86ef9aea6e760` from PR #15. Use the current branch head as the continuation point.

@@ -154,10 +154,99 @@ async function verifyCommands(page) {
 
 }
 
+async function verifyRasterMarkers(page) {
+  const reference = fixture("اتجاه ترقيم القوائم", [
+    { type: "educationBlock", attrs: { kind: "solution" }, content: [
+      list("solution", [item({ type: "paragraph", content: [
+        { type: "text", text: "الحل بالعربية ثم المعادلة " }, math("x^2=9")
+      ] })])
+    ] },
+    { type: "orderedList", attrs: { dir: "ltr", start: 31 }, content: [item(paragraph("English solution"))] },
+    { type: "pageBreak" },
+    { type: "educationBlock", attrs: { kind: "example" }, content: [
+      { ...list("solution", Array.from({ length: 80 }, (_, index) =>
+        item(paragraph(`خطوة الحل ${index + 1}`)))), attrs: { dir: "rtl", educationalList: "solution", start: 4 } }
+    ] }
+  ]);
+  reference.schemaVersion = 7;
+  await page.goto(url);
+  await page.getByRole("tab", { name: "ملف", exact: true }).click();
+  await page.locator('input[accept^=".mathdoc"]').setInputFiles({
+    name: "list-directions.mathdoc", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(reference))
+  });
+  await page.locator(".editor-source ol[dir='ltr'][start='31']").waitFor();
+  await page.screenshot({ path: join(output, `list-directions-${engine.name()}-editor.png`) });
+  await page.addStyleTag({ content: `
+    .print-sheet ol > li { color: #fa0000 }
+    .print-sheet ol > li > p { color: #111 }
+  ` });
+  await page.getByRole("button", { name: "طباعة / PDF", exact: true }).click();
+  await page.locator(".print-sheet ol[dir='ltr'][start='31']").waitFor();
+  const fragments = await page.locator(".print-sheet .creative-block ol").evaluateAll(lists =>
+    lists.map(list => ({ start: list.start, count: list.children.length })));
+  assert.ok(fragments.length > 1);
+  assert.equal(fragments.filter(fragment => fragment.start >= 4).reduce((next, fragment) => {
+    assert.equal(fragment.start, next);
+    return next + fragment.count;
+  }, 4), 84);
+  const sheets = page.locator(".print-sheet");
+  const pageCount = await sheets.count();
+  assert.equal(await page.locator(".print-sheet-overflow").count(), 0);
+  const firstSheet = sheets.first();
+  const boxes = await firstSheet.locator("ol > li").evaluateAll(items => items.map(item => {
+    const sheet = item.closest(".print-sheet").getBoundingClientRect();
+    const bounds = item.getBoundingClientRect();
+    return [(bounds.left - sheet.left) / sheet.width, (bounds.right - sheet.left) / sheet.width,
+      (bounds.top - sheet.top) / sheet.height, bounds.height / sheet.height];
+  }));
+  assert.equal(boxes.length, 2);
+  await firstSheet.screenshot({
+    path: join(output, `list-directions-${engine.name()}-preview.png`),
+    style: ".print-preview-tools { visibility: hidden; }"
+  });
+  await page.getByRole("button", { name: "تصدير PDF تجريبي", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "تصدير PDF نقطي تجريبي" });
+  await dialog.getByLabel("الدقة").selectOption("150");
+  await dialog.getByRole("button", { name: "إنشاء PDF", exact: true }).click();
+  const link = dialog.getByRole("link", { name: "تنزيل PDF" });
+  await link.or(dialog.getByRole("alert")).first().waitFor({ timeout: 60_000 });
+  assert.deepEqual(await dialog.getByRole("alert").allTextContents(), []);
+  const download = page.waitForEvent("download");
+  await link.click();
+  const file = join(output, `list-directions-${engine.name()}.pdf`);
+  await (await download).saveAs(file);
+  writeFileSync(join(output, "list-directions.mathdoc"), JSON.stringify(reference, null, 2));
+  const info = execFileSync("pdfinfo", [file], { encoding: "utf8" });
+  assert.equal(Number(/^Pages:\s+(\d+)$/m.exec(info)?.[1]), pageCount);
+  const ppm = execFileSync("pdftoppm", ["-r", "90", "-singlefile", file], { maxBuffer: 4 * 1024 * 1024 });
+  const match = /^P6\s+(\d+)\s+(\d+)\s+255\n/.exec(ppm.subarray(0, 64).toString("ascii"));
+  assert.ok(match);
+  const width = Number(match[1]), height = Number(match[2]);
+  for (const [index, [left, right, top, rowHeight]] of boxes.entries()) {
+    const edge = index === 0 ? right : left;
+    const from = index === 0 ? edge : edge - .045;
+    const to = index === 0 ? edge + .045 : edge;
+    let red = 0;
+    for (let y = Math.floor(top * height); y < Math.ceil((top + rowHeight) * height); y++) {
+      for (let x = Math.floor(from * width); x < Math.ceil(to * width); x++) {
+        const pixel = match[0].length + (y * width + x) * 3;
+        if (ppm[pixel] > 135 && ppm[pixel] > 1.8 * Math.max(ppm[pixel + 1], ppm[pixel + 2])) red++;
+      }
+    }
+    assert.ok(red > 5, `missing PDF marker on expected side for list ${index + 1}`);
+  }
+}
+
 (async () => {
   const browser = await engine.launch(engine === chromium && process.env.MATHPRESS_CHROMIUM
     ? { executablePath: process.env.MATHPRESS_CHROMIUM } : {});
   try {
+    if (process.env.MATHPRESS_QA_RASTER_LISTS_ONLY) {
+      await verifyRasterMarkers(await browser.newPage());
+      console.log(`Raster list directions verified in ${engine.name()}: ${output}`);
+      return;
+    }
+    await verifyRasterMarkers(await browser.newPage());
     for (const options of [{ viewport: { width: 1440, height: 1000 } }, devices["iPad (gen 7)"], devices["iPad (gen 7) landscape"]]) {
       const page = await browser.newPage(options);
       if (!options.hasTouch) await verifyCommands(page);

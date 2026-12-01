@@ -2,6 +2,7 @@
 
 ## v0.8.0-rc.6 — Illustrated Example Studio 1.0 (development)
 
+- Draw list markers in the independent PDF export using the list item’s direction and numbering, including nested lists and continued fragments.
 - Keep editable diagrams, geometry, and images in the selected educational section.
 - Add four illustrated worked-example structures and editable ladder and quadratic minimum examples.
 - Reuse Layout Studio for side-by-side and stacked arrangements and move media between columns without deleting its source data.

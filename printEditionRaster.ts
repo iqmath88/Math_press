@@ -1,3 +1,4 @@
+import { materializePrintListMarkers } from "./printListMarkers";
 import { normalizeBoxColorsForRaster } from "./pdfColor";
 import html2canvas from "html2canvas";
 import type { PDFImage } from "pdf-lib";
@@ -188,6 +189,7 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
         pages.append(clone);
         wrapper.append(pages);
         staging.body.append(wrapper);
+        materializePrintListMarkers(clone);
         normalizeBoxColorsForRaster(clone);
         const fontsStart = performance.now();
         await staging.fonts.ready;

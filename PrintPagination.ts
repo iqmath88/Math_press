@@ -361,6 +361,7 @@ export function paginateForPrint(
 
     type Shell = { frame: HTMLElement; inner: HTMLElement };
     const shells = new Map<Element, Shell>();
+    const listStarts = new WeakMap<Element, number>();
     function append(part: Element, path: Element[], force = false) {
       const added: Element[] = [];
       let parent = body;
@@ -369,10 +370,15 @@ export function paginateForPrint(
         let shell = shells.get(original);
         if (!shell) {
           const copy = original.cloneNode(false) as HTMLElement;
-          const label = original.querySelector(":scope > .creative-block-label");
-          if (label) copy.append(label.cloneNode(true));
-          const inner = contentOf(original)!.cloneNode(false) as HTMLElement;
-          copy.append(inner);
+          const content = contentOf(original);
+          const inner = content ? content.cloneNode(false) as HTMLElement : copy;
+          if (content) {
+            const label = original.querySelector(":scope > .creative-block-label");
+            if (label) copy.append(label.cloneNode(true));
+            copy.append(inner);
+          } else if (copy instanceof HTMLOListElement) {
+            copy.start = listStarts.get(part) ?? copy.start;
+          }
           parent.append(copy);
           shell = {frame:copy,inner};
           shells.set(original,shell);
@@ -400,6 +406,21 @@ export function paginateForPrint(
       const inner = part.matches(".creative-block") ? contentOf(part) : null;
       if (inner?.children.length) {
         for (const child of [...inner.children]) distribute(child,[...path,part]);
+        return;
+      }
+      if (part.matches("ol, ul") && part.children.length > 1) {
+        const items = [...part.children];
+        if (part instanceof HTMLOListElement) {
+          const step = part.reversed ? -1 : 1;
+          let start = part.reversed && !part.hasAttribute("start") ? items.length : part.start;
+          for (const item of items) {
+            if (item instanceof HTMLLIElement && /^-?\d+$/.test(item.getAttribute("value")?.trim() ?? ""))
+              start = item.value;
+            listStarts.set(item, start);
+            start += step;
+          }
+        }
+        for (const item of items) distribute(item,[...path,part]);
         return;
       }
       if (body.childElementCount) { newSheet(); shells.clear(); }
