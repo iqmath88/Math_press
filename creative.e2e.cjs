@@ -316,17 +316,17 @@ async function captureEducationalDesign(browser) {
       await page.keyboard.insertText(content);
     };
     for(const entry of entries) await insert(entry);
-    await library.getByRole("button",{name:"إدراج مثال محلول",exact:true}).click();
+    await library.getByRole("button",{name:"مثال مفصل (معطيات ومطلوب)",exact:true}).click();
     const example=root.locator(':scope > [data-education-block="example"]');
-    await example.getByText("المعطيات:", { exact: true }).waitFor();
-    await example.getByText("المطلوب:", { exact: true }).waitFor();
-    for (const [kind,text] of [["custom","أوجد القيمة الصغرى للدالة س²."],["solution","تتغيّر إشارة المشتقة عند الصفر من سالبة إلى موجبة."],["summary","القيمة الصغرى تساوي صفرًا."]]) {
-      const p=kind === "custom" ? example.getByText("اكتب منطوق المثال هنا.", { exact: true })
-        : example.locator(`[data-education-block="${kind}"] p`);
+    await example.locator('[data-example-role="given"]').getByText("المعطيات",{exact:true}).waitFor();
+    await example.locator('[data-example-role="required"]').getByText("المطلوب",{exact:true}).waitFor();
+    for (const [role,text] of [["question","أوجد القيمة الصغرى للدالة س²."],["given","الدالة س²."],["required","القيمة الصغرى."],["step","تتغيّر إشارة المشتقة عند الصفر من سالبة إلى موجبة."],["result","القيمة الصغرى تساوي صفرًا."]]) {
+      const p=example.locator(`[data-example-role="${role}"] p`);
       await p.click();
       await page.keyboard.press("Home");
       await page.keyboard.press("Shift+End");
       await page.keyboard.insertText(text);
+      assert.equal(await p.textContent(),text);
     }
     await example.locator(":scope > .creative-block-label").click();
     for(const entry of [
@@ -345,8 +345,11 @@ async function captureEducationalDesign(browser) {
     await (await download).saveAs(join(output,"educational-design.mathdoc"));
     await page.getByRole("button",{name:"طباعة / PDF",exact:true}).click();
     await page.getByRole("region",{name:"معاينة الطباعة"}).getByText(/صفحة A4/).waitFor();
-    assert.equal(await page.locator(".print-sheet").count(),1);
-    assert.equal(await page.locator(".print-sheet-content > .creative-block").count(),11);
+    assert.ok(await page.locator(".print-sheet").count()>=1);
+    assert.equal(await page.locator(".print-sheet-overflow").count(),0);
+    const printedKinds=await page.locator(".print-sheet-content > .creative-block").evaluateAll(nodes=>nodes.map(n=>n.getAttribute("data-education-block")));
+    assert.deepEqual(printedKinds.filter((kind,i)=>i===0||kind!==printedKinds[i-1]),["chapter","lesson","definition","law","theorem","example","proof","note","warning","ministerial-question","exercise"]);
+    for(const text of ["أوجد القيمة الصغرى للدالة س².","الدالة س².","القيمة الصغرى.","تتغيّر إشارة المشتقة عند الصفر من سالبة إلى موجبة.","القيمة الصغرى تساوي صفرًا."]) await page.locator(".print-sheet-content").getByText(text,{exact:true}).waitFor();
     await page.pdf({path:join(output,"educational-design.pdf"),preferCSSPageSize:true});
   } finally { await page.close(); }
 }
