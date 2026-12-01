@@ -1,4 +1,4 @@
-import {drawAcademicTriangle} from "./triangleStudio";
+import {drawAcademicTriangle,triangleGeometry} from "./triangleStudio";
 import { mediaDimension, mediaResizeHandle } from "./mediaResize";
 import { Node } from "@tiptap/core";
 
@@ -57,7 +57,8 @@ export function drawShape(attrs:Record<string,unknown>) {
   const academic=attrs.kind==="triangle"&&typeof attrs.trianglePreset==="string"&&["scalene","right","isosceles","equilateral"].includes(attrs.trianglePreset);
   if(academic){const triangle=drawAcademicTriangle(attrs,paint(attrs.stroke,"#193c6b"),paint(attrs.fill,"#dbeafe"),bounded(attrs.weight,1,10,2));triangle.setAttribute("opacity",String(bounded(attrs.opacity,0,1,1))); if(attrs.triangleConstruction==="circumcircle"){const wrapper=document.createElementNS(svgNS,"g");wrapper.setAttribute("transform","translate(100 62) scale(.67) translate(-100 -62)");wrapper.append(triangle);group.append(wrapper);}else group.append(triangle);}else group.append(path);
   const kind=String(attrs.kind);
-  const geometry=Object.hasOwn(measurementGeometry,kind) ? measurementGeometry[kind] : undefined;
+  const triangle=academic?triangleGeometry(attrs.trianglePreset):null;
+  const geometry=triangle?{span:[triangle.vertices[1][0],triangle.vertices[2][0],triangle.vertices[1][1]],points:[]}:Object.hasOwn(measurementGeometry,kind) ? measurementGeometry[kind] : undefined;
   const measure=typeof attrs.dimension==="string" ? attrs.dimension.trim().slice(0,50) : "";
   const names=typeof attrs.pointNames==="string" ? attrs.pointNames.split(/[,،]/).map(name=>name.trim().slice(0,12)) : [];
   if(geometry && (!academic || measure) && (measure || names.some(Boolean))) {
