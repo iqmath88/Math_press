@@ -109,6 +109,19 @@ async function verifyReference(browser, title, slug, selector) {
   if (output && engine === chromium) {
     await page.pdf({path:join(output,`${slug}.pdf`),preferCSSPageSize:true,printBackground:true});
     await backup.saveAs(join(output,`${slug}.mathdoc`));
+    if (slug === "illustrated-ladder") {
+      await page.getByRole("button",{name:"تصدير PDF تجريبي",exact:true}).tap();
+      const dialog = page.getByRole("dialog",{name:"تصدير PDF نقطي تجريبي"});
+      assert.equal(await dialog.getByLabel("الدقة").inputValue(),"300");
+      await dialog.getByRole("button",{name:"إنشاء PDF",exact:true}).tap();
+      const link = dialog.getByRole("link",{name:"تنزيل PDF"});
+      await link.or(dialog.getByRole("alert")).first().waitFor();
+      assert.deepEqual(await dialog.getByRole("alert").allTextContents(),[]);
+      const raster = page.waitForEvent("download");
+      await link.click();
+      await (await raster).saveAs(join(output,"illustrated-ladder-300.pdf"));
+    }
+
   }
   await page.close();
 }
