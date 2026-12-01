@@ -4,20 +4,17 @@ import {Extension} from "@tiptap/core";
 export const WordShortcuts=Extension.create({
  name:"wordShortcuts",
  addKeyboardShortcuts(){
-  const c=this.editor.commands;
   return {
-   "Mod-l":()=>c.setTextAlign("left"),
-   "Mod-r":()=>c.setTextAlign("right"),
-   "Mod-e":()=>c.setTextAlign("center"),
-   "Mod-j":()=>c.setTextAlign("justify"),
-   "Mod-Enter":()=>c.insertPageBreak(),
-   "Mod-Shift-7":()=>c.toggleOrderedList(),
-   "Mod-Shift-8":()=>c.toggleBulletList(),
-   "Mod-Shift-z":()=>c.redo(),
-   "Mod-y":()=>c.redo(),
-   "Mod-Shift-1":()=>c.toggleHeading({level:1}),
-   "Mod-Shift-2":()=>c.toggleHeading({level:2}),
-   "Mod-Shift-3":()=>c.toggleHeading({level:3})
+   "Mod-l":()=>this.editor.commands.setTextAlign("left"),
+   "Mod-r":()=>this.editor.commands.setTextAlign("right"),
+   "Mod-e":()=>this.editor.commands.setTextAlign("center"),
+   "Mod-j":()=>this.editor.commands.setTextAlign("justify"),
+   "Mod-Enter":()=>this.editor.commands.insertPageBreak(),
+   "Mod-Shift-7":()=>this.editor.commands.toggleOrderedList(),
+   "Mod-Shift-8":()=>this.editor.commands.toggleBulletList(),
+   "Mod-Shift-1":()=>this.editor.commands.toggleHeading({level:1}),
+   "Mod-Shift-2":()=>this.editor.commands.toggleHeading({level:2}),
+   "Mod-Shift-3":()=>this.editor.commands.toggleHeading({level:3})
   };
  }
 });
