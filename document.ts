@@ -154,9 +154,9 @@ export function protectEducationalDocument(doc: MathPressDocument): MathPressDoc
   const illustrated = [doc.content];
   while (illustrated.length) {
     const node = illustrated.pop()!;
-    if (node.type === "inkDrawing" || (node.type === "studioShape" && node.attrs?.triangleRightRatio != null) ||
+    if (node.type === "inkDrawing" || node.attrs?.illustrationStyle != null || (node.type === "studioShape" && node.attrs?.triangleRightRatio != null) ||
       (node.type === "educationBlock" && node.content?.some(child => child.type === "columns")) ||
-      (node.type === "columns" && String(node.attrs?.layout).startsWith("stack-")))
+      (node.type === "columns" && /^(?:stack-|figure-comparison$|question-side$|solution-side$|step-figure$)/.test(String(node.attrs?.layout))))
       return { ...doc, schemaVersion: 7 };
     if (node.content) for (const child of node.content) illustrated.push(child);
   }

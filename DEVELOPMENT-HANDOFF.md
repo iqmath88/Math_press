@@ -477,6 +477,6 @@ The release lifecycle test now verifies startup restore without visiting the lib
 
 ## v0.8.0-rc.6 · Illustrated Example Studio
 
-Base ade4cfb. Development branch feature/rc6-illustrated-example-studio. Illustrated layouts reuse the columns schema. InkDrawing uses bounded SVG stroke data; pointer events are captured only inside the drawing dialog. MathDoc 7 protects new ink, nested layouts, stacked layouts and opt-in geometry ratios while version 3–6 documents remain readable. IndexedDB's database version is unchanged.
+Base ade4cfb. Development branch feature/rc6-illustrated-example-studio. The 14 illustrated layout choices reuse the columns schema. Graphs, shapes and ink support persisted alignment, percentage width and vertical spacing. The print engine can re-create nested educational shells around split content. InkDrawing uses bounded SVG stroke data; pointer events are captured only inside the drawing dialog. MathDoc 7 protects new ink, nested layouts, stacked layouts and opt-in geometry ratios while version 3–6 documents remain readable. IndexedDB's database version is unchanged.
 
 Release gates remain the complete Chromium/WebKit workflows and iPad Pro hardware checks. Word-style floating text wrapping and behind/in-front layering are deferred. Large individual column groups can still exceed a page and trigger the existing overflow warning. Verify printed output and reopening before merging.

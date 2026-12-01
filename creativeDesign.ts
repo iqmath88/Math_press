@@ -118,7 +118,7 @@ export function illustratedExample(variant: "A" | "B" | "C" | "D", sample = fals
   if (sample && variant === "A") {
     base.attrs = {...base.attrs, title:"السلم والانزلاق", numberingMode:"auto"};
     setText(question,"سلم طوله 10 أمتار يستند إلى جدار عمودي. يبتعد طرفه السفلي عن الجدار بمعدل مترين في الثانية. ما معدل نزول طرفه العلوي عندما يبعد الطرف السفلي 6 أمتار عن الجدار؟");
-    setText(children[1],"طول السلم 10 m، والمسافة الأفقية x = 6 m، ومعدل ابتعاد قدمه 2 m/s.");
+    setText(children[1],"طول السلم 10 أمتار، والمسافة الأفقية 6 أمتار، ومعدل ابتعاد قدمه متران في الثانية.");
     setText(children[2],"معدل تغير الارتفاع y بالنسبة إلى الزمن.");
     solution.content = [
       step([paragraph("بتطبيق فيثاغورس"),equation("x^2+y^2=100"),equation(String.raw`y=\sqrt{100-6^2}=8`)]),

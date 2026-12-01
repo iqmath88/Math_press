@@ -1,3 +1,4 @@
+import { positionIllustration } from "./illustrationStyle";
 import { Node } from "@tiptap/core";
 
 export type InkPoint = [number, number, number];
@@ -60,7 +61,7 @@ export const InkDrawing = Node.create({
       } catch { return false; }
     }}];
   },
-  renderHTML({node}) { return ["figure", { class:"ink-drawing", "data-ink-drawing":JSON.stringify(node.attrs) }, "[رسم حر]"]; },
+  renderHTML({node, HTMLAttributes}) { return ["figure", { ...HTMLAttributes, class:"ink-drawing", "data-ink-drawing":JSON.stringify(node.attrs) }, "[رسم حر]"]; },
   renderText() { return "[رسم حر]"; },
   addNodeView() {
     return ({ node, editor, getPos }) => {
@@ -83,7 +84,7 @@ export const InkDrawing = Node.create({
       edit.addEventListener("click", editDrawing);
       dom.append(svg, caption, edit);
       const update = (attrs: typeof node.attrs) => {
-        dom.style.width = `${Math.min(190, Math.max(20, Number(attrs.widthMm) || 100))}mm`;
+        positionIllustration(dom,attrs.illustrationStyle,`${Math.min(190, Math.max(20, Number(attrs.widthMm) || 100))}mm`);
         caption.textContent = typeof attrs.caption === "string" ? attrs.caption : "";
         caption.hidden = !caption.textContent;
         svg.setAttribute("aria-label", caption.textContent || "رسم حر");

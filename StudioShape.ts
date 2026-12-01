@@ -1,3 +1,4 @@
+import { positionIllustration } from "./illustrationStyle";
 import {drawAcademicTriangle,triangleGeometry} from "./triangleStudio";
 import { mediaDimension, mediaResizeHandle } from "./mediaResize";
 import { Node } from "@tiptap/core";
@@ -109,7 +110,7 @@ export const StudioShape = Node.create({
     return attrs;
   },
   parseHTML:()=>[{tag:"figure[data-studio-shape]"}],
-  renderHTML:({node})=>["figure",{"data-studio-shape":JSON.stringify(node.attrs)},"شكل هندسي"],
+  renderHTML:({node,HTMLAttributes})=>["figure",{...HTMLAttributes,"data-studio-shape":JSON.stringify(node.attrs)},"شكل هندسي"],
   addNodeView() {
     return (props)=>{
       const {node}=props;
@@ -118,7 +119,7 @@ export const StudioShape = Node.create({
       const { handle, stopEvent, destroyResize } = mediaResizeHandle(props, dom, () => dom.querySelector("svg"));
       const draw=(attrs:Record<string,unknown>)=>{
         dom.dataset.studioShape=JSON.stringify(attrs);
-        dom.style.width=bounded(attrs.widthMm,5,400,55)+"mm";
+        positionIllustration(dom,attrs.illustrationStyle,bounded(attrs.widthMm,5,400,55)+"mm");
         const svg = drawShape(attrs);
         const height = mediaDimension(attrs.heightMm);
         svg.style.height = height ? height + "mm" : "";

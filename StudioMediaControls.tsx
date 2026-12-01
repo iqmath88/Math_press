@@ -1,3 +1,4 @@
+import { illustrationAfterResize } from "./illustrationStyle";
 import { insertIllustration } from "./illustratedPlacement";
 import {trianglePresets,triangleConstructions} from "./triangleStudio";
 import { useState } from "react";
@@ -33,7 +34,9 @@ export default function StudioMediaControls({editor,onNotice,showShapePicker}:{e
   const edit=(data:Record<string,unknown>)=>{
     const current=editor.state.selection;
     if(current instanceof NodeSelection && current.node.type===selected?.type) {
-      const tr=editor.state.tr.setNodeMarkup(current.from,undefined,{...current.node.attrs,...data});
+      const tr=editor.state.tr.setNodeMarkup(current.from,undefined,{...current.node.attrs,...data,
+        ...(data.widthMm !== undefined && current.node.attrs.illustrationStyle != null
+          ? {illustrationStyle:illustrationAfterResize(current.node.attrs.illustrationStyle)} : {})});
       editor.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc,current.from)));
     }
   };

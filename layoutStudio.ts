@@ -8,7 +8,12 @@ export const layoutPresets=[
  {id:"three",label:"ثلاثة أعمدة",weights:[1,1,1]},
  {id:"stack-text-first",label:"النص أعلى والرسم أسفل",weights:[1,1]},
  {id:"stack-graphic-first",label:"الرسم أعلى والنص أسفل",weights:[1,1]},
- {id:"stack-center",label:"رسم بين فقرتين",weights:[1,1,1]}
+ {id:"stack-center",label:"رسم بين فقرتين",weights:[1,1,1]},
+ {id:"figure-comparison",label:"رسمان متجاوران للمقارنة",weights:[1,1]},
+ {id:"question-side",label:"رسم بجانب منطوق السؤال",weights:[3,2]},
+ {id:"solution-side",label:"رسم بجانب خطوات الحل",weights:[7,3]},
+ {id:"step-figure",label:"رسم مستقل لكل خطوة",weights:[3,2]},
+ {id:"stack-before-after",label:"رسم قبل الحل ورسم بعده",weights:[1,1,1]}
 ] as const;
 export function layoutWeights(preset:unknown,count:number):readonly number[]{
  const p=layoutPresets.find(p=>p.id===preset&&p.weights.length===count);

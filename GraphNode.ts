@@ -1,3 +1,4 @@
+import { positionIllustration } from "./illustrationStyle";
 import { mediaDimension, mediaResizeHandle, mediaSizeAttributes } from "./mediaResize";
 import { Node, mergeAttributes } from "@tiptap/core";
 import { mountGraph } from "./graph";
@@ -76,7 +77,7 @@ export const GraphNode = Node.create({
       const style = (spec: GraphSpec) => {
         const width = mediaDimension(current.attrs.widthMm);
         const height = mediaDimension(current.attrs.heightMm);
-        frame.style.width = width ? width + "mm" : `${spec.widthPct}%`;
+        positionIllustration(frame,current.attrs.illustrationStyle,width ? width + "mm" : `${spec.widthPct}%`);
         box.style.width = "100%";
         box.style.height = height ? height + "mm" : "";
         box.style.aspectRatio = String(graphAspect(spec));

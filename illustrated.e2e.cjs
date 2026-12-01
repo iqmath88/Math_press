@@ -17,15 +17,23 @@ async function exercise(browser) {
   const title = box.locator(":scope > .creative-block-label");
   const shape = box.locator(".studio-shape");
   await shape.waitFor();
+  await shape.tap();
+  await page.getByLabel("محاذاة الرسم",{exact:true}).selectOption("left");
+  await page.getByLabel("عرض الرسم (%)",{exact:true}).fill("80");
+  assert.equal(await shape.evaluate(element=>element.style.width),"80%");
   await title.tap();
   await page.getByRole("group", { name:"خصائص الصندوق" }).getByLabel("العنوان",{exact:true}).fill("السلم المتحرك");
   await title.getByText(/السلم المتحرك/).waitFor();
   let step = box.locator('[data-example-role="step"]').first();
-  await step.locator("p").tap();
+  await step.locator(":scope > .creative-block-label").tap();
   await page.getByText("أدوات الصندوق المصوّر", {exact:true}).tap();
   await button("رسم بياني داخل الصندوق").tap();
   await button("إدراج الرسم").tap();
-  await step.locator(".graph-box svg").waitFor();
+  try { await step.locator(".graph-box svg").waitFor({timeout:8000}); }
+  catch (error) {
+    console.log("Graph placement:", await root.locator(".graph-node").count(), await page.locator(".statusbar").innerText());
+    throw error;
+  }
   const chooser = page.waitForEvent("filechooser");
   await button("صورة داخل الصندوق").tap();
   await (await chooser).setFiles(join(__dirname,"icon-192.png"));
@@ -52,6 +60,7 @@ async function exercise(browser) {
   await page.reload();
   await step.locator(".ink-drawing svg path").waitFor({state:"attached"});
   await shape.waitFor();
+  assert.equal(await shape.evaluate(element=>element.style.width),"80%");
   await step.locator(".studio-image img").waitFor();
   await step.locator(".graph-box svg").waitFor();
   if (output) {
@@ -78,28 +87,28 @@ async function exercise(browser) {
   await page.locator(".print-sheet").getByText("رسم محفوظ",{exact:true}).waitFor();
 
   if (output && engine === chromium) {
-    await page.pdf({path:join(output,"illustrated-ladder.pdf"),preferCSSPageSize:true,printBackground:true});
-    await exported.saveAs(join(output,"illustrated-ladder.mathdoc"));
+    await page.pdf({path:join(output,"illustrated-roundtrip.pdf"),preferCSSPageSize:true,printBackground:true});
+    await exported.saveAs(join(output,"illustrated-roundtrip.mathdoc"));
   }
   await page.close();
 }
-async function verifyMinimum(browser) {
+async function verifyReference(browser, title, slug, selector) {
   const page = await browser.newPage(devices["iPad (gen 7) landscape"]);
   await page.goto(url);
   await page.getByRole("button",{name:"القوالب",exact:true}).tap();
-  await page.getByRole("button",{name:/القيمة الصغرى للدالة التربيعية/}).tap();
-  await page.locator(".editor-source .graph-box svg").waitFor();
-  await page.locator(".editor-source .graph-caption").getByText(/النقطة الدنيا/).waitFor();
+  await page.getByRole("button",{name:title}).tap();
+  await page.locator(".editor-source").locator(selector).waitFor();
   await page.getByRole("tab",{name:"ملف",exact:true}).tap();
   const download = page.waitForEvent("download");
   await page.getByRole("button",{name:"تصدير المستند كملف قابل للتحرير",exact:true}).tap();
   const backup = await download;
+  if (output) await page.screenshot({path:join(output,`${slug}-${engine.name()}.png`)});
   await page.getByRole("button",{name:"طباعة / PDF",exact:true}).tap();
-  await page.locator(".print-sheet .graph-box svg").waitFor();
+  await page.locator(".print-sheet").locator(selector).waitFor();
   assert.equal(await page.locator(".print-sheet-overflow").count(),0);
   if (output && engine === chromium) {
-    await page.pdf({path:join(output,"illustrated-minimum.pdf"),preferCSSPageSize:true,printBackground:true});
-    await backup.saveAs(join(output,"illustrated-minimum.mathdoc"));
+    await page.pdf({path:join(output,`${slug}.pdf`),preferCSSPageSize:true,printBackground:true});
+    await backup.saveAs(join(output,`${slug}.mathdoc`));
   }
   await page.close();
 }
@@ -109,7 +118,8 @@ async function verifyMinimum(browser) {
     ? {executablePath:process.env.MATHPRESS_CHROMIUM} : {});
   try {
     await exercise(browser);
-    await verifyMinimum(browser);
+    await verifyReference(browser,/السلم والانزلاق/,"illustrated-ladder",".studio-shape svg");
+    await verifyReference(browser,/القيمة الصغرى للدالة التربيعية/,"illustrated-minimum",".graph-box svg");
     console.log(engine.name(),"nested graph, shape, image, vector ink, MathDoc and print passed");
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});

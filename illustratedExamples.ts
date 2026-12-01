@@ -18,4 +18,9 @@ export const illustratedLayouts = [
   ["stack-text-first", "النص أعلى والرسم أسفل", [1, 1]],
   ["stack-graphic-first", "الرسم أعلى والنص أسفل", [1, 1]],
   ["stack-center", "رسم بين فقرتين", [1, 1, 1]],
+  ["figure-comparison", "رسمان متجاوران للمقارنة", [1, 1]],
+  ["question-side", "رسم بجانب منطوق السؤال", [3, 2]],
+  ["solution-side", "رسم بجانب خطوات الحل", [7, 3]],
+  ["step-figure", "رسم مستقل لكل خطوة", [3, 2]],
+  ["stack-before-after", "رسم قبل الحل ورسم بعده", [1, 1, 1]],
 ] as const;

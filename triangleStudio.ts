@@ -56,7 +56,7 @@ export function drawAcademicTriangle(attrs:Record<string,unknown>,ink:string,fil
  }
  const center=mul(add(add(a,b),c),1/3);
  const names=typeof attrs.pointNames==="string"&&attrs.pointNames.trim()?attrs.pointNames.split(/[,،]/):["A","B","C"];
- const text=(v:Point,value:string,size=12)=>g.append(element("text",{x:v[0],y:v[1],"text-anchor":"middle","dominant-baseline":"central","font-size":size,fill:ink,stroke:"#ffffff","stroke-width":2,"paint-order":"stroke"},value.slice(0,24)));
+ const text=(v:Point,value:string,size=12)=>g.append(element("text",{x:v[0],y:v[1],"text-anchor":"middle","dominant-baseline":"central","font-size":size,...(/^[ -~]+$/.test(value)?{direction:"ltr"}:{}),fill:ink,stroke:"#ffffff","stroke-width":2,"paint-order":"stroke"},value.slice(0,24)));
  if(attrs.triangleLabels!==false)geom.vertices.forEach((v,i)=>{g.append(element("circle",{cx:v[0],cy:v[1],r:1.8,fill:ink}));text(add(v,mul(unit(sub(v,center)),10)),(names[i]??"").trim());});
  const labels=typeof attrs.triangleSideLabels==="string"?attrs.triangleSideLabels.split(/[,،]/):[];
  [[a,b],[a,c],[b,c]].forEach(([x,y],i)=>{if(!labels[i]?.trim())return;const mid=mul(add(x,y),.5);text(add(mid,mul(unit(sub(mid,center)),11)),labels[i].trim(),10);});

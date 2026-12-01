@@ -2314,3 +2314,5 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
 .columns-block[data-layout-preset^="stack-"] > .col + .col{border-inline-start:0;}
 .columns-block[data-layout-preset="stack-graphic-first"] > .col:first-child, .columns-block[data-layout-preset="stack-center"] > .col:nth-child(2){justify-items:center;}
 .illustrated-layout-preview[data-layout^="stack-"]{flex-direction:column;}
+.columns-block:is([data-layout-preset="question-side"],[data-layout-preset="step-figure"]){grid-template-columns:minmax(0,3fr) minmax(0,2fr);}
+.columns-block[data-layout-preset="solution-side"]{grid-template-columns:minmax(0,7fr) minmax(0,3fr);}

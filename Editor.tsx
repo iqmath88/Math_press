@@ -1,3 +1,4 @@
+import { readIllustrationStyle, type IllustrationStyle } from "./illustrationStyle";
 import InkEditor, { type InkValue } from "./InkEditor";
 import { validInk } from "./InkDrawing";
 import { createLayout } from "./layoutStudio";
@@ -148,14 +149,25 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
     content: doc.content,
     editorProps: {
       handleClick: (view,_pos,event) => {
-        const target=event.target instanceof Element?event.target.closest(".creative-block-label"):null;
-        if(!target||!view.dom.contains(target))return false;
-        const block=target.parentElement;if(!block?.matches("section[data-education-block]"))return false;
-        const pos=view.posAtDOM(block,0)-1;
-        const node=view.state.doc.nodeAt(pos);
-        if(node?.type.name!=="educationBlock")return false;
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target || !view.dom.contains(target)) return false;
+        const label = target.closest(".creative-block-label");
+        const box = label?.parentElement;
+        if (box?.matches("section[data-education-block]")) {
+          const pos = view.posAtDOM(box,0)-1;
+          if (view.state.doc.nodeAt(pos)?.type.name !== "educationBlock") return false;
+          view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc,pos)));
+          setShowCreative(true);
+          return true;
+        }
+        if (target.closest("button,input,select,.no-print")) return false;
+        const graphic = target.closest(".studio-shape,.graph-node,.studio-image,.ink-drawing");
+        const parent = graphic?.parentNode;
+        if (!graphic || !parent) return false;
+        const pos = view.posAtDOM(parent,[...parent.childNodes].indexOf(graphic));
+        const node = view.state.doc.nodeAt(pos);
+        if (!node || !["studioShape","graph","image","inkDrawing"].includes(node.type.name)) return false;
         view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc,pos)));
-        setShowCreative(true);
         return true;
       },
       handleKeyDown: (_view, event) => {
@@ -469,7 +481,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
 
   const saveGraph = (spec: GraphSpec) => {
     if (!graph) return;
-    if (editor.state.doc !== graph.source) {
+    if (!editor.state.doc.eq(graph.source)) {
       onNotice("تغيّر المستند أثناء تحرير الرسم. أعد فتح محرر الرسم من الموضع المطلوب.");
       return;
     }
@@ -490,6 +502,27 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
   const updateLayout=(attrs:Record<string,unknown>)=>{if(!currentLayout)return;editor.view.dispatch(editor.state.tr.setNodeMarkup(currentLayout.pos,undefined,{...currentLayout.node.attrs,...attrs}));};
 
   const applyIllustratedLayout = (preset: string, count: number) => {
+    if (preset === "step-figure") {
+      const { selection } = editor.state;
+      const { $from } = selection;
+      const selectedNode = selection instanceof NodeSelection ? selection.node : null;
+      const depth = Array.from({length:$from.depth},(_,index)=>$from.depth-index)
+        .find(level=>$from.node(level).attrs.exampleRole === "solution");
+      const solution = selectedNode?.attrs.exampleRole === "solution"
+        ? {node:selectedNode,pos:selection.from} : depth ? {node:$from.node(depth),pos:$from.before(depth)} : null;
+      if (solution) {
+        const tr = editor.state.tr;
+        solution.node.forEach((step,offset)=>{
+          if (step.attrs.exampleRole !== "step" || step.content.content.some(child=>child.type.name==="columns")) return;
+          const start = tr.mapping.map(solution.pos + offset + 2);
+          const end = start + step.content.size;
+          const row = illustratedColumns(preset,step.content.content.map(child=>child.toJSON()));
+          tr.replaceWith(start,end,editor.schema.nodeFromJSON(row));
+        });
+        if (tr.docChanged) editor.view.dispatch(tr);
+        return;
+      }
+    }
     if (currentLayout) {
       if (currentLayout.node.childCount === count) { updateLayout({layout:preset}); return; }
       const columns: JSONContent[][] = Array.from({length: count},()=>[]);
@@ -507,7 +540,8 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
     if (selection.empty && $from.parent.isTextblock && $from.depth > 1 &&
         $from.node($from.depth-1).type.name === "educationBlock") {
       const content = [$from.parent.toJSON()];
-      const layout = preset === "stack-graphic-first"
+      const layout = preset === "stack-before-after" || preset === "stack-graphic-first" ||
+        preset === "wide-left" || preset === "two-thirds-left"
         ? illustratedColumns(preset,[],content) : illustratedColumns(preset,content);
       const pos = $from.before();
       const tr = editor.state.tr.replaceWith(pos,$from.after(),editor.schema.nodeFromJSON(layout));
@@ -519,6 +553,17 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
   };
 
   const mediaSelected = isMediaSelection(editor.state.selection);
+  const illustration = editor.state.selection instanceof NodeSelection && mediaSelected &&
+    editor.state.selection.node.type.name !== "image" ? editor.state.selection.node : null;
+  const illustrationStyle = readIllustrationStyle(illustration?.attrs.illustrationStyle) ?? {};
+  const setIllustrationStyle = (patch: Partial<IllustrationStyle>) => {
+    const {selection,tr} = editor.state;
+    if (!(selection instanceof NodeSelection) || selection.node !== illustration) return;
+    const next = {...illustrationStyle,...patch};
+    for (const key of Object.keys(next) as (keyof IllustrationStyle)[]) if (next[key] === undefined) delete next[key];
+    tr.setNodeMarkup(selection.from,undefined,{...selection.node.attrs,illustrationStyle:Object.keys(next).length ? next : null});
+    editor.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc,selection.from)));
+  };
   const editBlock = (attrs: Record<string, unknown>) => {
     const block = findBlock();
     if (block) editor.view.dispatch(editor.state.tr.setNodeMarkup(block.pos, undefined, {...block.node.attrs,...attrs}));
@@ -750,13 +795,28 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
               if(target) edit.insertContentAt(target.pos+target.node.nodeSize,next).run();
               else edit.insertContent(next).run();
             }} />
+          {selected && illustration && <div className="illustrated-actions" role="group" aria-label="موضع الرسم داخل الصندوق">
+            <label>محاذاة الرسم <select aria-label="محاذاة الرسم" value={illustrationStyle.align ?? ""} onChange={e=>setIllustrationStyle({align:(e.target.value || undefined) as IllustrationStyle["align"]})}>
+              <option value="">الافتراضية</option><option value="right">يمين</option><option value="center">وسط</option><option value="left">يسار</option><option value="full">عرض كامل</option>
+            </select></label>
+            <label>عرض الرسم (%) <input type="number" min={10} max={100} value={illustrationStyle.percent ?? ""} onChange={e=>{
+              const value = e.target.valueAsNumber;
+              if (value >= 10 && value <= 100) setIllustrationStyle({percent:value});
+              else if (e.target.value === "") setIllustrationStyle({percent:undefined});
+            }}/></label>
+            <label>المسافة حول الرسم (px) <input type="number" min={0} max={32} value={illustrationStyle.gap ?? ""} onChange={e=>{
+              const value = e.target.valueAsNumber;
+              if (value >= 0 && value <= 32) setIllustrationStyle({gap:value});
+              else if (e.target.value === "") setIllustrationStyle({gap:undefined});
+            }}/></label>
+          </div>}
           {selected && <details className="illustrated-box-tools">
-            <summary>أدوات الصندوق المصوّر</summary>
+            <summary onMouseDown={event=>event.preventDefault()}>أدوات الصندوق المصوّر</summary>
             <div className="illustrated-actions" role="group" aria-label="إدراج داخل الصندوق">
               <button type="button" onClick={() => openNewLatex()}>معادلة</button>
-              <button type="button" onClick={() => { finishActiveEquation(); openGraph(); }}>رسم بياني داخل الصندوق</button>
-              <button type="button" onClick={() => imagePicker.current?.click()}>صورة داخل الصندوق</button>
-              <button type="button" onClick={() => { finishActiveEquation(); openInk(); }}>رسم حر داخل الصندوق</button>
+              <button type="button" onMouseDown={event=>event.preventDefault()} onClick={() => { finishActiveEquation(); openGraph(); }}>رسم بياني داخل الصندوق</button>
+              <button type="button" onMouseDown={event=>event.preventDefault()} onClick={() => imagePicker.current?.click()}>صورة داخل الصندوق</button>
+              <button type="button" onMouseDown={event=>event.preventDefault()} onClick={() => { finishActiveEquation(); openInk(); }}>رسم حر داخل الصندوق</button>
               <button type="button" onClick={() => {
                 const tr = insertIllustration(editor.state, editor.state.selection,
                   editor.schema.nodes.studioShape.create({kind:"triangle", trianglePreset:"right"}));
@@ -774,7 +834,8 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
               {illustratedLayouts.map(([id, label, sizes]) => <button type="button" key={id}
                 onClick={() => applyIllustratedLayout(id,sizes.length)}>
                 <span className="illustrated-layout-preview" data-layout={id} aria-hidden="true">
-                  {sizes.map((size, index) => <i key={index} style={{flex: size}}>{index === 0 ? "≡" : "△"}</i>)}
+                  {sizes.map((size, index) => <i key={index} style={{flex: size}}>{id==="figure-comparison" || id==="three" ||
+                    (id==="stack-before-after" ? index!==1 : index!==0) ? "△" : "≡"}</i>)}
                 </span>{label}
               </button>)}
             </div>
@@ -880,13 +941,13 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
         <span title="الصفحات النهائية في معاينة الطباعة">صفحة {currentPage} من {pageCount} · تقديري</span><span>{wordCount} كلمة</span><span dir="ltr">{Math.round(zoom * 100)}%</span>
       </div>}
       {ink && <InkEditor value={ink.value} close={()=>setInk(null)} save={value=>{
-        if (editor.state.doc !== ink.source) {
+        if (!editor.state.doc.eq(ink.source)) {
           onNotice("تغيّر المستند أثناء الرسم. احفظ التعديل في الموضع الصحيح بعد إعادة فتحه.");
           return;
         }
         const tr = ink.pos === null
           ? insertIllustration(editor.state,ink.anchor,editor.schema.nodes.inkDrawing.create(value))
-          : editor.state.tr.setNodeMarkup(ink.pos,undefined,value);
+          : editor.state.tr.setNodeMarkup(ink.pos,undefined,{...editor.state.doc.nodeAt(ink.pos)?.attrs,...value});
         if (!tr) { onNotice("ضع المؤشر داخل قسم واحد قبل الرسم."); return; }
         editor.view.dispatch(tr);
         setInk(null);

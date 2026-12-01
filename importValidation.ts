@@ -1,3 +1,4 @@
+import { readIllustrationStyle } from "./illustrationStyle";
 import { validInk } from "./InkDrawing";
 import { getSchema, type JSONContent } from "@tiptap/core";
 import { buildExtensions } from "./extensions";
@@ -50,6 +51,10 @@ export function validateImportedContent(input: unknown, preserve = false): JSONC
           typeof attrs.caption !== "string" || attrs.caption.length > 120 ||
           typeof attrs.widthMm !== "number" || !Number.isFinite(attrs.widthMm) || attrs.widthMm < 20 || attrs.widthMm > 190))
         throw new Error("Invalid vector drawing");
+      if (attrs?.illustrationStyle != null) {
+        const placement = readIllustrationStyle(attrs.illustrationStyle);
+        if (!placement || !preservesSuppliedContent(attrs.illustrationStyle,placement)) throw new Error("Invalid illustration placement");
+      }
       if (attrs) {
         if (["graph", "image", "studioShape"].includes(node.type ?? "")) {
           if (attrs.heightMm != null && (typeof attrs.heightMm !== "number" || !Number.isFinite(attrs.heightMm) || attrs.heightMm < 5 || attrs.heightMm > 400))
