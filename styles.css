@@ -2291,3 +2291,26 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
 .triangle-studio > strong {flex-basis:100%;}
 .triangle-studio label {display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;}
 @media (pointer:coarse){.triangle-studio :is(select,input:not([type=checkbox])){min-height:44px;font-size:16px;max-width:100%;}.triangle-studio label:has(input[type=checkbox]){min-height:44px;}}
+
+.illustrated-box-tools { flex-basis: 100%; }
+.illustrated-box-tools summary { cursor: pointer; padding: .5rem; }
+.illustrated-actions, .illustrated-layouts { display: flex; flex-wrap: wrap; gap: .4rem; padding: .35rem; }
+.illustrated-layouts button { max-inline-size: 12rem; }
+.illustrated-layout-preview { display: flex; gap: 3px; padding: 4px; min-inline-size: 74px; }
+.illustrated-layout-preview i { background: #eaf1fb; color: #193c6b; border: 1px solid #bacce4; font-style: normal; }
+@media (pointer: coarse) {
+  .illustrated-box-tools summary, .illustrated-box-tools button { min-block-size: 44px; }
+}
+
+.ink-dialog { inline-size: min(94vw, 720px); max-block-size: 88dvh; overflow: auto; border: 1px solid #bacce4; border-radius: 12px; }
+.ink-surface, .ink-drawing svg { display: block; inline-size: 100%; block-size: auto; }
+.ink-surface { touch-action: none; background: white; border: 1px solid #bacce4; cursor: crosshair; }
+.ink-drawing { max-inline-size: 100%; margin: .45em auto; }
+.ink-drawing figcaption { text-align: center; }
+.ink-drawing .ink-edit { display: none; }
+.ink-drawing:hover .ink-edit, .ink-drawing.ProseMirror-selectednode .ink-edit { display: inline-block; }
+@media (pointer: coarse) { .ink-dialog button, .ink-edit { min-block-size: 44px; } }
+.columns-block[data-layout-preset^="stack-"]{grid-template-columns:minmax(0,1fr);}
+.columns-block[data-layout-preset^="stack-"] > .col + .col{border-inline-start:0;}
+.columns-block[data-layout-preset="stack-graphic-first"] > .col:first-child, .columns-block[data-layout-preset="stack-center"] > .col:nth-child(2){justify-items:center;}
+.illustrated-layout-preview[data-layout^="stack-"]{flex-direction:column;}

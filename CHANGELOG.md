@@ -1,5 +1,12 @@
 # سجل تغييرات MathPress
 
+## v0.8.0-rc.6 — Illustrated Example Studio 1.0 (development)
+
+- Keep editable diagrams, geometry, and images in the selected educational section.
+- Add four illustrated worked-example structures and editable ladder and quadratic minimum examples.
+- Reuse Layout Studio for side-by-side and stacked arrangements and move media between columns without deleting its source data.
+- Save vector drawing strokes and captions. MathDoc 7 marks illustrated structures so an older installation rejects them safely.
+
 ## v0.8.0-rc.5 — Graph & Publishing Studio (2026-11-30)
 
 - Merge Graph Studio 1.0–1.3: algebra input, touch geometry, standard conics and approximate numerical calculus.

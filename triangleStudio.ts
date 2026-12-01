@@ -7,10 +7,12 @@ const mul=(a:Point,k:number):Point=>[a[0]*k,a[1]*k];
 const len=(a:Point)=>Math.hypot(...a);
 const unit=(a:Point)=>mul(a,1/len(a));
 const dot=(a:Point,b:Point)=>a[0]*b[0]+a[1]*b[1];
-export function triangleGeometry(kind:unknown){
- const a:Point=kind==="right"?[44,29]:kind==="scalene"?[76,23]:kind==="equilateral"?[100,15]:[100,23];
+export function triangleGeometry(kind:unknown, rightRatio?:unknown){
+ const ratio=kind==="right" && typeof rightRatio==="number" && Number.isFinite(rightRatio) && rightRatio>=.25 && rightRatio<=4 ? rightRatio : null;
+ const base=ratio!==null ? Math.min(110,76/ratio) : 123;
+ const a:Point=kind==="right"?[44,ratio===null?29:105-base*ratio]:kind==="scalene"?[76,23]:kind==="equilateral"?[100,15]:[100,23];
  const b:Point=kind==="right"?[44,105]:kind==="equilateral"?[48.03847577,105]:[33,105];
- const c:Point=kind==="equilateral"?[151.96152423,105]:[167,105];
+ const c:Point=kind==="equilateral"?[151.96152423,105]:kind==="right"?[44+base,105]:[167,105];
  // equilateral height = sqrt(3)/2 * side
  const A:Point=kind==="equilateral"?[100,15]:a;
  const B:Point=kind==="equilateral"?[100-90/Math.sqrt(3),105]:b;
@@ -36,7 +38,7 @@ function element(tag:string,attrs:Record<string,string|number>,value?:string){
 const p=(v:Point)=>v.map(x=>Number(x.toFixed(4))).join(" ");
 export function drawAcademicTriangle(attrs:Record<string,unknown>,ink:string,fill:string,weight:number){
  const g=element("g",{"stroke-linejoin":"round","stroke-linecap":"round","font-family":"Times New Roman, serif"});
- const geom=triangleGeometry(attrs.trianglePreset),[a,b,c]=geom.vertices;
+ const geom=triangleGeometry(attrs.trianglePreset,attrs.triangleRightRatio),[a,b,c]=geom.vertices;
  const line=(x:Point,y:Point,extra:Record<string,string|number>={})=>g.append(element("path",{d:"M"+p(x)+" L"+p(y),fill:"none",stroke:ink,"stroke-width":1.25,...extra}));
  g.append(element("polygon",{points:[a,b,c].map(p).join(" "),fill:attrs.filled===true?fill:"none",stroke:ink,"stroke-width":weight,...(attrs.dashed===true?{"stroke-dasharray":"5 4"}:{})}));
  const construction=attrs.triangleConstruction;

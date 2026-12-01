@@ -474,3 +474,9 @@ The release lifecycle test now verifies startup restore without visiting the lib
 - Cover implementation: CoverStudio.tsx, CoverGeometry.tsx, coverPhoto.ts, coverDocument.test.ts, CoverGeometry.test.ts and coverPhoto.test.ts. Free-design photo/text/shape layers preserve original images within import budgets; edge-background cleanup is not AI portrait segmentation. Cover presets and active drafts use a separate IndexedDB database. Undo history is session-local.
 - MathDoc 6 can hold a portable A4 300 DPI cover PNG snapshot, optionally prepended during independent PDF export. The editable cover scene is not yet embedded in MathDoc. Direct cover PDF has strip rendering through 600 DPI; PNG export is limited to 300 DPI. Real iPad memory, image filters, export parity, seams, offline recovery and physical print need dedicated verification.
 - Do not merge to production before real-device, print, persistence and performance gates are satisfied. Continue with targeted cover E2E tests, document-specific editable cover assets, grouping, and performance measurement. Existing native Safari print limitations remain; independent PDF is the recommended route.
+
+## v0.8.0-rc.6 · Illustrated Example Studio
+
+Base ade4cfb. Development branch feature/rc6-illustrated-example-studio. Illustrated layouts reuse the columns schema. InkDrawing uses bounded SVG stroke data; pointer events are captured only inside the drawing dialog. MathDoc 7 protects new ink, nested layouts, stacked layouts and opt-in geometry ratios while version 3–6 documents remain readable. IndexedDB's database version is unchanged.
+
+Release gates remain the complete Chromium/WebKit workflows and iPad Pro hardware checks. Word-style floating text wrapping and behind/in-front layering are deferred. Large individual column groups can still exceed a page and trigger the existing overflow warning. Verify printed output and reopening before merging.

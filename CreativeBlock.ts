@@ -4,7 +4,7 @@ import { blockMark, blockLabel, blockFonts, blockFrames } from "./creativeDesign
 export const CreativeBlock = Node.create({
   name: "educationBlock",
   group: "block",
-  content: "block+",
+  content: "(block|columns)+",
   defining: true,
   isolating: true,
   addAttributes() {

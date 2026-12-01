@@ -1,3 +1,4 @@
+import { insertIllustration } from "./illustratedPlacement";
 import {trianglePresets,triangleConstructions} from "./triangleStudio";
 import { useState } from "react";
 import { mediaDimension, mediaWidthLimit, pxPerMm } from "./mediaResize";
@@ -124,9 +125,9 @@ export default function StudioMediaControls({editor,onNotice,showShapePicker}:{e
     {(showShapePicker || shape) && <label>الأشكال الهندسية <select value="" onChange={event=>{
       if (!event.target.value) return;
       const shape = {type:"studioShape",attrs:{kind:event.target.value,...(event.target.value==="triangle"?{trianglePreset:"scalene"}:{})}};
-      const chain = editor.chain().focus();
-      if (selection instanceof NodeSelection) chain.insertContentAt(selection.to,shape).run();
-      else chain.insertContent(shape).run();
+      const tr = insertIllustration(editor.state, editor.state.selection, editor.schema.nodeFromJSON(shape));
+      if (tr) editor.view.dispatch(tr);
+      else onNotice("ضع المؤشر داخل قسم واحد لإدراج الشكل.");
     }}><option value="">اختر شكلًا</option>{shapeOptions.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label>}
     {(image || shape || graph) && <fieldset className="studio-media-properties">
       <legend>{image ? "خصائص الصورة" : graph ? "خصائص الرسم البياني" : "خصائص الشكل"}</legend>

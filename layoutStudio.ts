@@ -5,7 +5,10 @@ export const layoutPresets=[
  {id:"wide-left",label:"واسع يساراً 40/60",weights:[2,3]},
  {id:"two-thirds-right",label:"شرح يميناً ورسم يساراً 70/30",weights:[7,3]},
  {id:"two-thirds-left",label:"رسم يميناً وشرح يساراً 30/70",weights:[3,7]},
- {id:"three",label:"ثلاثة أعمدة",weights:[1,1,1]}
+ {id:"three",label:"ثلاثة أعمدة",weights:[1,1,1]},
+ {id:"stack-text-first",label:"النص أعلى والرسم أسفل",weights:[1,1]},
+ {id:"stack-graphic-first",label:"الرسم أعلى والنص أسفل",weights:[1,1]},
+ {id:"stack-center",label:"رسم بين فقرتين",weights:[1,1,1]}
 ] as const;
 export function layoutWeights(preset:unknown,count:number):readonly number[]{
  const p=layoutPresets.find(p=>p.id===preset&&p.weights.length===count);

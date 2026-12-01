@@ -100,23 +100,23 @@ export function parseDocument(raw: unknown): MathPressDocument | null {
   const d = raw as Record<string, unknown>;
   if (d.format !== "mathpress" || typeof d.id !== "string" || typeof d.title !== "string") return null;
   if (d.schemaVersion === 1) return migrateV1(d);
-  if ((d.schemaVersion !== 2 && d.schemaVersion !== 3 && d.schemaVersion !== 4 && d.schemaVersion !== 5 && d.schemaVersion !== 6) || !isDocJson(d.content)) return null;
+  if ((d.schemaVersion !== 2 && d.schemaVersion !== 3 && d.schemaVersion !== 4 && d.schemaVersion !== 5 && d.schemaVersion !== 6 && d.schemaVersion !== 7) || !isDocJson(d.content)) return null;
   const page = d.page as Partial<PageSettings> | undefined;
   const m = page?.marginsMm;
   const margins = m && [m.top, m.right, m.bottom, m.left].every(n => typeof n === "number" && n >= 0 && n < 60)
     ? m : DEFAULT_PAGE.marginsMm;
-  if (d.coverImage !== undefined && (d.schemaVersion !== 6 || typeof d.coverImage !== "string" || d.coverImage.length > 12_000_000 || !/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(d.coverImage))) return null;
+  if (d.coverImage !== undefined && (d.schemaVersion < 6 || typeof d.coverImage !== "string" || d.coverImage.length > 12_000_000 || !/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(d.coverImage))) return null;
   const pageFrame = readPageFrame(d.pageFrame);
-  if (d.pageFrame !== undefined && (!pageFrame || d.schemaVersion !== 6)) return null;
+  if (d.pageFrame !== undefined && (!pageFrame || d.schemaVersion < 6)) return null;
   const furniture = readPageFurniture(d.pageFurniture);
-  if(d.pageFurniture!==undefined && (!furniture || d.schemaVersion!==6)) return null;
+  if(d.pageFurniture!==undefined && (!furniture || d.schemaVersion<6)) return null;
   const watermark = readWatermark(d.watermark);
-  if (d.watermark !== undefined && (!watermark || d.schemaVersion !== 6)) return null;
+  if (d.watermark !== undefined && (!watermark || d.schemaVersion < 6)) return null;
   const identity = readDocumentIdentity(d.publishingIdentity);
   if (d.publishingIdentity !== undefined && !identity) return null;
   return {
     format: "mathpress",
-    schemaVersion: d.schemaVersion === 6 ? 6 : d.schemaVersion === 5 ? 5 : d.schemaVersion === 4 ? 4 : 3,
+    schemaVersion: d.schemaVersion === 7 ? 7 : d.schemaVersion === 6 ? 6 : d.schemaVersion === 5 ? 5 : d.schemaVersion === 4 ? 4 : 3,
     id: d.id,
     title: d.title,
     language: "ar",
@@ -150,6 +150,16 @@ export const publishingBoxFields = ["frame","font","size","exampleNumber",...adv
 
 /** Protect additions from readers that cannot preserve their attributes. */
 export function protectEducationalDocument(doc: MathPressDocument): MathPressDocument {
+  if (doc.schemaVersion === 7) return doc;
+  const illustrated = [doc.content];
+  while (illustrated.length) {
+    const node = illustrated.pop()!;
+    if (node.type === "inkDrawing" || (node.type === "studioShape" && node.attrs?.triangleRightRatio != null) ||
+      (node.type === "educationBlock" && node.content?.some(child => child.type === "columns")) ||
+      (node.type === "columns" && String(node.attrs?.layout).startsWith("stack-")))
+      return { ...doc, schemaVersion: 7 };
+    if (node.content) for (const child of node.content) illustrated.push(child);
+  }
   if (doc.schemaVersion === 6) return doc;
   if (doc.coverImage || doc.pageFrame || doc.watermark || doc.pageFurniture || doc.page.size==="Letter" || doc.page.size==="Legal") return {...doc,schemaVersion:6};
 

@@ -352,35 +352,60 @@ export function paginateForPrint(
   };
 
   const placeCreativeBlock = (block: HTMLElement) => {
-    const content = block.querySelector<HTMLElement>(":scope > .creative-block-content");
-    if (!content || content.children.length < 2) {
-      place(block);
-      return;
-    }
+    const contentOf = (frame: Element) => frame.querySelector<HTMLElement>(":scope > .creative-block-content");
+    const content = contentOf(block);
+    if (!content?.children.length) { place(block); return; }
     body.append(block);
     if (fits(block)) return;
     block.remove();
-    const parts = [...content.children];
-    const fresh = () => {
-      const frame = block.cloneNode(false) as HTMLElement;
-      const heading = block.querySelector(":scope > .creative-block-label");
-      if (heading) frame.append(heading.cloneNode(true));
-      const inner = content.cloneNode(false) as HTMLElement;
-      frame.append(inner);
-      return { frame, inner };
-    };
-    let fragment = fresh();
-    for (const part of parts) {
-      fragment.inner.append(part);
-      if (!fragment.frame.parentElement) place(fragment.frame);
-      else if (!fits(fragment.frame)) {
-        part.remove();
-        newSheet();
-        fragment = fresh();
-        fragment.inner.append(part);
-        place(fragment.frame);
+
+    type Shell = { frame: HTMLElement; inner: HTMLElement };
+    const shells = new Map<Element, Shell>();
+    function append(part: Element, path: Element[], force = false) {
+      const added: Element[] = [];
+      let parent = body;
+      let frame = body;
+      for (const original of path) {
+        let shell = shells.get(original);
+        if (!shell) {
+          const copy = original.cloneNode(false) as HTMLElement;
+          const label = original.querySelector(":scope > .creative-block-label");
+          if (label) copy.append(label.cloneNode(true));
+          const inner = contentOf(original)!.cloneNode(false) as HTMLElement;
+          copy.append(inner);
+          parent.append(copy);
+          shell = {frame:copy,inner};
+          shells.set(original,shell);
+          added.push(original);
+        }
+        if (original === block) frame = shell.frame;
+        parent = shell.inner;
       }
+      parent.append(part);
+      if (fits(frame)) return true;
+      if (force) {
+        body.closest(".print-sheet")?.classList.add("print-sheet-overflow");
+        overflow = true;
+        return true;
+      }
+      part.remove();
+      for (const original of added.reverse()) {
+        shells.get(original)!.frame.remove();
+        shells.delete(original);
+      }
+      return false;
     }
+    function distribute(part: Element, path: Element[]) {
+      if (append(part,path)) return;
+      const inner = part.matches(".creative-block") ? contentOf(part) : null;
+      if (inner?.children.length) {
+        for (const child of [...inner.children]) distribute(child,[...path,part]);
+        return;
+      }
+      if (body.childElementCount) { newSheet(); shells.clear(); }
+      append(part,path,true);
+    }
+    for (const part of [...content.children]) distribute(part,[block]);
   };
 
   target.replaceChildren();

@@ -57,7 +57,7 @@ export function drawShape(attrs:Record<string,unknown>) {
   const academic=attrs.kind==="triangle"&&typeof attrs.trianglePreset==="string"&&["scalene","right","isosceles","equilateral"].includes(attrs.trianglePreset);
   if(academic){const triangle=drawAcademicTriangle(attrs,paint(attrs.stroke,"#193c6b"),paint(attrs.fill,"#dbeafe"),bounded(attrs.weight,1,10,2));triangle.setAttribute("opacity",String(bounded(attrs.opacity,0,1,1))); if(attrs.triangleConstruction==="circumcircle"){const wrapper=document.createElementNS(svgNS,"g");wrapper.setAttribute("transform","translate(100 62) scale(.67) translate(-100 -62)");wrapper.append(triangle);group.append(wrapper);}else group.append(triangle);}else group.append(path);
   const kind=String(attrs.kind);
-  const triangle=academic?triangleGeometry(attrs.trianglePreset):null;
+  const triangle=academic?triangleGeometry(attrs.trianglePreset,attrs.triangleRightRatio):null;
   const geometry=triangle?{span:[triangle.vertices[1][0],triangle.vertices[2][0],triangle.vertices[1][1]],points:[]}:Object.hasOwn(measurementGeometry,kind) ? measurementGeometry[kind] : undefined;
   const measure=typeof attrs.dimension==="string" ? attrs.dimension.trim().slice(0,50) : "";
   const names=typeof attrs.pointNames==="string" ? attrs.pointNames.split(/[,،]/).map(name=>name.trim().slice(0,12)) : [];
@@ -101,7 +101,7 @@ export const StudioShape = Node.create({
   name:"studioShape", group:"block", atom:true, draggable:true,
   addAttributes:()=>{
     const attrs:Record<string,{default:unknown;parseHTML:(el:HTMLElement)=>unknown}>={};
-    for(const [key,value] of Object.entries({kind:"triangle",trianglePreset:null,triangleConstruction:"none",triangleMarks:true,triangleLabels:true,triangleAngles:false,triangleSideLabels:"",label:"",dimension:"",pointNames:"",widthMm:55,heightMm:null,lockAspect:null,rotation:0,stroke:"#193c6b",fill:"#dbeafe",filled:false,weight:2,opacity:1,dashed:false})) {
+    for(const [key,value] of Object.entries({kind:"triangle",trianglePreset:null,triangleConstruction:"none",triangleMarks:true,triangleLabels:true,triangleAngles:false,triangleSideLabels:"",triangleRightRatio:null,label:"",dimension:"",pointNames:"",widthMm:55,heightMm:null,lockAspect:null,rotation:0,stroke:"#193c6b",fill:"#dbeafe",filled:false,weight:2,opacity:1,dashed:false})) {
       attrs[key]={default:value,parseHTML:el=>{
         try {return JSON.parse(el.dataset.studioShape || "{}")[key] ?? value;} catch {return value;}
       }};
