@@ -15,7 +15,7 @@ import type { JSONContent } from "@tiptap/core";
 import type { MathfieldElement } from "mathlive";
 import { paperDimensions, type MathPressDocument } from "./types";
 import StudioMediaControls from "./StudioMediaControls";
-import { blockTypes, blockFonts, blockFrames, designVariables, designs, educationBlock, solvedExample, premiumSolvedExample, premiumExampleSection, type PublishingIdentity } from "./creativeDesign";
+import { blockLabel, blockTypes, blockFonts, blockFrames, designVariables, designs, educationBlock, solvedExample, premiumSolvedExample, premiumExampleSection, type PublishingIdentity } from "./creativeDesign";
 import { createEditorSnapshot } from "./editorSnapshot";
 import { normalizeDocumentNumbers, WesternNumerals, westernDigits } from "./numerals";
 import { SmartMathInput } from "./SmartMathInput";
@@ -136,6 +136,17 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
     shouldRerenderOnTransaction: false,
     content: doc.content,
     editorProps: {
+      handleClick: (view,_pos,event) => {
+        const target=event.target instanceof Element?event.target.closest(".creative-block-label"):null;
+        if(!target||!view.dom.contains(target))return false;
+        const block=target.parentElement;if(!block?.matches("section[data-education-block]"))return false;
+        const pos=view.posAtDOM(block,0)-1;
+        const node=view.state.doc.nodeAt(pos);
+        if(node?.type.name!=="educationBlock")return false;
+        view.dispatch(view.state.tr.setSelection(Selection.near(view.state.doc.resolve(pos+1),1)));
+        setShowCreative(true);
+        return true;
+      },
       handleKeyDown: (_view, event) => {
         if ((event.ctrlKey || event.metaKey) && !event.altKey && event.key.toLowerCase() === "f") {
           event.preventDefault();
@@ -673,7 +684,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
             <label>النوع <select value={selected.node.attrs.kind} onChange={event=>editBlock({kind:event.target.value})}>
               {blockTypes.map(([id,label]) => <option key={id} value={id}>{label}</option>)}
             </select></label>
-            <label>العنوان <input value={selected.node.attrs.title} onChange={event=>editBlock({title:event.target.value})}/></label>
+            <label>العنوان <input maxLength={160} placeholder={blockLabel(selected.node.attrs.kind)} value={selected.node.attrs.title} onChange={event=>editBlock({title:event.target.value})}/></label><button type="button" onClick={()=>editBlock({title:""})}>استعادة العنوان الافتراضي</button>
             <label>بنية الصندوق <select value={selected.node.attrs.frame ?? ""} onChange={event=>editBlock({frame:event.target.value || null})}>
               <option value="">حسب النوع</option>
               {blockFrames.map((frame,index)=><option key={frame} value={frame}>{["رأس ملوّن","شريط جانبي","عنوان عائم","إطار مزدوج","خطوات","مقارنة","نتيجة","تنبيه"][index]}</option>)}
@@ -684,8 +695,9 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
             </select></label>
             <label>حجم خط الصندوق <input type="number" min={10} max={30} value={selected.node.attrs.size ?? ""}
               onChange={event=>{const size=event.target.valueAsNumber;editBlock({size:Number.isInteger(size)?Math.max(10,Math.min(30,size)):null});}} /></label>
-            {["example","ministerial-question","exercise","homework","custom"].includes(selected.node.attrs.kind) && <label>رقم السؤال / المثال <input inputMode="numeric" maxLength={8}
-              value={selected.node.attrs.exampleNumber ?? ""} onChange={event=>editBlock({exampleNumber:westernDigits(event.target.value).replace(/[^0-9]/g,"") || null})} /></label>}
+            <label>ترقيم الصندوق <select value={selected.node.attrs.numberingMode??(selected.node.attrs.exampleNumber?"manual":"none")} onChange={e=>editBlock({numberingMode:e.target.value,exampleNumber:e.target.value==="none"?null:selected.node.attrs.exampleNumber})}><option value="none">بدون رقم</option><option value="auto">تلقائي حسب النوع</option><option value="manual">يدوي</option></select></label>
+            {(selected.node.attrs.numberingMode==="manual"||(!selected.node.attrs.numberingMode&&selected.node.attrs.exampleNumber))&&<label>رقم الصندوق <input inputMode="numeric" maxLength={8} value={selected.node.attrs.exampleNumber??""} onChange={e=>editBlock({numberingMode:"manual",exampleNumber:westernDigits(e.target.value).replace(/[^0-9]/g,"")||null})}/></label>}
+            <button type="button" onClick={()=>{const tr=editor.state.tr;const kind=selected.node.attrs.kind;editor.state.doc.descendants((n,pos)=>{if(n.type.name==="educationBlock"&&n.attrs.kind===kind&&!["step","solution","question","given","required","result","note"].includes(n.attrs.exampleRole))tr.setNodeMarkup(pos,undefined,{...n.attrs,numberingMode:"auto"});});if(tr.docChanged)editor.view.dispatch(tr);}}>ترقيم جميع الصناديق من هذا النوع</button>
             {selected.node.attrs.appearance==="premium"&&<><label>لون العنوان <input type="color" value={selected.node.attrs.headingColor??selected.node.attrs.accent??"#17477d"} onChange={e=>editBlock({headingColor:e.target.value})}/></label><label>تعبئة العنوان <select value={selected.node.attrs.headingFinish??""} onChange={e=>editBlock({headingFinish:e.target.value||null})}><option value="">لون ثابت</option><option value="gradient">تدرج لوني</option></select></label><label>السنة والدور / الشارة <input maxLength={80} value={selected.node.attrs.sourceTag??""} onChange={e=>editBlock({sourceTag:e.target.value||null})} placeholder="2023 · التمهيدي"/></label></>}
             <label>اللون <input type="color" value={selected.node.attrs.accent ?? "#193c6b"} onChange={event=>editBlock({accent:event.target.value})}/></label>
             <label>الخلفية <input type="color" value={selected.node.attrs.background ?? "#eef4fa"} onChange={event=>editBlock({background:event.target.value})}/></label>
