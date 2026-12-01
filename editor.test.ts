@@ -320,3 +320,7 @@ describe("educational authoring", () => {
   });
 
 });
+
+ describe("educational box numbering",()=>{
+ it("renumbers automatic boxes independently by kind after edits",()=>{const ed=make({type:"doc",content:[{type:"paragraph"}]}); const box=(kind:string)=>({type:"educationBlock",attrs:{kind,numberingMode:"auto"},content:[{type:"paragraph"}]});ed.commands.insertContentAt(0,[box("rule"),box("example"),box("rule")]);const nums=()=>ed.state.doc.content.content.filter(n=>n.type.name==="educationBlock").map(n=>n.attrs.exampleNumber);expect(nums()).toEqual(["1","1","2"]);ed.commands.deleteRange({from:0,to:ed.state.doc.firstChild!.nodeSize});expect(nums()).toEqual(["1","1"]);});
+ });
