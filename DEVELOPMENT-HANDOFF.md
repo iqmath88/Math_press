@@ -482,3 +482,5 @@ Base ade4cfb. Development branch feature/rc6-illustrated-example-studio. The 14 
 Release gates remain the complete Chromium/WebKit workflows and iPad Pro hardware checks. Word-style floating text wrapping and behind/in-front layering are deferred. Large individual column groups can still exceed a page and trigger the existing overflow warning. Verify printed output and reopening before merging.
 
 The illustrated ladder exposed a raster-only issue in html2canvas 1.4. The cloned educational box styles now convert computed `color(srgb …)` values to compatible RGBA before capture. The original editor and vector print styles are unchanged. Keep an illustrated reference export in the release E2E checks.
+
+WebKit draft CI previously placed a freehand drawing outside the tapped step. The editor now explicitly resolves a newly tapped educational paragraph to its own text selection before opening contextual dialogs. Follow the new full PR run before release.

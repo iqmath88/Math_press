@@ -108,7 +108,7 @@ export function illustratedExample(variant: "A" | "B" | "C" | "D", sample = fals
   const triangle: JSONContent = {type:"studioShape", attrs:{kind:"triangle", trianglePreset:"right",
     widthMm:60, triangleRightRatio:8/6, triangleSideLabels:"y,10 m,x", triangleLabels:false, label:"السلم والجدار والأرض"}};
   const curve: JSONContent = {type:"graph", attrs:{ spec:{
-    xmin:-1,xmax:5,ymin:0,ymax:10,axes:true,grid:true,equal:true,widthPct:100,caption:"النقطة الدنيا (2, 1)",
+    xmin:-1,xmax:5,ymin:0,ymax:10,axes:true,grid:true,equal:true,widthPct:100,caption:"النقطة الدنيا عند س = 2، ص = 1",
     items:[
       {id:"vertex-curve",type:"function",expr:"x^2-4*x+5",color:"#193c6b",dashed:false,from:"-1",to:"5"},
       {id:"vertex-point",type:"points",pts:"(2,1)",color:"#9e2431"},
@@ -133,7 +133,11 @@ export function illustratedExample(variant: "A" | "B" | "C" | "D", sample = fals
       step([equation(String.raw`f'(x)=2x-4=0\Longrightarrow x=2`)]),
       step([equation(String.raw`f''(x)=2>0,\qquad f(2)=1`)])
     ];
-    setText(result,"القيمة الصغرى 1 وتتحقق عند النقطة (2, 1).");
+    result.content = [{type:"paragraph",content:[
+      {type:"text",text:"القيمة الصغرى 1 وتتحقق عند النقطة "},
+      {type:"mathInline",attrs:{latex:"(2,1)"}},
+      {type:"text",text:"."}
+    ]}];
   }
   if (variant === "A") children[0] = illustratedColumns("wide-right",[question],sample ? [triangle] : illustration);
   if (variant === "B") children.splice(children.indexOf(solution),1,illustratedColumns("wide-right",[solution],sample ? [curve] : illustration));

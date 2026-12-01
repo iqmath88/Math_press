@@ -13,7 +13,7 @@ import {createWatermarkLayer,watermarkOnPage} from "./watermark";
 import DocumentIdentity from "./DocumentIdentity";
 import { closeHistory } from "@tiptap/pm/history";
 import { Fragment } from "@tiptap/pm/model";
-import { NodeSelection, Selection, type Transaction } from "@tiptap/pm/state";
+import { NodeSelection, Selection, TextSelection, type Transaction } from "@tiptap/pm/state";
 import BlockStyleLibrary from "./BlockStyleLibrary";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
@@ -161,6 +161,18 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
           return true;
         }
         if (target.closest("button,input,select,.no-print")) return false;
+        const paragraph = target.closest(".creative-block-content p, .creative-block-content h1, .creative-block-content h2, .creative-block-content h3");
+        if (paragraph && !target.closest("math-field,.math-node") && event.detail <= 1 && !event.shiftKey && !event.metaKey && !event.ctrlKey && !view.composing) {
+          const start = view.posAtDOM(paragraph,0);
+          const block = view.state.doc.resolve(start);
+          if (block.parent.isTextblock && (view.state.selection instanceof NodeSelection || view.state.selection.$from.start() !== block.start())) {
+            const click = view.posAtCoords({left:event.clientX,top:event.clientY})?.pos ?? start;
+            const pos = Math.max(block.start(),Math.min(block.end(),click));
+            view.focus();
+            view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc,pos)));
+            return true;
+          }
+        }
         const graphic = target.closest(".studio-shape,.graph-node,.studio-image,.ink-drawing");
         const parent = graphic?.parentNode;
         if (!graphic || !parent) return false;
