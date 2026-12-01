@@ -1,3 +1,4 @@
+import { academicFrameOnPage, decorateAcademicBand, readAcademicFrame, type AcademicFrame } from "./academicFrame";
 import { pageNumberLabel, readPageNumbering, type PageNumbering } from "./pageFurnitureNumbering";
 import { furnitureTextStyle, readFurnitureTypography, type FurnitureTypography } from "./pageFurnitureTypography";
 import { studioFurnitureTemplates, type StudioFurniturePreset } from "./pageFurnitureTemplates";
@@ -12,7 +13,7 @@ export const furniturePresets = [
   ["book","كتاب تعليمي",true],
   ["ink","أبيض وأسود",false]
 ] as const;
-type FurniturePreset = typeof furniturePresets[number][0] | StudioFurniturePreset;
+type FurniturePreset = typeof furniturePresets[number][0] | StudioFurniturePreset | "academic-frame";
 
 export type PageFurniture = {
   headerEnd:string;
@@ -25,6 +26,7 @@ export type PageFurniture = {
   rule:boolean;
   typography?: FurnitureTypography;
   numbering?: PageNumbering;
+  academic?: AcademicFrame;
 };
 
 export const defaultFurniture:PageFurniture = {headerEnd:"",footerEnd:"",numberStart:1,arabicDigits:false,rule:false};
@@ -39,14 +41,17 @@ export function readPageFurniture(input:unknown):PageFurniture | undefined {
   const {headerCenter,footerCenter,preset}=data;
   const theme=furniturePresets.find(item=>item[0]===preset);
   const studio = studioFurnitureTemplates(preset);
-  if(preset!==undefined && !theme && !studio) return;
+  const academic = readAcademicFrame(data.academic);
+  if ((preset === "academic-frame") !== Boolean(academic) || (data.academic !== undefined && !academic)) return;
+  if(preset!==undefined && !theme && !studio && !academic) return;
   const typography = readFurnitureTypography(data.typography);
-  if (data.typography !== undefined && (!typography || !studio)) return;
+  if (data.typography !== undefined && (!typography || (!studio && !academic))) return;
   const numbering = readPageNumbering(data.numbering);
-  if (data.numbering !== undefined && (!numbering || !studio)) return;
+  if (data.numbering !== undefined && (!numbering || (!studio && !academic))) return;
   if ((headerCenter!==undefined && (typeof headerCenter!=="string" || headerCenter.length>140)) ||
       (footerCenter!==undefined && (typeof footerCenter!=="string" || footerCenter.length>140))) return;
   return {headerEnd,footerEnd,numberStart,arabicDigits,rule,
+    ...(academic && { academic, preset: "academic-frame" as const }),
     ...(typography && { typography }),
     ...(numbering && { numbering }),
     ...(theme ? {preset:theme[0]} : studio ? {preset:preset as StudioFurniturePreset} : {}),
@@ -61,11 +66,11 @@ export function pageNumber(page:number,total:number,furniture?:PageFurniture) {
   const compact = template && ["circle-number", "square-number", "capsule-number", "gold-number", "band-number"].includes(template);
   const settings = furniture?.numbering;
   if (settings?.format) return pageNumberLabel(page + offset, total + offset, settings);
-  const label = pageNumberLabel(page + offset, total + offset, { format: compact ? "decimal" : "page-total" });
+  const label = pageNumberLabel(page + offset, total + offset, { format: compact || furniture?.academic ? "decimal" : "page-total" });
   return furniture?.arabicDigits ? label.replace(/[0-9]/g,value=>"٠١٢٣٤٥٦٧٨٩"[Number(value)]) : label;
 }
 
-export function applyFurniture(container: HTMLElement, text:string, end?:string, rule=false, center?:string, preset?:FurniturePreset, typography?: FurnitureTypography) {
+export function applyFurniture(container: HTMLElement, text:string, end?:string, rule=false, center?:string, preset?:FurniturePreset, typography?: FurnitureTypography, academic?: AcademicFrame, page = 1) {
   const group = container.matches("footer, .pg-footer") ? "footer" : "header";
   const document = container.ownerDocument;
   const lead=document.createElement("span");
@@ -87,10 +92,11 @@ export function applyFurniture(container: HTMLElement, text:string, end?:string,
     Object.assign(trail.style, furnitureTextStyle(typography?.[`${group}End`]));
     container.append(trail);
   }
-  if(rule) container.dataset.furnitureRule="true";
+  if (academic && academicFrameOnPage(academic, page)) decorateAcademicBand(container, academic[group], group);
+  else if(rule && !academic) container.dataset.furnitureRule="true";
   const studio = studioFurnitureTemplates(preset);
   if (studio) {
     const template = studio[group];
     if (template) container.dataset.furnitureTemplate = template;
-  } else if(preset) container.dataset.furniturePreset=preset;
+  } else if(preset && !academic) container.dataset.furniturePreset=preset;
 }

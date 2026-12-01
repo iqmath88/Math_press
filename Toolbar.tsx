@@ -303,6 +303,7 @@ export default function Toolbar({ imagePicker, editor, page, actions, onOpenLate
 
           {tab === "styles" && <>
             <Group title="تصميم الصفحة">
+              <Big label="إطارات الصفحات" text="إطارات الصفحات" onClick={() => actions.onPageSettings("academic")}><RectangleVertical size={24}/></Big>
               <Big label="إدراج علامة مائية" text="علامة مائية" onClick={() => actions.onPageSettings("watermark")}><span aria-hidden="true" className="page-design-symbol">◈</span></Big>
               <Big label="إدراج إطار الصفحة" text="إطار الصفحة" onClick={() => actions.onPageSettings("background")}><RectangleVertical size={24} /></Big>
               <Big label="خلفية الصفحة" text="خلفية الصفحة" onClick={() => actions.onPageSettings("background")}><ImagePlus size={24} /></Big>

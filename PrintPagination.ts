@@ -106,7 +106,7 @@ export function paginateForPrint(
     sheet.style.contain = "layout";
     const header = document.createElement("header");
     header.className = "paper-header";
-    if (!hideFurniture) applyFurniture(header,headerText,furniture?.headerEnd,furniture?.rule,furniture?.headerCenter,furniture?.preset,furniture?.typography);
+    if (!hideFurniture) applyFurniture(header,headerText,furniture?.headerEnd,furniture?.rule,furniture?.headerCenter,furniture?.preset,furniture?.typography,furniture?.academic,sheets.length+1);
     body = document.createElement("div");
     body.className = "print-sheet-content";
     if (watermark && watermarkOnPage(watermark,sheets.length+1)) sheet.append(createWatermarkLayer(watermark));
@@ -471,11 +471,11 @@ export function paginateForPrint(
     else if (block instanceof HTMLOListElement || block instanceof HTMLUListElement) placeList(block);
     else place(block);
   }
-  for (const sheet of sheets) {
+  for (const [index, sheet] of sheets.entries()) {
     sheet.style.removeProperty("contain");
     const footer = document.createElement("footer");
     footer.className = "pg-footer";
-    if (!hideFurniture) applyFurniture(footer,footerText,furniture?.footerEnd,furniture?.rule,furniture?.footerCenter,furniture?.preset,furniture?.typography);
+    if (!hideFurniture) applyFurniture(footer,footerText,furniture?.footerEnd,furniture?.rule,furniture?.footerCenter,furniture?.preset,furniture?.typography,furniture?.academic,index+1);
     const num = document.createElement("span");
     num.className = "pg-footer-num";
     if (!hideFurniture) Object.assign(num.style, furnitureTextStyle(furniture?.typography?.pageNumber));

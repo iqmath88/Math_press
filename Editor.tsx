@@ -1,3 +1,4 @@
+import AcademicBandView from "./AcademicBandView";
 import { furnitureTextStyle } from "./pageFurnitureTypography";
 import { studioFurnitureTemplates } from "./pageFurnitureTemplates";
 import { readIllustrationStyle, type IllustrationStyle } from "./illustrationStyle";
@@ -940,11 +941,12 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
         <article ref={paperRef} className={`paper${printOptions ? " preview-paper" : ""}${printOptions?.economical ? " economical-paper" : ""}${printOptions?.grayscale ? " grayscale-paper" : ""}`}
           id="print-document" data-creative-design={doc.publishingIdentity ? "custom" : doc.creativeDesign} style={paperStyle}>
           <div className={`editor-source${showMargins && !printOptions ? " studio-margins" : ""}`}>
+            {doc.pageFurniture?.academic ? <AcademicBandView group="header" furniture={doc.pageFurniture} text={doc.headerText}/> :
             <div className="paper-header" aria-hidden="true" data-furniture-rule={doc.pageFurniture?.rule || undefined} data-furniture-preset={doc.pageFurniture?.preset?.startsWith("studio:") ? undefined : doc.pageFurniture?.preset} data-furniture-template={studioFurnitureTemplates(doc.pageFurniture?.preset)?.header}>
               <span className="furniture-lead" style={furnitureTextStyle(doc.pageFurniture?.typography?.headerLead)}>{doc.headerText}</span>
               {doc.pageFurniture?.headerCenter && <span className="furniture-center" style={furnitureTextStyle(doc.pageFurniture.typography?.headerCenter)}>{doc.pageFurniture.headerCenter}</span>}
               {doc.pageFurniture?.headerEnd && <span className="furniture-trail" style={furnitureTextStyle(doc.pageFurniture.typography?.headerEnd)}>{doc.pageFurniture.headerEnd}</span>}
-            </div>
+            </div>}
             <EditorContent editor={editor} />
           </div>
           {!printOptions && doc.watermark && <div className="watermark-editor" aria-hidden="true" ref={watermarkRef}/>}

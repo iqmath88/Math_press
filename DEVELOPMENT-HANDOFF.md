@@ -1,3 +1,10 @@
+## Premium Academic Page Frame Studio 1.0 — RC.6 development
+
+- Open إطارات الصفحات from تصميم. Choose each band independently, edit the colors and geometry, and apply to all body pages or a selected scope. The rounded reference capsule uses a zero-width border.
+- Frame settings share the existing page furniture, typography and publishing identity storage. The academic preset is explicit so older readers reject unsupported designs. Existing documents retain their selected design.
+- The color menu supports color swatches and HEX/RGB entry. Existing publishing profiles store and exchange reusable page designs. Controlled scope covers first, odd, even and contiguous body-page ranges.
+- Remaining: dynamic metadata/QR/logo fields, chapter scopes, recent and favorite colors, the expanded font catalog, full cross-paper/DPI acceptance and a physical iPad review. The preview's teaching content is illustrative; the exported catalog uses editable MathDoc content from the actual app.
+
 ## Professional Publishing Studio 1.0 — list and page design checkpoint (RC.6, PR #20)
 
 - html2canvas 1.4.1 renders an outside list marker at the physical left of its item. The raster export now stages list markers as ordinary, positioned text on the correct side after pagination. Native browser markers remain in the editor and HTML print preview.

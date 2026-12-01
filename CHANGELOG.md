@@ -2,6 +2,7 @@
 
 ## v0.8.0-rc.6 — Illustrated Example Studio 1.0 (development)
 
+- Add Academic Page Frame Studio with twelve geometric bands, eight editable palettes, independent head/foot controls and a borderless reference capsule.
 - Add independent header and footer galleries with 24 designs each and keep the eight legacy paired presets.
 - Add numeric, Arabic-Indic, alphabetic, Roman, page/total and custom-prefix numbering, with optional first-page suppression.
 - Configure a separate font, point size, weight and color for each existing header/footer text zone and the page number. Reuse the same styles in print.
