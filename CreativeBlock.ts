@@ -34,6 +34,7 @@ export const CreativeBlock = Node.create({
       size: {default:null,parseHTML:el=>el.dataset.blockSize ? Number(el.dataset.blockSize) : null,renderHTML:attrs=>
         Number.isInteger(attrs.size) && attrs.size>=10 && attrs.size<=30
           ? {"data-block-size":attrs.size,style:`--block-size:${attrs.size}px`} : {}},
+      numberingMode:{default:null,parseHTML:el=>["auto","manual","none"].includes(el.dataset.boxNumbering??"")?el.dataset.boxNumbering:null,renderHTML:attrs=>["auto","manual","none"].includes(attrs.numberingMode)?{"data-box-numbering":attrs.numberingMode}:{}},
       exampleNumber: {default:null,parseHTML:el=>el.dataset.exampleNumber ?? null,renderHTML:attrs=>
         typeof attrs.exampleNumber==="string" && /^[0-9٠-٩]{1,8}$/.test(attrs.exampleNumber)
           ? {"data-example-number":attrs.exampleNumber} : {}},
@@ -49,7 +50,7 @@ export const CreativeBlock = Node.create({
   },
   parseHTML() { return [{tag:"section[data-education-block]",contentElement:".creative-block-content"}]; },
   renderHTML({node,HTMLAttributes}) {
-    const number=HTMLAttributes["data-example-number"];
+    const number=node.attrs.numberingMode==="none"?null:HTMLAttributes["data-example-number"];
     const title=node.attrs.title || blockLabel(node.attrs.kind);
     return ["section",mergeAttributes(HTMLAttributes,{class:"creative-block"}),[
       "div",{class:"creative-block-label",contenteditable:"false"},
