@@ -1,3 +1,7 @@
+import { pageNumberLabel, readPageNumbering, type PageNumbering } from "./pageFurnitureNumbering";
+import { furnitureTextStyle, readFurnitureTypography, type FurnitureTypography } from "./pageFurnitureTypography";
+import { studioFurnitureTemplates, type StudioFurniturePreset } from "./pageFurnitureTemplates";
+
 export const furniturePresets = [
   ["academic","أكاديمي أزرق",true],
   ["minimal","عصري بسيط",false],
@@ -8,7 +12,7 @@ export const furniturePresets = [
   ["book","كتاب تعليمي",true],
   ["ink","أبيض وأسود",false]
 ] as const;
-type FurniturePreset = typeof furniturePresets[number][0];
+type FurniturePreset = typeof furniturePresets[number][0] | StudioFurniturePreset;
 
 export type PageFurniture = {
   headerEnd:string;
@@ -19,6 +23,8 @@ export type PageFurniture = {
   numberStart:number;
   arabicDigits:boolean;
   rule:boolean;
+  typography?: FurnitureTypography;
+  numbering?: PageNumbering;
 };
 
 export const defaultFurniture:PageFurniture = {headerEnd:"",footerEnd:"",numberStart:1,arabicDigits:false,rule:false};
@@ -32,35 +38,59 @@ export function readPageFurniture(input:unknown):PageFurniture | undefined {
     typeof arabicDigits!=="boolean" || typeof rule!=="boolean") return;
   const {headerCenter,footerCenter,preset}=data;
   const theme=furniturePresets.find(item=>item[0]===preset);
-  if(preset!==undefined && !theme) return;
+  const studio = studioFurnitureTemplates(preset);
+  if(preset!==undefined && !theme && !studio) return;
+  const typography = readFurnitureTypography(data.typography);
+  if (data.typography !== undefined && (!typography || !studio)) return;
+  const numbering = readPageNumbering(data.numbering);
+  if (data.numbering !== undefined && (!numbering || !studio)) return;
   if ((headerCenter!==undefined && (typeof headerCenter!=="string" || headerCenter.length>140)) ||
       (footerCenter!==undefined && (typeof footerCenter!=="string" || footerCenter.length>140))) return;
   return {headerEnd,footerEnd,numberStart,arabicDigits,rule,
-    ...(theme ? {preset:theme[0]} : {}),
+    ...(typography && { typography }),
+    ...(numbering && { numbering }),
+    ...(theme ? {preset:theme[0]} : studio ? {preset:preset as StudioFurniturePreset} : {}),
     ...(typeof headerCenter==="string" ? {headerCenter} : {}),
     ...(typeof footerCenter==="string" ? {footerCenter} : {})};
 }
 
 export function pageNumber(page:number,total:number,furniture?:PageFurniture) {
-  const label=`صفحة ${page+(furniture?.numberStart ?? 1)-1} من ${total+(furniture?.numberStart ?? 1)-1}`;
+  if (page === 1 && furniture?.numbering?.hideFirst) return "";
+  const offset = (furniture?.numberStart ?? 1) - 1;
+  const template = studioFurnitureTemplates(furniture?.preset)?.footer;
+  const compact = template && ["circle-number", "square-number", "capsule-number", "gold-number", "band-number"].includes(template);
+  const settings = furniture?.numbering;
+  if (settings?.format) return pageNumberLabel(page + offset, total + offset, settings);
+  const label = pageNumberLabel(page + offset, total + offset, { format: compact ? "decimal" : "page-total" });
   return furniture?.arabicDigits ? label.replace(/[0-9]/g,value=>"٠١٢٣٤٥٦٧٨٩"[Number(value)]) : label;
 }
 
-export function applyFurniture(container: HTMLElement, text:string, end?:string, rule=false, center?:string, preset?:FurniturePreset) {
+export function applyFurniture(container: HTMLElement, text:string, end?:string, rule=false, center?:string, preset?:FurniturePreset, typography?: FurnitureTypography) {
+  const group = container.matches("footer, .pg-footer") ? "footer" : "header";
+  const document = container.ownerDocument;
   const lead=document.createElement("span");
+  lead.className = "furniture-lead";
   lead.textContent=text;
+  Object.assign(lead.style, furnitureTextStyle(typography?.[`${group}Lead`]));
   container.append(lead);
   if(center) {
     const middle=document.createElement("span");
     middle.className="furniture-center";
     middle.textContent=center;
+    Object.assign(middle.style, furnitureTextStyle(typography?.[`${group}Center`]));
     container.append(middle);
   }
   if(end){
     const trail=document.createElement("span");
+    trail.className = "furniture-trail";
     trail.textContent=end;
+    Object.assign(trail.style, furnitureTextStyle(typography?.[`${group}End`]));
     container.append(trail);
   }
   if(rule) container.dataset.furnitureRule="true";
-  if(preset) container.dataset.furniturePreset=preset;
+  const studio = studioFurnitureTemplates(preset);
+  if (studio) {
+    const template = studio[group];
+    if (template) container.dataset.furnitureTemplate = template;
+  } else if(preset) container.dataset.furniturePreset=preset;
 }

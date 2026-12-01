@@ -24,10 +24,12 @@ const FONTS = [
   { label: "نسخ", value: '"Noto Naskh Arabic", serif' },
   { label: "أميري", value: "Amiri, serif" },
   { label: "القاهرة", value: "Cairo, sans-serif" },
+  { label: "IBM Plex Sans Arabic", value: '"IBM Plex Sans Arabic", sans-serif' },
+  { label: "Source Serif 4", value: '"Source Serif 4", "Noto Naskh Arabic", serif' },
   { label: "Times", value: '"Times New Roman", serif' },
   { label: "Arial", value: "Arial, sans-serif" }
 ];
-const SIZES = ["10", "11", "12", "13", "14", "16", "18", "20", "24", "28", "32", "40"];
+const SIZES = ["6", "8", "9", "10", "11", "12", "13", "14", "16", "18", "20", "24", "28", "32", "40", "48", "60", "72", "96"];
 const MARGIN_PRESETS = [
   { label: "ضيقة", mm: 12 },
   { label: "متوسطة", mm: 18 },
@@ -327,7 +329,7 @@ export default function Toolbar({ imagePicker, editor, page, actions, onOpenLate
                   onChange={e => (e.target.value ? chain().setFontFamily(e.target.value).run() : chain().unsetFontFamily().run())}
                 >
                   <option value="">الخط الافتراضي</option>
-                  {FONTS.map(f => <option key={f.label} value={f.value}>{f.label}</option>)}
+                  {FONTS.map(f => <option key={f.label} value={f.value} style={{ fontFamily: f.value }}>{f.label}</option>)}
                 </select>
                 <select
                   aria-label="حجم الخط" className="narrow"

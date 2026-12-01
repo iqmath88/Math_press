@@ -1,3 +1,5 @@
+import { furnitureTextStyle } from "./pageFurnitureTypography";
+import { studioFurnitureTemplates } from "./pageFurnitureTemplates";
 import { readIllustrationStyle, type IllustrationStyle } from "./illustrationStyle";
 import InkEditor, { type InkValue } from "./InkEditor";
 import { validInk } from "./InkDrawing";
@@ -938,8 +940,10 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
         <article ref={paperRef} className={`paper${printOptions ? " preview-paper" : ""}${printOptions?.economical ? " economical-paper" : ""}${printOptions?.grayscale ? " grayscale-paper" : ""}`}
           id="print-document" data-creative-design={doc.publishingIdentity ? "custom" : doc.creativeDesign} style={paperStyle}>
           <div className={`editor-source${showMargins && !printOptions ? " studio-margins" : ""}`}>
-            <div className="paper-header" aria-hidden="true" data-furniture-rule={doc.pageFurniture?.rule || undefined} data-furniture-preset={doc.pageFurniture?.preset}>
-              <span>{doc.headerText}</span>{doc.pageFurniture?.headerCenter && <span className="furniture-center">{doc.pageFurniture.headerCenter}</span>}{doc.pageFurniture?.headerEnd && <span>{doc.pageFurniture.headerEnd}</span>}
+            <div className="paper-header" aria-hidden="true" data-furniture-rule={doc.pageFurniture?.rule || undefined} data-furniture-preset={doc.pageFurniture?.preset?.startsWith("studio:") ? undefined : doc.pageFurniture?.preset} data-furniture-template={studioFurnitureTemplates(doc.pageFurniture?.preset)?.header}>
+              <span className="furniture-lead" style={furnitureTextStyle(doc.pageFurniture?.typography?.headerLead)}>{doc.headerText}</span>
+              {doc.pageFurniture?.headerCenter && <span className="furniture-center" style={furnitureTextStyle(doc.pageFurniture.typography?.headerCenter)}>{doc.pageFurniture.headerCenter}</span>}
+              {doc.pageFurniture?.headerEnd && <span className="furniture-trail" style={furnitureTextStyle(doc.pageFurniture.typography?.headerEnd)}>{doc.pageFurniture.headerEnd}</span>}
             </div>
             <EditorContent editor={editor} />
           </div>

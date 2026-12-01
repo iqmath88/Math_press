@@ -88,6 +88,7 @@ jobs:
             node pageStudio.e2e.cjs webkit
             node pageDesign.e2e.cjs chromium
             node pageDesign.e2e.cjs webkit
+            if test -f publishingSamples.e2e.cjs; then node publishingSamples.e2e.cjs; fi
             node rcWord.e2e.cjs chromium
             node rcWord.e2e.cjs webkit
           fi

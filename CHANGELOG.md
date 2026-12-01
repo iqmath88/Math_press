@@ -2,6 +2,10 @@
 
 ## v0.8.0-rc.6 — Illustrated Example Studio 1.0 (development)
 
+- Add independent header and footer galleries with 24 designs each and keep the eight legacy paired presets.
+- Add numeric, Arabic-Indic, alphabetic, Roman, page/total and custom-prefix numbering, with optional first-page suppression.
+- Configure a separate font, point size, weight and color for each existing header/footer text zone and the page number. Reuse the same styles in print.
+- Bundle IBM Plex Sans Arabic and Source Serif 4 in regular and bold under the SIL Open Font License 1.1, with notices included in the build.
 - Draw list markers in the independent PDF export using the list item’s direction and numbering, including nested lists and continued fragments.
 - Keep editable diagrams, geometry, and images in the selected educational section.
 - Add four illustrated worked-example structures and editable ladder and quadratic minimum examples.

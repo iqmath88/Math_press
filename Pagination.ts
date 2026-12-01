@@ -1,3 +1,4 @@
+import { furnitureTextStyle } from "./pageFurnitureTypography";
 import {applyFurniture,pageNumber,type PageFurniture} from "./pageFurniture";
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
@@ -53,16 +54,17 @@ function buildBreak(
   root.appendChild(f);
 
   const foot = el("div", "pg-footer", mb);
-  applyFurniture(foot,footer,layout.furniture?.footerEnd,layout.furniture?.rule,layout.furniture?.footerCenter,layout.furniture?.preset);
+  applyFurniture(foot,footer,layout.furniture?.footerEnd,layout.furniture?.rule,layout.furniture?.footerCenter,layout.furniture?.preset,layout.furniture?.typography);
   const right = el("span", "pg-footer-num");
   right.textContent = layout.showPageNumbers ? pageNumber(page,total,layout.furniture) : "";
+  Object.assign(right.style, furnitureTextStyle(layout.furniture?.typography?.pageNumber));
   foot.append(right);
   root.appendChild(foot);
 
   if (!last) {
     root.appendChild(el("div", "pg-gap"));
     const head = el("div", "pg-header", mt);
-    applyFurniture(head,layout.headerText,layout.furniture?.headerEnd,layout.furniture?.rule,layout.furniture?.headerCenter,layout.furniture?.preset);
+    applyFurniture(head,layout.headerText,layout.furniture?.headerEnd,layout.furniture?.rule,layout.furniture?.headerCenter,layout.furniture?.preset,layout.furniture?.typography);
     root.appendChild(head);
   }
   return root;

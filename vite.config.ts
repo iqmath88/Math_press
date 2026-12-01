@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import type { Plugin } from "vite";
-const pwaFiles = ["manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+const pwaFiles = ["manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "licenses/ibm-plex-sans-arabic.txt", "licenses/source-serif-4.txt"];
 const read = (f: string) => readFileSync(new URL(`./${f}`, import.meta.url));
 const copyPwaFiles = (): Plugin => ({
   name: "mathpress-pwa", enforce: "post",

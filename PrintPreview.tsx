@@ -1,5 +1,5 @@
 import PrintEditionDialog from "./PrintEditionDialog";
-import {pageNumber} from "./pageFurniture";
+import {pageNumber, type PageFurniture} from "./pageFurniture";
 import type { Watermark } from "./watermark";
 import { pendingStudioImages, studioPrintSources } from "./StudioImage";
 import { useEffect, useLayoutEffect, useState, type RefObject } from "react";
@@ -70,8 +70,14 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
       const images = [...source.querySelectorAll("img")].filter(image =>
         !image.closest(".no-print, .graph-box, .ProseMirror-separator, math-field"));
       const graph = source.querySelector(".graph-node");
+      const furniture: PageFurniture | undefined = editor.storage.pagination.layout.furniture;
+      const fonts = new Set(
+        Object.values(furniture?.typography ?? {}).flatMap(({ font, bold }) =>
+          font ? [`${bold ? 700 : 400} 10pt "${font}"`] : [])
+      );
       const [, ...resourceResults] = await Promise.allSettled([
         document.fonts.ready,
+        ...[...fonts].map(font => document.fonts.load(font, "الرياضيات 123")),
         ...(printWatermark?.kind==="image" ? [(() => {
           const image=new Image();
           image.src=printWatermark.value;
@@ -96,7 +102,10 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
       if (!target) return;
       const { headerText } = editor.storage.pagination.layout;
       const result = paginateForPrint(source, target, {
-        headerText, footerText: editor.storage.pagination.footerText, selectedBlock, selectedOffset, watermark:printWatermark, hideFurniture:options.furniture===false, furniture:editor.storage.pagination.layout.furniture
+        headerText, footerText: editor.storage.pagination.footerText, selectedBlock, selectedOffset, watermark:printWatermark, hideFurniture:options.furniture===false, furniture
+      });
+      target.querySelectorAll(".pg-footer-num").forEach((num, index) => {
+        num.textContent = options.numbers ? pageNumber(index + 1, result.pages, furniture) : "";
       });
       // Safari can defer decoding the actual print nodes even when the source
       // thumbnail and the separate original-image probe are already decoded.

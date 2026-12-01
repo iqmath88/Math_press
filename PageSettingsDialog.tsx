@@ -1,3 +1,6 @@
+import { pageNumberFormats, type PageNumbering } from "./pageFurnitureNumbering";
+import PageFurnitureTypographyControls from "./PageFurnitureTypographyControls";
+import PageFurnitureGallery from "./PageFurnitureGallery";
 import PublishingProfiles from "./PublishingProfiles";
 import { publishingSettings, type PublishingSettings } from "./publishingProfiles";
 import { defaultPageFrame, frameKinds, frameSafeInset, pageFrameUrl } from "./pageFrame";
@@ -180,23 +183,44 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
 
         <details className="setting-block" data-page-design="furniture" open={section === "furniture" || undefined}>
           <summary>خيارات الرأس والتذييل والترقيم</summary>
-          <label>قالب الرأس والتذييل <select aria-label="قالب الرأس والتذييل" value={furniture?.preset ?? ""} onChange={event=>{
+          <label>قالب الرأس والتذييل <select aria-label="قالب الرأس والتذييل" value={furniture?.preset?.startsWith("studio:") ? "" : furniture?.preset ?? ""} onChange={event=>{
             const theme=furniturePresets.find(item=>item[0]===event.target.value);
-            setFurniture({...defaultFurniture,...furniture,preset:theme?.[0],rule:theme?.[2] ?? furniture?.rule ?? false});
+            setFurniture({...defaultFurniture,...furniture,preset:theme?.[0],typography:undefined,numbering:undefined,rule:theme?.[2] ?? furniture?.rule ?? false});
           }}>
             <option value="">افتراضي</option>
             {furniturePresets.map(([id,label])=><option key={id} value={id}>{label}</option>)}
           </select></label>
-          {furniture?.preset && <div className="furniture-sample" data-furniture-preset={furniture.preset}
+          {furniture?.preset && !furniture.preset.startsWith("studio:") && <div className="furniture-sample" data-furniture-preset={furniture.preset}
             data-furniture-rule={furniture.rule || undefined}>
             <span>{header || "رأس الصفحة"}</span><span>{furniture.headerCenter || "عنوان الملزمة"}</span><span>{furniture.headerEnd || "الرياضيات"}</span>
           </div>}
+          <PageFurnitureGallery preset={furniture?.preset} header={[header,furniture?.headerCenter,furniture?.headerEnd]}
+            footer={[footer,furniture?.footerCenter,furniture?.footerEnd]} rule={furniture?.rule ?? false} typography={furniture?.typography}
+            select={preset => setFurniture({...defaultFurniture,...furniture,preset,typography:preset ? furniture?.typography : undefined,numbering:preset ? furniture?.numbering : undefined})}/>
+          {furniture?.preset?.startsWith("studio:") && <PageFurnitureTypographyControls value={furniture.typography}
+            onChange={typography => setFurniture({...defaultFurniture,...furniture,typography})}/>}
           <label>وسط الرأس <input maxLength={140} value={furniture?.headerCenter ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,headerCenter:westernDigits(e.target.value)})}/></label>
           <label>وسط التذييل <input maxLength={140} value={furniture?.footerCenter ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,footerCenter:westernDigits(e.target.value)})}/></label>
           <label>النص المقابل في الرأس <input maxLength={140} value={furniture?.headerEnd ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,headerEnd:westernDigits(e.target.value)})}/></label>
           <label>النص المقابل في التذييل <input maxLength={140} value={furniture?.footerEnd ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,footerEnd:westernDigits(e.target.value)})}/></label>
           <label>بداية ترقيم الصفحات <input type="number" min="1" max="9999" value={furniture?.numberStart ?? 1}
             onChange={e=>{if(Number.isInteger(e.target.valueAsNumber)) setFurniture({...defaultFurniture,...furniture,numberStart:Math.max(1,Math.min(9999,e.target.valueAsNumber))});}} /></label>
+          {furniture?.preset?.startsWith("studio:") && <>
+            <label>صيغة رقم الصفحة <select value={furniture.numbering?.format ?? ""} onChange={event => setFurniture({
+              ...furniture, numbering: {...furniture.numbering, format:(event.target.value || undefined) as PageNumbering["format"]}
+            })}>
+              <option value="">صيغة القالب</option>
+              {pageNumberFormats.map(([id,label]) => <option key={id} value={id}>{label}</option>)}
+            </select></label>
+            {furniture.numbering?.format === "prefix" && <label>بادئة رقم الصفحة
+              <input maxLength={30} value={furniture.numbering.prefix ?? ""} onChange={event => setFurniture({
+                ...furniture, numbering:{...furniture.numbering, prefix:event.target.value}
+              })}/>
+            </label>}
+            <label><input type="checkbox" checked={furniture.numbering?.hideFirst ?? false} onChange={event => setFurniture({
+              ...furniture, numbering:{...furniture.numbering, hideFirst:event.target.checked}
+            })}/> إخفاء رقم الصفحة الأولى</label>
+          </>}
           {doc.pageFurniture?.arabicDigits && <label><input type="checkbox" checked={furniture?.arabicDigits ?? false}
             onChange={e=>setFurniture({...defaultFurniture,...furniture,arabicDigits:e.target.checked})}/> الإبقاء على ترقيم المستند القديم</label>}
           <label><input type="checkbox" checked={furniture?.rule ?? false} onChange={e=>setFurniture({...defaultFurniture,...furniture,rule:e.target.checked})}/> خط فاصل للرأس والتذييل</label>
