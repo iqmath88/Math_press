@@ -91,6 +91,10 @@ jobs:
             if test -f academicFrame.e2e.cjs; then
               node academicFrame.e2e.cjs chromium
               node academicFrame.e2e.cjs webkit
+              if test -f visualFrame.e2e.cjs; then
+                MATHPRESS_FRAME_VIDEO=1 node visualFrame.e2e.cjs chromium
+                node visualFrame.e2e.cjs webkit
+              fi
               node publishingSamples.e2e.cjs academic
             fi
             if test -f publishingSamples.e2e.cjs; then node publishingSamples.e2e.cjs; fi

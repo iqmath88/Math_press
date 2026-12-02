@@ -1,3 +1,4 @@
+import { positionFrameElements } from "./frameGeometry";
 import { useLayoutEffect, useRef } from "react";
 import { applyFurniture, pageNumber, type PageFurniture } from "./pageFurniture";
 import { furnitureTextStyle } from "./pageFurnitureTypography";
@@ -20,6 +21,7 @@ export default function AcademicBandView({ group, furniture, text, number, title
       label.textContent = pageNumber(page, total, furniture);
       Object.assign(label.style, furnitureTextStyle(typography?.pageNumber));
       container.append(label);
+    positionFrameElements(container, academic?.footer?.placement);
     }
   }, [group, furniture, text, number, title, page, total]);
   return <div ref={ref} className={group === "header" ? "paper-header" : "pg-footer"} aria-hidden="true"/>;

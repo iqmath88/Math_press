@@ -1,3 +1,9 @@
+## Visual Page Frame Designer — RC.6 (PR #20)
+
+- Select page furniture directly in the zoomable sheet and move or resize it with Pointer Events. A complete gesture is one undo step, and pointer cancellation discards the preview update. Placement is relative to the reserved page band and shared by editing, print and PDF.
+- The visual-placement preset is explicit in MathDoc so older readers do not silently discard positions. Existing academic templates remain valid.
+- Remaining: automatic expansion of reserved bands, equal-spacing guides, fully editable ornaments and physical Safari/iPad Pro validation. Visual guide and collision checks are within each band.
+
 ## Publishing recovery — PR #20
 
 - Synchronize the academic-frame reload test with the IndexedDB save acknowledgement and verify reimport independently.

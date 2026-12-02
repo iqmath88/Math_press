@@ -1,3 +1,4 @@
+import { positionFrameElements } from "./frameGeometry";
 import { furnitureTextStyle } from "./pageFurnitureTypography";
 import {applyFurniture,type PageFurniture} from "./pageFurniture";
 import {createWatermarkLayer,watermarkOnPage,type Watermark} from "./watermark";
@@ -480,6 +481,7 @@ export function paginateForPrint(
     num.className = "pg-footer-num";
     if (!hideFurniture) Object.assign(num.style, furnitureTextStyle(furniture?.typography?.pageNumber));
     footer.append(num);
+    positionFrameElements(footer, furniture?.academic?.footer?.placement);
     sheet.append(footer);
   }
   isolateGraphIds(target);

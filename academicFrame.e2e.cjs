@@ -29,6 +29,7 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
     assert.equal(await design.getByRole("button", { name: "#b97a24", exact: true }).count(), 2);
     await page.getByLabel("وسط الرأس", { exact: true }).fill("{{page}} / {{total}}");
     await design.getByRole("button", { name: "إعدادات التذييل", exact: true }).tap();
+    if (await design.locator("summary").filter({ hasText: /^قالب التذييل$/ }).evaluate(element => !element.parentElement.open)) await design.getByText("قالب التذييل", { exact: true }).tap();
     await design.getByRole("button", { name: "خط مزدوج", exact: true }).tap();
     await design.getByLabel("شعار التذييل").setInputFiles(join(__dirname, "icon-192.png"));
     await design.locator(".academic-preview-sheet .academic-band-logo").waitFor();

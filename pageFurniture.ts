@@ -1,3 +1,4 @@
+import { positionFrameElements } from "./frameGeometry";
 import { resolveFurnitureFields, type FurnitureFieldContext } from "./furnitureFields";
 import { academicFrameOnPage, decorateAcademicBand, readAcademicFrame, type AcademicFrame } from "./academicFrame";
 import { pageNumberLabel, readPageNumbering, type PageNumbering } from "./pageFurnitureNumbering";
@@ -14,7 +15,7 @@ export const furniturePresets = [
   ["book","كتاب تعليمي",true],
   ["ink","أبيض وأسود",false]
 ] as const;
-type FurniturePreset = typeof furniturePresets[number][0] | StudioFurniturePreset | "academic-frame";
+type FurniturePreset = typeof furniturePresets[number][0] | StudioFurniturePreset | "academic-frame" | "academic-frame-visual";
 
 export type PageFurniture = {
   headerEnd:string;
@@ -43,7 +44,9 @@ export function readPageFurniture(input:unknown):PageFurniture | undefined {
   const theme=furniturePresets.find(item=>item[0]===preset);
   const studio = studioFurnitureTemplates(preset);
   const academic = readAcademicFrame(data.academic);
-  if ((preset === "academic-frame") !== Boolean(academic) || (data.academic !== undefined && !academic)) return;
+  const academicPreset = academic && (academic.header.placement || academic.footer.placement ? "academic-frame-visual" : "academic-frame");
+  if ((data.academic !== undefined && !academic) || (academic ? preset !== academicPreset
+    : preset === "academic-frame" || preset === "academic-frame-visual")) return;
   if(preset!==undefined && !theme && !studio && !academic) return;
   const typography = readFurnitureTypography(data.typography);
   if (data.typography !== undefined && (!typography || (!studio && !academic))) return;
@@ -52,7 +55,7 @@ export function readPageFurniture(input:unknown):PageFurniture | undefined {
   if ((headerCenter!==undefined && (typeof headerCenter!=="string" || headerCenter.length>140)) ||
       (footerCenter!==undefined && (typeof footerCenter!=="string" || footerCenter.length>140))) return;
   return {headerEnd,footerEnd,numberStart,arabicDigits,rule,
-    ...(academic && { academic, preset: "academic-frame" as const }),
+    ...(academic && academicPreset && { academic, preset: academicPreset }),
     ...(typography && { typography }),
     ...(numbering && { numbering }),
     ...(theme ? {preset:theme[0]} : studio ? {preset:preset as StudioFurniturePreset} : {}),
@@ -111,6 +114,7 @@ export function applyFurniture(container: HTMLElement, text:string, end?:string,
       image.className = className!;
       container.append(image);
     }
+    positionFrameElements(container, band.placement);
   }
   else if(rule && !academic) container.dataset.furnitureRule="true";
   const studio = studioFurnitureTemplates(preset);

@@ -115,8 +115,21 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
 
   return (
     <div className="modal-backdrop no-print" onClick={onClose}>
-      <div ref={dialogRef} className="modal page-design-dialog" role="dialog" aria-modal="true" aria-label="إعدادات الصفحة" onClick={e => e.stopPropagation()}>
+      <div ref={dialogRef} className={`modal page-design-dialog${section === "academic" ? " visual-frame-dialog" : ""}`} role="dialog" aria-modal="true" aria-label="إعدادات الصفحة" onClick={e => e.stopPropagation()}>
         <strong>تصميم وإعدادات الصفحة</strong>
+        {section === "academic" && furniture && <div data-page-design="academic">
+          <Suspense fallback={<p role="status">جارٍ تحميل الاستوديو…</p>}>
+            <AcademicFrameStudio furniture={furniture} title={doc.title} dimensions={[previewWidth,previewHeight]} margins={[t??m.top,r??m.right,b??m.bottom,l??m.left]}
+              editText={(zone, value) => {
+                const text = westernDigits(value);
+                if (zone === "headerLead") setHeader(text);
+                else if (zone === "footerLead") setFooter(text);
+                else setFurniture(previous => previous && ({...previous,[zone]:text}));
+              }}
+              textFormat={(zone, value) => setFurniture(previous => previous && ({...previous,typography:{...previous.typography,[zone]:value}}))} teacher={header} setTeacher={setHeader} footer={footer}
+              update={academic => setFurniture(previous => ({...defaultFurniture,...previous,preset:academic.header.placement || academic.footer.placement ? "academic-frame-visual" : "academic-frame",academic}))}/>
+          </Suspense>
+        </div>}
         <label data-page-design="layout">حجم الورق <select value={size} onChange={event=>setSize(event.target.value as typeof size)}>
           <option>A4</option><option>A5</option><option>A3</option><option>Letter</option><option>Legal</option>
         </select></label>
@@ -185,12 +198,6 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
           {bgError && <div className="gerror" role="alert">{bgError}</div>}
         </div>
 
-        {section === "academic" && furniture && <div data-page-design="academic">
-          <Suspense fallback={<p role="status">جارٍ تحميل الاستوديو…</p>}>
-            <AcademicFrameStudio furniture={furniture} title={doc.title} teacher={header} setTeacher={setHeader} footer={footer}
-              update={academic => setFurniture(previous => ({...defaultFurniture,...previous,preset:"academic-frame",academic}))}/>
-          </Suspense>
-        </div>}
         <details className="setting-block" data-page-design="furniture" open={section === "furniture" || section === "academic" || undefined}>
           <summary>خيارات الرأس والتذييل والترقيم</summary>
           {section !== "academic" && <>

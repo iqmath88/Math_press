@@ -1,3 +1,4 @@
+import { readFramePlacement, type FramePlacement } from "./frameGeometry.ts";
 export const academicFrameTemplates = [
   ["capsule", "شارة مستديرة"], ["semicircle", "نصف دائرة"], ["floating", "شارة عائمة"],
   ["dual", "خط مزدوج"], ["angular", "نهاية مائلة"], ["ribbon", "شريط أكاديمي"],
@@ -40,6 +41,7 @@ export type AcademicBand = AcademicMeasures & {
   showBadge: boolean;
   lineStyle: "solid" | "dashed" | "dotted";
   lineLength: number;
+  placement?: FramePlacement;
   logo?: string;
   qr?: { text: string; image: string };
 };
@@ -77,8 +79,11 @@ export function readAcademicFrame(value: unknown): AcademicFrame | undefined {
         !Number.isFinite(band.lineLength) || band.lineLength < 10 || band.lineLength > 100 ||
         !["solid", "dashed", "dotted"].includes(band.lineStyle) ||
         ![band.mirrored,band.showLine,band.showDot,band.showBadge].every(flag => typeof flag === "boolean")) return;
+    const placement = readFramePlacement(band.placement);
+    if (band.placement !== undefined && !placement) return;
     const base = defaultAcademicFrame().header;
     return { ...base, ...Object.fromEntries(Object.keys(base).map(key => [key, band[key as keyof AcademicBand]])),
+      ...(placement && { placement }),
       ...(band.logo && { logo: band.logo }),
       ...(band.qr && { qr: { text: band.qr.text, image: band.qr.image } }),
       colors: Object.fromEntries(academicColors.map(([key]) => [key, band.colors[key]])) as AcademicColors };
@@ -112,6 +117,11 @@ export function decorateAcademicBand(container: HTMLElement, band: AcademicBand,
   rule.className = "academic-band-rule";
   rule.setAttribute("aria-hidden", "true");
   if (band.showLine) rule.dataset.line = "";
-  if (band.showDot) rule.dataset.dot = "";
+  if (band.showDot) {
+    const dot = container.ownerDocument.createElement("span");
+    dot.className = "academic-band-dot";
+    if (band.template === "math") dot.textContent = "∑";
+    rule.append(dot);
+  }
   container.append(rule);
 }

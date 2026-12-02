@@ -1,3 +1,4 @@
+import { positionFrameElements } from "./frameGeometry";
 import { furnitureTextStyle } from "./pageFurnitureTypography";
 import {applyFurniture,pageNumber,type PageFurniture} from "./pageFurniture";
 import { Extension } from "@tiptap/core";
@@ -60,6 +61,7 @@ function buildBreak(
   right.textContent = layout.showPageNumbers ? pageNumber(page,total,layout.furniture) : "";
   Object.assign(right.style, furnitureTextStyle(layout.furniture?.typography?.pageNumber));
   foot.append(right);
+    positionFrameElements(foot, layout.furniture?.academic?.footer?.placement);
   root.appendChild(foot);
 
   if (!last) {

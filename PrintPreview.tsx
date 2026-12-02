@@ -34,6 +34,9 @@ export function findPrintIssues(paper: HTMLElement, usableHeightMm: number): str
   if ([...editor.querySelectorAll<HTMLElement>(".paper-header,.pg-footer")].some(zone =>
     zone.scrollHeight > zone.clientHeight+1 || zone.scrollWidth > zone.clientWidth+1))
     issues.push("يتجاوز محتوى الرأس أو التذييل المساحة المخصصة. زد الهامش أو اختصر النص.");
+  if ([...editor.querySelectorAll<HTMLElement>("[data-frame-placed]:is(.furniture-lead,.furniture-center,.furniture-trail,.pg-footer-num)")].some(element =>
+    element.scrollWidth > element.clientWidth + 2 || element.scrollHeight > element.clientHeight + 2))
+    issues.push("مساحة عنصر في الإطار البصري أصغر من النص. وسّع العنصر أو قلّل حجم الخط.");
   return issues;
 }
 

@@ -2,6 +2,7 @@
 
 ## v0.8.0-rc.6 — Illustrated Example Studio 1.0 (development)
 
+- Add Visual Page Frame Designer with pointer movement, resize handles, snap guides and portable relative placement shared with PDF.
 - Stabilize the academic-frame save/reload regression and verify MathDoc reimport. Add page fields, logos, QR, color history and four SIL OFL fonts.
 - Add Academic Page Frame Studio with twelve geometric bands, eight editable palettes, independent head/foot controls and a borderless reference capsule.
 - Add independent header and footer galleries with 24 designs each and keep the eight legacy paired presets.
