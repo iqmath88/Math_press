@@ -187,8 +187,8 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
 
         {section === "academic" && furniture && <div data-page-design="academic">
           <Suspense fallback={<p role="status">جارٍ تحميل الاستوديو…</p>}>
-            <AcademicFrameStudio furniture={furniture} teacher={header} setTeacher={setHeader} footer={footer}
-              update={academic => setFurniture({...defaultFurniture,...furniture,preset:"academic-frame",academic})}/>
+            <AcademicFrameStudio furniture={furniture} title={doc.title} teacher={header} setTeacher={setHeader} footer={footer}
+              update={academic => setFurniture(previous => ({...defaultFurniture,...previous,preset:"academic-frame",academic}))}/>
           </Suspense>
         </div>}
         <details className="setting-block" data-page-design="furniture" open={section === "furniture" || section === "academic" || undefined}>
@@ -211,6 +211,7 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
           </>}
           {(furniture?.preset?.startsWith("studio:") || furniture?.academic) && <PageFurnitureTypographyControls value={furniture.typography}
             onChange={typography => setFurniture({...defaultFurniture,...furniture,typography})}/>}
+          {furniture?.academic && <p className="muted">حقول النص المتغيرة في الرأس والتذييل <code dir="ltr">{"{{title}}, {{page}}, {{total}}"}</code></p>}
           <label>وسط الرأس <input maxLength={140} value={furniture?.headerCenter ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,headerCenter:westernDigits(e.target.value)})}/></label>
           <label>وسط التذييل <input maxLength={140} value={furniture?.footerCenter ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,footerCenter:westernDigits(e.target.value)})}/></label>
           <label>النص المقابل في الرأس <input maxLength={140} value={furniture?.headerEnd ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,headerEnd:westernDigits(e.target.value)})}/></label>

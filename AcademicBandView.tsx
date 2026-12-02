@@ -2,9 +2,9 @@ import { useLayoutEffect, useRef } from "react";
 import { applyFurniture, pageNumber, type PageFurniture } from "./pageFurniture";
 import { furnitureTextStyle } from "./pageFurnitureTypography";
 
-type Props = { group: "header" | "footer"; furniture: PageFurniture; text: string; number?: boolean; page?: number; total?: number };
+type Props = { group: "header" | "footer"; furniture: PageFurniture; text: string; number?: boolean; title?: string; page?: number; total?: number };
 
-export default function AcademicBandView({ group, furniture, text, number, page = 1, total = 1 }: Props) {
+export default function AcademicBandView({ group, furniture, text, number, title, page = 1, total = 1 }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const container = ref.current;
@@ -13,7 +13,7 @@ export default function AcademicBandView({ group, furniture, text, number, page 
     for (const key of Object.keys(container.dataset)) delete container.dataset[key];
     container.removeAttribute("style");
     const { typography, preset, academic, rule } = furniture;
-    applyFurniture(container, text, furniture[`${group}End`], rule, furniture[`${group}Center`], preset, typography, academic, page);
+    applyFurniture(container, text, furniture[`${group}End`], rule, furniture[`${group}Center`], preset, typography, academic, page, { title, page, total });
     if (group === "footer" && number) {
       const label = container.ownerDocument.createElement("span");
       label.className = "pg-footer-num";
@@ -21,6 +21,6 @@ export default function AcademicBandView({ group, furniture, text, number, page 
       Object.assign(label.style, furnitureTextStyle(typography?.pageNumber));
       container.append(label);
     }
-  }, [group, furniture, text, number, page, total]);
+  }, [group, furniture, text, number, title, page, total]);
   return <div ref={ref} className={group === "header" ? "paper-header" : "pg-footer"} aria-hidden="true"/>;
 }

@@ -1,3 +1,4 @@
+import { updateFurnitureFields } from "./furnitureFields";
 import PrintEditionDialog from "./PrintEditionDialog";
 import {pageNumber, type PageFurniture} from "./pageFurniture";
 import type { Watermark } from "./watermark";
@@ -104,6 +105,9 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
       const result = paginateForPrint(source, target, {
         headerText, footerText: editor.storage.pagination.footerText, selectedBlock, selectedOffset, watermark:printWatermark, hideFurniture:options.furniture===false, furniture
       });
+      if (furniture?.academic) [...target.children].forEach((sheet, index) => {
+        if (sheet instanceof HTMLElement) updateFurnitureFields(sheet, { title: documentName, page: index + 1, total: result.pages });
+      });
       target.querySelectorAll(".pg-footer-num").forEach((num, index) => {
         num.textContent = options.numbers ? pageNumber(index + 1, result.pages, furniture) : "";
       });
@@ -127,7 +131,7 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
     };
     void prepare();
     return () => { active = false; };
-  }, [editor, paper, usableHeightMm, selectedBlock, selectedOffset, printWatermark, options.furniture]);
+  }, [editor, paper, usableHeightMm, selectedBlock, selectedOffset, printWatermark, options.furniture, documentName]);
 
   useLayoutEffect(() => {
     if (layoutPending) return;

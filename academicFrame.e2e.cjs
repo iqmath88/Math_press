@@ -24,8 +24,17 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
     const color = design.getByLabel("HEX أو RGB · النهاية الهندسية", { exact: true });
     await color.fill("rgb(185, 122, 36)");
     await color.press("Tab");
+    await design.getByLabel("عنصر تطبيق اللون المحفوظ").selectOption("cap");
+    await design.getByRole("button", { name: "إضافة إلى المفضلة", exact: true }).tap();
+    assert.equal(await design.getByRole("button", { name: "#b97a24", exact: true }).count(), 2);
+    await page.getByLabel("وسط الرأس", { exact: true }).fill("{{page}} / {{total}}");
     await design.getByRole("button", { name: "إعدادات التذييل", exact: true }).tap();
     await design.getByRole("button", { name: "خط مزدوج", exact: true }).tap();
+    await design.getByLabel("شعار التذييل").setInputFiles(join(__dirname, "icon-192.png"));
+    await design.locator(".academic-preview-sheet .academic-band-logo").waitFor();
+    await design.getByLabel("نص أو رابط رمز QR").fill("https://example.org/lesson");
+    await design.getByRole("button", { name: "إنشاء رمز QR", exact: true }).tap();
+    await design.locator(".academic-preview-sheet .academic-band-qr").waitFor();
     if (output) {
       await mkdir(output, { recursive: true });
       await page.screenshot({ path: join(output, `academic-frame-${engine.name()}-studio.png`) });
@@ -33,11 +42,11 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
     await button("تطبيق").tap();
     const editorBadge = page.locator(".editor-source [data-academic-band='capsule'] .furniture-lead");
     await editorBadge.filter({ hasText: "الأستاذ علي حسن" }).waitFor();
-    const geometry = editorBadge.evaluate(el => {
+    const geometry = () => editorBadge.evaluate(el => {
       const style = getComputedStyle(el);
       return [style.borderTopWidth, style.backgroundColor, getComputedStyle(el, "::after").backgroundColor];
     });
-    assert.deepEqual(await geometry, ["0px", "rgb(238, 229, 246)", "rgb(185, 122, 36)"]);
+    assert.deepEqual(await geometry(), ["0px", "rgb(238, 229, 246)", "rgb(185, 122, 36)"]);
     await page.getByRole("tab", { name: "ملف", exact: true }).tap();
     const backup = page.waitForEvent("download");
     await button("تصدير المستند كملف قابل للتحرير").tap();
@@ -46,12 +55,28 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
     assert.equal(file.pageFurniture.academic.header.colors.cap, "#b97a24");
     assert.equal(file.pageFurniture.academic.footer.colors.cap, "#efaa25");
     assert.equal(file.pageFurniture.academic.footer.template, "dual");
+    assert.match(file.pageFurniture.academic.footer.logo, /^data:image\/png;base64,/);
+    assert.equal(file.pageFurniture.academic.footer.qr.text, "https://example.org/lesson");
     if (output) await saved.saveAs(join(output, `academic-frame-${engine.name()}.mathdoc`));
+    // MathDoc export reads the in-memory draft. Reload must wait for the
+    // separate IndexedDB transaction to commit, including on a fast runner.
+    await page.getByText("محفوظ محليًا", { exact: true }).waitFor();
     await page.reload();
-    await editorBadge.waitFor();
+    await editorBadge.filter({ hasText: "الأستاذ علي حسن" }).waitFor();
+    assert.deepEqual(await geometry(), ["0px", "rgb(238, 229, 246)", "rgb(185, 122, 36)"]);
+    await page.getByRole("tab", { name: "ملف", exact: true }).tap();
+    await page.locator('input[accept^=".mathdoc"]').setInputFiles({
+      name: "academic-frame.mathdoc", mimeType: "application/json",
+      buffer: Buffer.from(JSON.stringify(file))
+    });
+    await page.getByText("تم فتح المستند بنجاح.", { exact: true }).waitFor();
+    await editorBadge.filter({ hasText: "الأستاذ علي حسن" }).waitFor();
     await button("طباعة / PDF").tap();
     const sheet = page.locator(".print-sheet").first();
     await sheet.locator("header[data-academic-band='capsule'] .furniture-lead").waitFor();
+    await sheet.locator("footer .academic-band-logo").waitFor();
+    await sheet.locator("footer .academic-band-qr").waitFor();
+    assert.equal(await sheet.locator("header .furniture-center").innerText(), "1 / 1");
     assert.equal(await sheet.locator("footer[data-academic-band='dual'] .pg-footer-num").innerText(), "1");
     await button("تصدير PDF تجريبي").tap();
     const dialog = page.getByRole("dialog", { name: "تصدير PDF نقطي تجريبي" });

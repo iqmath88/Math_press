@@ -162,6 +162,14 @@ async function verifyRasterMarkers(page) {
       ] })])
     ] },
     { type: "orderedList", attrs: { dir: "ltr", start: 31 }, content: [item(paragraph("English solution"))] },
+    { type: "columns", attrs: { layout: "equal", gap: 12 }, content: [
+      { type: "column", content: [
+        { type: "educationBlock", attrs: { kind: "example" }, content: [
+          { type: "educationBlock", attrs: { kind: "solution" }, content: [list("solution", [item(paragraph("حل داخل صندوق متداخل وعمود"))])] }
+        ] }
+      ] },
+      { type: "column", content: [paragraph("العمود الثاني")] }
+    ] },
     { type: "pageBreak" },
     { type: "educationBlock", attrs: { kind: "example" }, content: [
       { ...list("solution", Array.from({ length: 80 }, (_, index) =>
@@ -197,9 +205,9 @@ async function verifyRasterMarkers(page) {
     const sheet = item.closest(".print-sheet").getBoundingClientRect();
     const bounds = item.getBoundingClientRect();
     return [(bounds.left - sheet.left) / sheet.width, (bounds.right - sheet.left) / sheet.width,
-      (bounds.top - sheet.top) / sheet.height, bounds.height / sheet.height];
+      (bounds.top - sheet.top) / sheet.height, bounds.height / sheet.height, getComputedStyle(item).direction === "rtl"];
   }));
-  assert.equal(boxes.length, 2);
+  assert.equal(boxes.length, 3);
   await firstSheet.screenshot({
     path: join(output, `list-directions-${engine.name()}-preview.png`),
     style: ".print-preview-tools { visibility: hidden; }"
@@ -222,10 +230,10 @@ async function verifyRasterMarkers(page) {
   const match = /^P6\s+(\d+)\s+(\d+)\s+255\n/.exec(ppm.subarray(0, 64).toString("ascii"));
   assert.ok(match);
   const width = Number(match[1]), height = Number(match[2]);
-  for (const [index, [left, right, top, rowHeight]] of boxes.entries()) {
-    const edge = index === 0 ? right : left;
-    const from = index === 0 ? edge : edge - .045;
-    const to = index === 0 ? edge + .045 : edge;
+  for (const [index, [left, right, top, rowHeight, rtl]] of boxes.entries()) {
+    const edge = rtl ? right : left;
+    const from = rtl ? edge : edge - .045;
+    const to = rtl ? edge + .045 : edge;
     let red = 0;
     for (let y = Math.floor(top * height); y < Math.ceil((top + rowHeight) * height); y++) {
       for (let x = Math.floor(from * width); x < Math.ceil(to * width); x++) {

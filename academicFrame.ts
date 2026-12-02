@@ -40,6 +40,8 @@ export type AcademicBand = AcademicMeasures & {
   showBadge: boolean;
   lineStyle: "solid" | "dashed" | "dotted";
   lineLength: number;
+  logo?: string;
+  qr?: { text: string; image: string };
 };
 export type AcademicFrame = { header: AcademicBand; footer: AcademicBand; scope: "all" | "first" | "odd" | "even" | "range"; from: number; to: number; linked: boolean };
 
@@ -67,11 +69,18 @@ export function readAcademicFrame(value: unknown): AcademicFrame | undefined {
         !academicColors.every(([key]) => typeof band.colors[key] === "string" && /^#[0-9a-f]{6}$/i.test(band.colors[key])) ||
         !academicMeasures.every(([key, , min, max]) => Number.isFinite(band[key]) && band[key] >= min && band[key] <= max) ||
         !Number.isFinite(band.opacity) || band.opacity < 0 || band.opacity > 1 ||
+        (band.logo !== undefined && (typeof band.logo !== "string" || band.logo.length > 500_000 ||
+          !/^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(band.logo))) ||
+        (band.qr !== undefined && (!band.qr || typeof band.qr.text !== "string" || !band.qr.text.trim() ||
+          band.qr.text.length > 240 || typeof band.qr.image !== "string" || band.qr.image.length > 100_000 ||
+          !/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(band.qr.image))) ||
         !Number.isFinite(band.lineLength) || band.lineLength < 10 || band.lineLength > 100 ||
         !["solid", "dashed", "dotted"].includes(band.lineStyle) ||
         ![band.mirrored,band.showLine,band.showDot,band.showBadge].every(flag => typeof flag === "boolean")) return;
     const base = defaultAcademicFrame().header;
     return { ...base, ...Object.fromEntries(Object.keys(base).map(key => [key, band[key as keyof AcademicBand]])),
+      ...(band.logo && { logo: band.logo }),
+      ...(band.qr && { qr: { text: band.qr.text, image: band.qr.image } }),
       colors: Object.fromEntries(academicColors.map(([key]) => [key, band.colors[key]])) as AcademicColors };
   }
   const header = readBand(frame.header), footer = readBand(frame.footer);

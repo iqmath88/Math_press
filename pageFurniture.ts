@@ -1,3 +1,4 @@
+import { resolveFurnitureFields, type FurnitureFieldContext } from "./furnitureFields";
 import { academicFrameOnPage, decorateAcademicBand, readAcademicFrame, type AcademicFrame } from "./academicFrame";
 import { pageNumberLabel, readPageNumbering, type PageNumbering } from "./pageFurnitureNumbering";
 import { furnitureTextStyle, readFurnitureTypography, type FurnitureTypography } from "./pageFurnitureTypography";
@@ -70,29 +71,47 @@ export function pageNumber(page:number,total:number,furniture?:PageFurniture) {
   return furniture?.arabicDigits ? label.replace(/[0-9]/g,value=>"٠١٢٣٤٥٦٧٨٩"[Number(value)]) : label;
 }
 
-export function applyFurniture(container: HTMLElement, text:string, end?:string, rule=false, center?:string, preset?:FurniturePreset, typography?: FurnitureTypography, academic?: AcademicFrame, page = 1) {
+export function applyFurniture(container: HTMLElement, text:string, end?:string, rule=false, center?:string, preset?:FurniturePreset, typography?: FurnitureTypography, academic?: AcademicFrame, page = 1, context?: FurnitureFieldContext) {
   const group = container.matches("footer, .pg-footer") ? "footer" : "header";
   const document = container.ownerDocument;
+  const write = (span: HTMLSpanElement, value: string) => {
+    if (academic && /\{\{(?:title|page|total)\}\}/.test(value)) {
+      span.dataset.furnitureField = value;
+      span.textContent = resolveFurnitureFields(value, context ?? { page });
+    } else span.textContent = value;
+  };
   const lead=document.createElement("span");
   lead.className = "furniture-lead";
-  lead.textContent=text;
+  write(lead,text);
   Object.assign(lead.style, furnitureTextStyle(typography?.[`${group}Lead`]));
   container.append(lead);
   if(center) {
     const middle=document.createElement("span");
     middle.className="furniture-center";
-    middle.textContent=center;
+    write(middle,center);
     Object.assign(middle.style, furnitureTextStyle(typography?.[`${group}Center`]));
     container.append(middle);
   }
   if(end){
     const trail=document.createElement("span");
     trail.className = "furniture-trail";
-    trail.textContent=end;
+    write(trail,end);
     Object.assign(trail.style, furnitureTextStyle(typography?.[`${group}End`]));
     container.append(trail);
   }
-  if (academic && academicFrameOnPage(academic, page)) decorateAcademicBand(container, academic[group], group);
+  if (academic && academicFrameOnPage(academic, page)) {
+    const band = academic[group];
+    decorateAcademicBand(container, band, group);
+    const artwork = [[band.logo, "شعار المؤسسة", "academic-band-logo"], [band.qr?.image, "رمز QR", "academic-band-qr"]];
+    for (const [src, alt, className] of artwork) {
+      if (!src) continue;
+      const image = document.createElement("img");
+      image.src = src;
+      image.alt = alt!;
+      image.className = className!;
+      container.append(image);
+    }
+  }
   else if(rule && !academic) container.dataset.furnitureRule="true";
   const studio = studioFurnitureTemplates(preset);
   if (studio) {

@@ -2600,3 +2600,5 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
 .academic-preview-body { padding:10px 3px 18px; min-height:230px; }
 .academic-preview-body aside { padding:8px; background:#f5f2f8; border-inline-start:2px solid #7044a0; color:#342b42; }
 [data-academic-mirrored] .academic-band-rule { flex-direction:row-reverse; }
+[data-academic-band] > .academic-band-logo { order: 6; flex: 0 0 auto; max-height: 7mm; max-width: 18mm; object-fit: contain; }
+[data-academic-band] > .academic-band-qr { order: 7; flex:0 0 auto; width:9mm; height:9mm; object-fit:contain; image-rendering:pixelated; }

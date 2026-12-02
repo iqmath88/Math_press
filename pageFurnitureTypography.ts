@@ -4,7 +4,7 @@ export const furnitureZones = [
   ["pageNumber", "رقم الصفحة"]
 ] as const;
 
-export const furnitureFonts = ["Amiri", "Cairo", "Noto Naskh Arabic", "IBM Plex Sans Arabic", "Source Serif 4"] as const;
+export const furnitureFonts = ["Amiri", "Cairo", "Noto Naskh Arabic", "IBM Plex Sans Arabic", "Source Serif 4", "Tajawal", "Noto Sans Arabic", "Inter", "Source Sans 3"] as const;
 export type FurnitureZone = typeof furnitureZones[number][0];
 type FurnitureFont = typeof furnitureFonts[number];
 export type FurnitureTextFormat = { font?: FurnitureFont; size?: number; color?: string; bold?: boolean };

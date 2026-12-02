@@ -1,3 +1,10 @@
+## Publishing recovery — PR #20
+
+- Synchronize the academic-frame reload test with the IndexedDB save acknowledgement and verify reimport independently.
+- Academic page bands support document title, page index, page count, distinct logos and offline QR generation. Added local recent and favorite color swatches and four licensed font families.
+- The list PDF regression includes a nested solution block inside a column in addition to the multipage list.
+- Use [PUBLISHING-ACCEPTANCE.md](PUBLISHING-ACCEPTANCE.md) for the outstanding section, device, deployment and visual checks.
+
 ## Premium Academic Page Frame Studio 1.0 — RC.6 development
 
 - Open إطارات الصفحات from تصميم. Choose each band independently, edit the colors and geometry, and apply to all body pages or a selected scope. The rounded reference capsule uses a zero-width border.

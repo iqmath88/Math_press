@@ -254,6 +254,8 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
     return () => { editor.off("transaction", refresh); };
   }, [editor]);
 
+  const furnitureTitle = doc.pageFurniture?.academic ? doc.title : undefined;
+
   // إعدادات الصفحة تصل إلى مقسّم الصفحات عبر تخزين الإضافة ثم يُعاد القياس.
   useEffect(() => {
     if (!editor) return;
@@ -264,11 +266,12 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
       marginTopMm: m.top,
       marginBottomMm: m.bottom,
       headerText: doc.headerText,
+      documentTitle:furnitureTitle,
       showPageNumbers: doc.showPageNumbers,
       furniture:doc.pageFurniture
     };
     editor.commands.repaginate();
-  }, [editor, paperHeight, paperWidth, m.top, m.bottom, m.left, m.right, doc.headerText, doc.footerText, doc.showPageNumbers, doc.pageFurniture]);
+  }, [editor, paperHeight, paperWidth, m.top, m.bottom, m.left, m.right, doc.headerText, doc.footerText, doc.showPageNumbers, doc.pageFurniture, furnitureTitle]);
 
   // اتجاه الصفحة عند الطباعة (@page لا يقبل متغيرات CSS فنكتبه ديناميكيًا).
   useEffect(() => {
@@ -941,7 +944,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
         <article ref={paperRef} className={`paper${printOptions ? " preview-paper" : ""}${printOptions?.economical ? " economical-paper" : ""}${printOptions?.grayscale ? " grayscale-paper" : ""}`}
           id="print-document" data-creative-design={doc.publishingIdentity ? "custom" : doc.creativeDesign} style={paperStyle}>
           <div className={`editor-source${showMargins && !printOptions ? " studio-margins" : ""}`}>
-            {doc.pageFurniture?.academic ? <AcademicBandView group="header" furniture={doc.pageFurniture} text={doc.headerText}/> :
+            {doc.pageFurniture?.academic ? <AcademicBandView group="header" furniture={doc.pageFurniture} text={doc.headerText} title={doc.title} total={pageCount}/> :
             <div className="paper-header" aria-hidden="true" data-furniture-rule={doc.pageFurniture?.rule || undefined} data-furniture-preset={doc.pageFurniture?.preset?.startsWith("studio:") ? undefined : doc.pageFurniture?.preset} data-furniture-template={studioFurnitureTemplates(doc.pageFurniture?.preset)?.header}>
               <span className="furniture-lead" style={furnitureTextStyle(doc.pageFurniture?.typography?.headerLead)}>{doc.headerText}</span>
               {doc.pageFurniture?.headerCenter && <span className="furniture-center" style={furnitureTextStyle(doc.pageFurniture.typography?.headerCenter)}>{doc.pageFurniture.headerCenter}</span>}
