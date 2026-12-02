@@ -2,7 +2,7 @@ import VisualFrameCanvas, { type FrameSelection } from "./VisualFrameCanvas";
 import { furnitureFonts, type FurnitureTextFormat, type FurnitureZone } from "./pageFurnitureTypography";
 import { fileToDataUrl } from "./imageUtil";
 import { readAcademicColors, storeAcademicColor } from "./academicColorsHistory";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import AcademicBandView from "./AcademicBandView";
 import { academicColors, academicFrameTemplates, academicMeasures, academicPalettes, defaultAcademicFrame, paletteColors, type AcademicBand, type AcademicFrame } from "./academicFrame";
 import type { PageFurniture } from "./pageFurniture";
@@ -65,7 +65,8 @@ export default function AcademicFrameStudio({ furniture, title, teacher, setTeac
     chooseColors({ ...band.colors, [key]: value });
     setHistory(storeAcademicColor(value));
   };
-  const previewFurniture = { ...furniture, academic: { ...frame, scope: "all" as const } };
+  const previewFrame = useMemo(() => ({...frame, scope:"all" as const}), [frame]);
+  const previewFurniture = { ...furniture, academic: previewFrame };
   const zone: FurnitureZone | undefined = selection?.key === "number" ? "pageNumber" :
     selection?.key === "lead" ? `${group}Lead` :
     selection?.key === "center" ? `${group}Center` : selection?.key === "end" ? `${group}End` : undefined;
@@ -97,7 +98,7 @@ export default function AcademicFrameStudio({ furniture, title, teacher, setTeac
         </div>
         <VisualFrameCanvas frame={frame} commit={update} selection={selection} zoom={zoom} snap={snap} lock={lock} connect={connect}
           select={value => { setGroup(value.group); setSelection(value); }} render={displayed => {
-            const live = { ...furniture, academic: {...displayed,scope:"all" as const} };
+            const live = { ...furniture, academic: displayed === frame ? previewFrame : {...displayed,scope:"all" as const} };
             return <article style={{width:`${pageWidth}mm`,minHeight:view === "full" ? `${pageHeight}mm` : undefined,
               "--pt":`${top}mm`, "--pb":`${bottom}mm`,"--pl":`${left}mm`,"--pr":`${right}mm`} as React.CSSProperties} className={`academic-preview-sheet ${mode === "economy" ? "economical-paper" : ""}`} data-gray={mode === "gray" || undefined} dir="rtl">
           {view !== "footer" && <AcademicBandView group="header" text={teacher || "اسم الأستاذ"} furniture={live} title={title} total={4}/>}
