@@ -87,7 +87,7 @@ export default function VisualFrameCanvas({ frame, commit, select, selection, zo
     const key = handle ? selection?.key : (Object.keys(frameSelectors) as FrameElement[]).find(candidate => node.closest(frameSelectors[candidate]));
     if (!key) return;
     const bounds = bandBounds(band);
-    const base = snapshot(band, bounds);
+    const base = { ...snapshot(band, bounds), ...frame[group].placement };
     const initial = base[key];
     if (!initial) return;
     setWarning(false);
