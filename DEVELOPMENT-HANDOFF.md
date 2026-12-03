@@ -1,3 +1,7 @@
+## Visual Design Studio 3.0 — staged rollout
+
+RC.6 interface cleanup remains in PR #20. RC.7 adds visual controls for existing four page margins in a separate development branch. See [the workspace acceptance matrix](VISUAL-WORKSPACE-ACCEPTANCE.md).
+
 ## Visual Page Frame Designer — RC.6 (PR #20)
 
 - Select page furniture directly in the zoomable sheet and move or resize it with Pointer Events. A complete gesture is one undo step, and pointer cancellation discards the preview update. Placement is relative to the reserved page band and shared by editing, print and PDF.

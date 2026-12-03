@@ -1,5 +1,9 @@
 # سجل تغييرات MathPress
 
+## v0.8.0-rc.7 — Visual Design Studio (development)
+
+- Add four draggable page margins in the visual designer. Commit to the existing page settings and pagination model.
+
 ## v0.8.0-rc.6 — Illustrated Example Studio 1.0 (development)
 
 - Consolidate page design commands into one workspace and add full-page fitting with separate detailed controls.
