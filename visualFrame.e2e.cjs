@@ -9,7 +9,7 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
 
 (async () => {
   const browser = await engine.launch(engine === chromium && process.env.MATHPRESS_CHROMIUM ? { executablePath:process.env.MATHPRESS_CHROMIUM } : {});
-  const options = devices["iPad (gen 7) landscape"];
+  const options = devices[process.env.MATHPRESS_FRAME_PORTRAIT ? "iPad (gen 7)" : "iPad (gen 7) landscape"];
   if (output) await mkdir(output, { recursive:true });
   const page = await browser.newPage({ ...options, ...(output && engine === chromium && process.env.MATHPRESS_FRAME_VIDEO
     ? {recordVideo:{dir:output}} : {}) });
@@ -27,14 +27,16 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
     });
     await canvas.locator(".pg-footer-num").waitFor();
     if (output) await page.screenshot({path:join(output,`visual-frame-fit-${engine.name()}.png`)});
-    await page.getByLabel("تكبير المعاينة").fill(".52");
+    await page.getByLabel("تكبير المعاينة").fill(process.env.MATHPRESS_FRAME_PORTRAIT ? ".56" : ".52");
     const badge = canvas.locator("[data-academic-group='header'] .furniture-lead");
     await badge.tap();
     const outline = canvas.locator(".visual-frame-outline");
     await outline.waitFor();
     const measure = () => badge.evaluate(el => {
       const { x,y,width,height } = el.getBoundingClientRect();
-      return { x,y,width,height };
+      const band=el.closest("[data-academic-group]").getBoundingClientRect();
+      return { x,y,width,height, bandHeight:band.height, top:y-band.top,
+        model:parseFloat(el.style.height)/100, modelTop:parseFloat(el.style.top)/100 };
     });
     const drag = async (element, dx, dy, start = .5) => {
       await element.scrollIntoViewIfNeeded();
@@ -46,21 +48,37 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
         const hit = await page.evaluate(({x,y}) => document.elementFromPoint(x,y)?.closest("[data-frame-handle]")?.getAttribute("data-frame-handle"),{x,y});
         assert.equal(hit,expected,`Handle hit test at ${x},${y}`);
       }
+      await page.evaluate(() => {
+        window.framePointer = {};
+        for (const type of ["pointerdown","pointerup"]) document.addEventListener(type, event => {
+          window.framePointer[type]=event.clientY;
+        }, {once:true,capture:true});
+      });
       await page.mouse.move(x,y);
       await page.mouse.down();
       await page.mouse.move(x+dx,y+dy,{steps:8});
       await page.mouse.up();
+      return page.evaluate(() => window.framePointer.pointerup-window.framePointer.pointerdown);
     };
     const original = await measure();
     await drag(outline.locator("[data-frame-handle='w']"), -30, 0);
     assert.ok((await measure()).width > original.width + 20);
-    await drag(outline.locator("[data-frame-handle='s']"), 0, 8);
+    const baseline = await measure();
+    const dy = await drag(outline.locator("[data-frame-handle='s']"), 0, 8);
     const resized = await measure();
-    assert.ok(resized.height > original.height + 5, `Expected at least 5px increase: original=${original.height}, resized=${resized.height}`);
+    // Geometry uses fractions of the reserved header. A device's CSS scale and
+    // layout pixel quantization may differ; the persisted fraction must still be exact.
+    const expected = Math.min(baseline.model+dy/baseline.bandHeight,1-baseline.modelTop);
+    assert.ok(dy >= 7 && dy <= 9, `Unexpected delivered pointer delta: ${dy}`);
+    assert.ok(Math.abs(resized.model-expected)<.00001, JSON.stringify({dy,baseline,resized,expected}));
+    // One CSS pixel allows for fractional device positioning and raster layout rounding.
+    assert.ok(Math.abs(resized.height-resized.model*resized.bandHeight)<=1);
+    assert.ok(resized.height > baseline.height);
+    console.log("Frame resize:", JSON.stringify({dy,baseline,resized,expected}));
     await button("تراجع عن التصميم").click();
-    assert.ok(Math.abs((await measure()).height-original.height) < 2);
+    assert.ok(Math.abs((await measure()).height-baseline.height)<1);
     await button("إعادة التصميم").click();
-    await page.waitForFunction(height => document.querySelector(".visual-frame-canvas [data-academic-group=header] .furniture-lead")?.getBoundingClientRect().height > height + 5, original.height);
+    assert.ok(Math.abs((await measure()).model-expected)<.00001);
     const zoom = page.getByLabel("تكبير المعاينة");
     const stableBadge = await badge.elementHandle();
     await zoom.fill(".62");
@@ -120,6 +138,8 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
     assert.equal(saved.pageFurniture.preset,"academic-frame-visual");
     assert.equal(saved.page.marginsMm.right,afterMargin);
     assert.ok(saved.pageFurniture.academic.header.placement.lead.w > 0);
+    // A later move at a different zoom must preserve the document height within one layout pixel.
+    assert.ok(Math.abs(saved.pageFurniture.academic.header.placement.lead.h-expected)<.00001);
     if (output) await mathdoc.saveAs(join(output,`visual-frame-${engine.name()}.mathdoc`));
     await page.locator('input[accept^=".mathdoc"]').setInputFiles({name:"visual.mathdoc",mimeType:"application/json",buffer:bytes});
     await page.getByText("تم فتح المستند بنجاح.",{exact:true}).waitFor();
