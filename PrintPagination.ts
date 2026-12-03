@@ -1,3 +1,5 @@
+import { positionFrameElements } from "./frameGeometry";
+import { furnitureTextStyle } from "./pageFurnitureTypography";
 import {applyFurniture,type PageFurniture} from "./pageFurniture";
 import {createWatermarkLayer,watermarkOnPage,type Watermark} from "./watermark";
 import { studioPrintSources } from "./StudioImage";
@@ -105,7 +107,7 @@ export function paginateForPrint(
     sheet.style.contain = "layout";
     const header = document.createElement("header");
     header.className = "paper-header";
-    if (!hideFurniture) applyFurniture(header,headerText,furniture?.headerEnd,furniture?.rule,furniture?.headerCenter,furniture?.preset);
+    if (!hideFurniture) applyFurniture(header,headerText,furniture?.headerEnd,furniture?.rule,furniture?.headerCenter,furniture?.preset,furniture?.typography,furniture?.academic,sheets.length+1);
     body = document.createElement("div");
     body.className = "print-sheet-content";
     if (watermark && watermarkOnPage(watermark,sheets.length+1)) sheet.append(createWatermarkLayer(watermark));
@@ -352,35 +354,81 @@ export function paginateForPrint(
   };
 
   const placeCreativeBlock = (block: HTMLElement) => {
-    const content = block.querySelector<HTMLElement>(":scope > .creative-block-content");
-    if (!content || content.children.length < 2) {
-      place(block);
-      return;
-    }
+    const contentOf = (frame: Element) => frame.querySelector<HTMLElement>(":scope > .creative-block-content");
+    const content = contentOf(block);
+    if (!content?.children.length) { place(block); return; }
     body.append(block);
     if (fits(block)) return;
     block.remove();
-    const parts = [...content.children];
-    const fresh = () => {
-      const frame = block.cloneNode(false) as HTMLElement;
-      const heading = block.querySelector(":scope > .creative-block-label");
-      if (heading) frame.append(heading.cloneNode(true));
-      const inner = content.cloneNode(false) as HTMLElement;
-      frame.append(inner);
-      return { frame, inner };
-    };
-    let fragment = fresh();
-    for (const part of parts) {
-      fragment.inner.append(part);
-      if (!fragment.frame.parentElement) place(fragment.frame);
-      else if (!fits(fragment.frame)) {
-        part.remove();
-        newSheet();
-        fragment = fresh();
-        fragment.inner.append(part);
-        place(fragment.frame);
+
+    type Shell = { frame: HTMLElement; inner: HTMLElement };
+    const shells = new Map<Element, Shell>();
+    const listStarts = new WeakMap<Element, number>();
+    function append(part: Element, path: Element[], force = false) {
+      const added: Element[] = [];
+      let parent = body;
+      let frame = body;
+      for (const original of path) {
+        let shell = shells.get(original);
+        if (!shell) {
+          const copy = original.cloneNode(false) as HTMLElement;
+          const content = contentOf(original);
+          const inner = content ? content.cloneNode(false) as HTMLElement : copy;
+          if (content) {
+            const label = original.querySelector(":scope > .creative-block-label");
+            if (label) copy.append(label.cloneNode(true));
+            copy.append(inner);
+          } else if (copy instanceof HTMLOListElement) {
+            copy.start = listStarts.get(part) ?? copy.start;
+          }
+          parent.append(copy);
+          shell = {frame:copy,inner};
+          shells.set(original,shell);
+          added.push(original);
+        }
+        if (original === block) frame = shell.frame;
+        parent = shell.inner;
       }
+      parent.append(part);
+      if (fits(frame)) return true;
+      if (force) {
+        body.closest(".print-sheet")?.classList.add("print-sheet-overflow");
+        overflow = true;
+        return true;
+      }
+      part.remove();
+      for (const original of added.reverse()) {
+        shells.get(original)!.frame.remove();
+        shells.delete(original);
+      }
+      return false;
     }
+    function distribute(part: Element, path: Element[]) {
+      if (append(part,path)) return;
+      const inner = part.matches(".creative-block") ? contentOf(part) : null;
+      if (inner?.children.length) {
+        for (const child of [...inner.children]) distribute(child,[...path,part]);
+        return;
+      }
+      if (part.matches("ol, ul") && part.children.length > 1) {
+        const items = [...part.children];
+        if (part instanceof HTMLOListElement) {
+          const step = part.reversed ? -1 : 1;
+          let start = part.reversed && !part.hasAttribute("start") ? items.length : part.start;
+          for (const item of items) {
+            if (item instanceof HTMLLIElement && /^-?\d+$/.test(item.getAttribute("value")?.trim() ?? ""))
+              start = item.value;
+            listStarts.set(item, start);
+            start += step;
+          }
+        }
+        for (const item of items) distribute(item,[...path,part]);
+        return;
+      }
+      if (body.childElementCount) { newSheet(); shells.clear(); }
+      append(part,path,true);
+    }
+    for (const part of [...content.children]) distribute(part,[block]);
   };
 
   target.replaceChildren();
@@ -424,14 +472,16 @@ export function paginateForPrint(
     else if (block instanceof HTMLOListElement || block instanceof HTMLUListElement) placeList(block);
     else place(block);
   }
-  for (const sheet of sheets) {
+  for (const [index, sheet] of sheets.entries()) {
     sheet.style.removeProperty("contain");
     const footer = document.createElement("footer");
     footer.className = "pg-footer";
-    if (!hideFurniture) applyFurniture(footer,footerText,furniture?.footerEnd,furniture?.rule,furniture?.footerCenter,furniture?.preset);
+    if (!hideFurniture) applyFurniture(footer,footerText,furniture?.footerEnd,furniture?.rule,furniture?.footerCenter,furniture?.preset,furniture?.typography,furniture?.academic,index+1);
     const num = document.createElement("span");
     num.className = "pg-footer-num";
+    if (!hideFurniture) Object.assign(num.style, furnitureTextStyle(furniture?.typography?.pageNumber));
     footer.append(num);
+    positionFrameElements(footer, furniture?.academic?.footer?.placement);
     sheet.append(footer);
   }
   isolateGraphIds(target);

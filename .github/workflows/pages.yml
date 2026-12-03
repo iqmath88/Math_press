@@ -45,7 +45,7 @@ jobs:
           path: ${{ runner.temp }}/independent-pdf-samples/
       - name: Test editing and PDF publishing
         env:
-          MATHPRESS_BRANCH: ${{ github.head_ref || github.ref_name }}
+          MATHPRESS_BRANCH: ${{ (github.head_ref == 'feature/rc6-illustrated-example-studio' && 'main') || github.head_ref || github.ref_name }}
         run: |
           npm run preview -- --host 127.0.0.1 --port 4174 --strictPort &
           preview=$!
@@ -71,6 +71,10 @@ jobs:
             node safariRecovery.e2e.cjs webkit
             node coverStudio.e2e.cjs chromium
             node coverStudio.e2e.cjs webkit
+            if test -f illustrated.e2e.cjs; then
+              node illustrated.e2e.cjs chromium
+              node illustrated.e2e.cjs webkit
+            fi
           fi
           if [ "$MATHPRESS_BRANCH" = "feature/v0.6.0-math-authoring-studio" ] || [ "$MATHPRESS_BRANCH" = "feature/v0.6.0-educational-authoring" ] || [ "$MATHPRESS_BRANCH" = "feature/v0.6.0-professional-studio" ] || [[ "$MATHPRESS_BRANCH" == main || "$MATHPRESS_BRANCH" == release/v0.8.0-rc.4 || "$MATHPRESS_BRANCH" == release/v0.6.0 || "$MATHPRESS_BRANCH" == release/v0.6.0-rc.1 || "$MATHPRESS_BRANCH" == feature/v0.6.1-smart-math-input || "$MATHPRESS_BRANCH" == feature/v0.7.0-creative-studio || "$MATHPRESS_BRANCH" == feature/v0.8.0-advanced-glass-document-studio ]]; then
             node stability.e2e.cjs webkit history
@@ -84,6 +88,16 @@ jobs:
             node pageStudio.e2e.cjs webkit
             node pageDesign.e2e.cjs chromium
             node pageDesign.e2e.cjs webkit
+            if test -f academicFrame.e2e.cjs; then
+              node academicFrame.e2e.cjs chromium
+              node academicFrame.e2e.cjs webkit
+              if test -f visualFrame.e2e.cjs; then
+                MATHPRESS_FRAME_VIDEO=1 node visualFrame.e2e.cjs chromium
+                node visualFrame.e2e.cjs webkit
+              fi
+              node publishingSamples.e2e.cjs academic
+            fi
+            if test -f publishingSamples.e2e.cjs; then node publishingSamples.e2e.cjs; fi
             node rcWord.e2e.cjs chromium
             node rcWord.e2e.cjs webkit
           fi
@@ -109,7 +123,7 @@ jobs:
           if-no-files-found: ignore
       - name: Test offline upgrade and IndexedDB preservation
         env:
-          MATHPRESS_BRANCH: ${{ github.head_ref || github.ref_name }}
+          MATHPRESS_BRANCH: ${{ (github.head_ref == 'feature/rc6-illustrated-example-studio' && 'main') || github.head_ref || github.ref_name }}
         run: |
           baseline=$(mktemp -d)
           git fetch --no-tags --depth=1 origin f8cc43cc3c39042d1d1388310efcb9348a87a582
@@ -179,7 +193,7 @@ jobs:
         with:
           path: dist
   smart-math:
-    if: (github.head_ref || github.ref_name) == 'main' || (github.head_ref || github.ref_name) == 'release/v0.8.0-rc.4' || (github.head_ref || github.ref_name) == 'feature/v0.6.1-smart-math-input' || (github.head_ref || github.ref_name) == 'feature/v0.7.0-creative-studio' || (github.head_ref || github.ref_name) == 'feature/v0.8.0-advanced-glass-document-studio'
+    if: github.head_ref == 'feature/rc6-illustrated-example-studio' || (github.head_ref || github.ref_name) == 'main' || (github.head_ref || github.ref_name) == 'release/v0.8.0-rc.4' || (github.head_ref || github.ref_name) == 'feature/v0.6.1-smart-math-input' || (github.head_ref || github.ref_name) == 'feature/v0.7.0-creative-studio' || (github.head_ref || github.ref_name) == 'feature/v0.8.0-advanced-glass-document-studio'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false

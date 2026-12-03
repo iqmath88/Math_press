@@ -1,5 +1,21 @@
 # سجل تغييرات MathPress
 
+## v0.8.0-rc.6 — Illustrated Example Studio 1.0 (development)
+
+- Consolidate page design commands into one workspace and add full-page fitting with separate detailed controls.
+- Add Visual Page Frame Designer with pointer movement, resize handles, snap guides and portable relative placement shared with PDF.
+- Stabilize the academic-frame save/reload regression and verify MathDoc reimport. Add page fields, logos, QR, color history and four SIL OFL fonts.
+- Add Academic Page Frame Studio with twelve geometric bands, eight editable palettes, independent head/foot controls and a borderless reference capsule.
+- Add independent header and footer galleries with 24 designs each and keep the eight legacy paired presets.
+- Add numeric, Arabic-Indic, alphabetic, Roman, page/total and custom-prefix numbering, with optional first-page suppression.
+- Configure a separate font, point size, weight and color for each existing header/footer text zone and the page number. Reuse the same styles in print.
+- Bundle IBM Plex Sans Arabic and Source Serif 4 in regular and bold under the SIL Open Font License 1.1, with notices included in the build.
+- Draw list markers in the independent PDF export using the list item’s direction and numbering, including nested lists and continued fragments.
+- Keep editable diagrams, geometry, and images in the selected educational section.
+- Add four illustrated worked-example structures and editable ladder and quadratic minimum examples.
+- Reuse Layout Studio for side-by-side and stacked arrangements and move media between columns without deleting its source data.
+- Save vector drawing strokes and captions. MathDoc 7 marks illustrated structures so an older installation rejects them safely.
+
 ## v0.8.0-rc.5 — Graph & Publishing Studio (2026-11-30)
 
 - Merge Graph Studio 1.0–1.3: algebra input, touch geometry, standard conics and approximate numerical calculus.

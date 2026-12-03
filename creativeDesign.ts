@@ -1,3 +1,4 @@
+import { illustratedColumns } from "./illustratedExamples";
 import {premiumBox} from "./boxStudio";
 import { normalizeNewContent } from "./numerals";
 import type { JSONContent } from "@tiptap/core";
@@ -96,7 +97,68 @@ const conicGraph = (caption: string, branches: string[], from = "", to = ""): JS
     items:branches.map((expr,index)=>({id:`conic-${index}`,type:"function",expr,color:"#193c6b",dashed:false,from,to}))}}
 });
 
+export function illustratedExample(variant: "A" | "B" | "C" | "D", sample = false): JSONContent {
+  const base = premiumSolvedExample(1, "royal", variant === "A");
+  const children = base.content!;
+  const question = children[0];
+  const solution = children.find(n => n.attrs?.exampleRole === "solution")!;
+  const result = children.at(-1)!;
+  const step = (content: JSONContent[]) => ({ ...premiumExampleSection("step"), content });
+  const setText = (node: JSONContent, value: string) => { node.content = [paragraph(value)]; };
+  const triangle: JSONContent = {type:"studioShape", attrs:{kind:"triangle", trianglePreset:"right",
+    widthMm:60, triangleRightRatio:8/6, triangleSideLabels:"y,10 m,x", triangleLabels:false, label:"السلم والجدار والأرض"}};
+  const curve: JSONContent = {type:"graph", attrs:{ spec:{
+    xmin:-1,xmax:5,ymin:0,ymax:10,axes:true,grid:true,equal:true,widthPct:100,caption:"النقطة الدنيا عند س = 2، ص = 1",
+    items:[
+      {id:"vertex-curve",type:"function",expr:"x^2-4*x+5",color:"#193c6b",dashed:false,from:"-1",to:"5"},
+      {id:"vertex-point",type:"points",pts:"(2,1)",color:"#9e2431"},
+      {id:"vertex-label",type:"text",pts:"(2.55,1.25)",text:"(2, 1)",color:"#9e2431"}
+    ]}}};
+  const illustration = [paragraph("")];
+  if (sample && variant === "A") {
+    base.attrs = {...base.attrs, title:"السلم والانزلاق", numberingMode:"auto"};
+    setText(question,"سلم طوله 10 أمتار يستند إلى جدار عمودي. يبتعد طرفه السفلي عن الجدار بمعدل مترين في الثانية. ما معدل نزول طرفه العلوي عندما يبعد الطرف السفلي 6 أمتار عن الجدار؟");
+    setText(children[1],"طول السلم 10 أمتار، والمسافة الأفقية 6 أمتار، ومعدل ابتعاد قدمه متران في الثانية.");
+    setText(children[2],"معدل تغير الارتفاع y بالنسبة إلى الزمن.");
+    solution.content = [
+      step([paragraph("بتطبيق فيثاغورس"),equation("x^2+y^2=100"),equation(String.raw`y=\sqrt{100-6^2}=8`)]),
+      step([paragraph("نشتق بالنسبة إلى الزمن ثم نعوّض."),equation(String.raw`2x\frac{dx}{dt}+2y\frac{dy}{dt}=0`),equation(String.raw`\frac{dy}{dt}=-1.5\,\mathrm{m/s}`)])
+    ];
+    setText(result,"ينزل الطرف العلوي للسلم بمعدل 1.5 متر في الثانية.");
+  } else if (sample && variant === "B") {
+    base.attrs = {...base.attrs,title:"القيمة الصغرى للدالة التربيعية",numberingMode:"auto"};
+    setText(question,"أوجد القيمة الصغرى للدالة وعيّن نقطة تحققها.");
+    question.content!.push(equation("f(x)=x^2-4x+5"));
+    solution.content = [
+      step([equation(String.raw`f'(x)=2x-4=0\Longrightarrow x=2`)]),
+      step([equation(String.raw`f''(x)=2>0,\qquad f(2)=1`)])
+    ];
+    result.content = [{type:"paragraph",content:[
+      {type:"text",text:"القيمة الصغرى 1 وتتحقق عند النقطة "},
+      {type:"mathInline",attrs:{latex:"(2,1)"}},
+      {type:"text",text:"."}
+    ]}];
+  }
+  if (variant === "A") children[0] = illustratedColumns("wide-right",[question],sample ? [triangle] : illustration);
+  if (variant === "B") children.splice(children.indexOf(solution),1,illustratedColumns("wide-right",[solution],sample ? [curve] : illustration));
+  if (variant === "C") {
+    children.splice(1,0,educationBlock("illustration"));
+    solution.content = [1,2].map(() => step([illustratedColumns("wide-right",[paragraph("")],illustration)]));
+  }
+  if (variant === "D") {
+    children.splice(1,0,illustratedColumns("equal",illustration,[paragraph("")]));
+    solution.content = [step([paragraph(""),paragraph("")])];
+  }
+  return base;
+}
+
 export const creativeTemplates: { id: string; name: string; category: string; design: string; schemaVersion?: 5; content: JSONContent[] }[] = [
+  ...(["A","B","C","D"] as const).map(variant => ({
+    id:"illustrated-" + variant, name:"مثال مصوّر " + variant, category:"أمثلة مصوّرة", design:"academic",
+    content:[illustratedExample(variant)]
+  })),
+  {id:"illustrated-ladder",name:"السلم والانزلاق",category:"أمثلة مصوّرة",design:"academic",content:[illustratedExample("A",true)]},
+  {id:"illustrated-minimum",name:"القيمة الصغرى للدالة التربيعية",category:"أمثلة مصوّرة",design:"academic",content:[illustratedExample("B",true)]},
   {id:"lesson", name:"تطبيقات التفاضل", category:"ملزمة", design:"academic", schemaVersion:5, content:[
     educationBlock("chapter",[heading("تطبيقات التفاضل"),paragraph("ملزمة الرياضيات"),
       paragraph("الصف: ______    إعداد: ______    العام الدراسي: ______")]),

@@ -1,3 +1,34 @@
+## Visual Page Frame Designer — RC.6 (PR #20)
+
+- Select page furniture directly in the zoomable sheet and move or resize it with Pointer Events. A complete gesture is one undo step, and pointer cancellation discards the preview update. Placement is relative to the reserved page band and shared by editing, print and PDF.
+- The visual-placement preset is explicit in MathDoc so older readers do not silently discard positions. Existing academic templates remain valid.
+- Remaining: automatic expansion of reserved bands, equal-spacing guides, fully editable ornaments and physical Safari/iPad Pro validation. Visual guide and collision checks are within each band.
+
+## Publishing recovery — PR #20
+
+- Synchronize the academic-frame reload test with the IndexedDB save acknowledgement and verify reimport independently.
+- Academic page bands support document title, page index, page count, distinct logos and offline QR generation. Added local recent and favorite color swatches and four licensed font families.
+- The list PDF regression includes a nested solution block inside a column in addition to the multipage list.
+- Use [PUBLISHING-ACCEPTANCE.md](PUBLISHING-ACCEPTANCE.md) for the outstanding section, device, deployment and visual checks.
+
+## Premium Academic Page Frame Studio 1.0 — RC.6 development
+
+- Open إطارات الصفحات from تصميم. Choose each band independently, edit the colors and geometry, and apply to all body pages or a selected scope. The rounded reference capsule uses a zero-width border.
+- Frame settings share the existing page furniture, typography and publishing identity storage. The academic preset is explicit so older readers reject unsupported designs. Existing documents retain their selected design.
+- The color menu supports color swatches and HEX/RGB entry. Existing publishing profiles store and exchange reusable page designs. Controlled scope covers first, odd, even and contiguous body-page ranges.
+- Remaining: dynamic metadata/QR/logo fields, chapter scopes, recent and favorite colors, the expanded font catalog, full cross-paper/DPI acceptance and a physical iPad review. The preview's teaching content is illustrative; the exported catalog uses editable MathDoc content from the actual app.
+
+## Professional Publishing Studio 1.0 — list and page design checkpoint (RC.6, PR #20)
+
+- html2canvas 1.4.1 renders an outside list marker at the physical left of its item. The raster export now stages list markers as ordinary, positioned text on the correct side after pagination. Native browser markers remain in the editor and HTML print preview.
+- When a direct list in an educational box spans several pages, the print paginator splits it between items and carries the ordered-list start into each fragment. An oversized individual item inside a box and lists inside an oversized column still require follow-up.
+- The regression test renders the resulting PDF to pixels and checks both marker gutters. It also checks numbering across an 80-item list inside a box and emits a MathDoc, preview screenshot and PDF through the existing CI artifact.
+- The page-design dialog includes 24 header and 24 footer layouts, independently selectable. The same renderer/styles provide gallery and print previews. The legacy eight paired templates are still available. New templates support independent numbering formats, a prefix and first-page number suppression.
+- Each existing text zone and the number field can use an independent family, size, color, and weight with the new designs. IBM Plex Sans Arabic and Source Serif 4 ship as local font assets with their SIL OFL 1.1 notices. The existing PWA precache includes their subsets; the editor loads font faces when needed for text.
+- The paired preset identifier is stored in the existing furniture field. A reader that cannot parse the preset rejects the import, so it cannot silently strip the paired styles. The legacy defaults remain readable.
+- The publishing reference generator produces five editable MathDoc and matching A4 PDF samples from the illustrated related-rates lesson. Look for `publishing-*.mathdoc` and `publishing-*.pdf` in the print-compatibility artifact.
+- Continue with editable multi-element zones, dynamic fields, section and parity overrides, per-section numbering and cover exclusions, reusable typography styles, custom-font import, broader visual QA and large-document performance measurement. Physical iPad acceptance remains separate.
+
 # MathPress v0.8.0-alpha.1 — Advanced Glass Document Studio
 
 Branch: `feature/v0.8.0-advanced-glass-document-studio`. The exact base is `884bd684a1e9076404db13b413d86ef9aea6e760` from PR #15. Use the current branch head as the continuation point.
@@ -474,3 +505,13 @@ The release lifecycle test now verifies startup restore without visiting the lib
 - Cover implementation: CoverStudio.tsx, CoverGeometry.tsx, coverPhoto.ts, coverDocument.test.ts, CoverGeometry.test.ts and coverPhoto.test.ts. Free-design photo/text/shape layers preserve original images within import budgets; edge-background cleanup is not AI portrait segmentation. Cover presets and active drafts use a separate IndexedDB database. Undo history is session-local.
 - MathDoc 6 can hold a portable A4 300 DPI cover PNG snapshot, optionally prepended during independent PDF export. The editable cover scene is not yet embedded in MathDoc. Direct cover PDF has strip rendering through 600 DPI; PNG export is limited to 300 DPI. Real iPad memory, image filters, export parity, seams, offline recovery and physical print need dedicated verification.
 - Do not merge to production before real-device, print, persistence and performance gates are satisfied. Continue with targeted cover E2E tests, document-specific editable cover assets, grouping, and performance measurement. Existing native Safari print limitations remain; independent PDF is the recommended route.
+
+## v0.8.0-rc.6 · Illustrated Example Studio
+
+Base ade4cfb. Development branch feature/rc6-illustrated-example-studio. The 14 illustrated layout choices reuse the columns schema. Graphs, shapes and ink support persisted alignment, percentage width and vertical spacing. The print engine can re-create nested educational shells around split content. InkDrawing uses bounded SVG stroke data; pointer events are captured only inside the drawing dialog. MathDoc 7 protects new ink, nested layouts, stacked layouts and opt-in geometry ratios while version 3–6 documents remain readable. IndexedDB's database version is unchanged.
+
+Release gates remain the complete Chromium/WebKit workflows and iPad Pro hardware checks. Word-style floating text wrapping and behind/in-front layering are deferred. Large individual column groups can still exceed a page and trigger the existing overflow warning. Verify printed output and reopening before merging.
+
+The illustrated ladder exposed a raster-only issue in html2canvas 1.4. The cloned educational box styles now convert computed `color(srgb …)` values to compatible RGBA before capture. The original editor and vector print styles are unchanged. Keep an illustrated reference export in the release E2E checks.
+
+WebKit draft CI previously placed a freehand drawing outside the tapped step. The editor now explicitly resolves a newly tapped educational paragraph to its own text selection before opening contextual dialogs. Follow the new full PR run before release.

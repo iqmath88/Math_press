@@ -49,7 +49,7 @@ export async function saveDocument(doc: MathPressDocument, options: WriteOptions
           if (options.expected !== undefined &&
             (previous === undefined ? options.expected !== null : (previous?.updatedAt ?? "") !== options.expected || options.expected === null))
             throw new DocumentConflict();
-          if (previous?.format === "mathpress" && previous.schemaVersion > 6) throw new DocumentConflict();
+          if (previous?.format === "mathpress" && previous.schemaVersion > 7) throw new DocumentConflict();
           if (options.recovery) {
             const journal = store.get(recoveryKey(doc.id));
             journal.onsuccess = () => {

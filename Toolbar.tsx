@@ -1,11 +1,11 @@
+import { insertIllustration } from "./illustratedPlacement";
 import {layoutPresets} from "./layoutStudio";
 import { Save } from "lucide-react";
 import QuickCommands, { type QuickCommand } from "./QuickCommands";
 import { educationBlock, solvedExample } from "./creativeDesign";
 import type {Transaction} from "@tiptap/pm/state";
-import { NodeSelection } from "@tiptap/pm/state";
 import { useEffect, useReducer, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import type { Editor } from "@tiptap/react";
 import {
   Undo2, Redo2, Bold, Italic, Underline, Subscript, Superscript, List, ListOrdered,
@@ -24,10 +24,12 @@ const FONTS = [
   { label: "نسخ", value: '"Noto Naskh Arabic", serif' },
   { label: "أميري", value: "Amiri, serif" },
   { label: "القاهرة", value: "Cairo, sans-serif" },
+  { label: "IBM Plex Sans Arabic", value: '"IBM Plex Sans Arabic", sans-serif' },
+  { label: "Source Serif 4", value: '"Source Serif 4", "Noto Naskh Arabic", serif' },
   { label: "Times", value: '"Times New Roman", serif' },
   { label: "Arial", value: "Arial, sans-serif" }
 ];
-const SIZES = ["10", "11", "12", "13", "14", "16", "18", "20", "24", "28", "32", "40"];
+const SIZES = ["6", "8", "9", "10", "11", "12", "13", "14", "16", "18", "20", "24", "28", "32", "40", "48", "60", "72", "96"];
 const MARGIN_PRESETS = [
   { label: "ضيقة", mm: 12 },
   { label: "متوسطة", mm: 18 },
@@ -50,6 +52,7 @@ export type RibbonActions = {
 };
 
 type Props = {
+  imagePicker?: RefObject<HTMLInputElement>;
   editor: Editor;
   page: PageSettings;
   actions: RibbonActions;
@@ -115,7 +118,7 @@ function Group(props: { title: string; children: ReactNode; rows?: boolean }) {
 
 const Row = ({ children }: { children: ReactNode }) => <div className="rb-line">{children}</div>;
 
-export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, educationalTools, viewTools, paragraphTools, mathTools, onGraph, onError, onProperties, propertiesOpen, designToggle }: Props) {
+export default function Toolbar({ imagePicker, editor, page, actions, onOpenLatex, onSearch, educationalTools, viewTools, paragraphTools, mathTools, onGraph, onError, onProperties, propertiesOpen, designToggle }: Props) {
   const [, rerender] = useReducer((n: number) => n + 1, 0);
   const [tab, setTab] = useState<TabId>("home");
   const [collapsed, setCollapsed] = useState(() => typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches);
@@ -132,7 +135,8 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
     dom.addEventListener("keydown", onKeyDown);
     return () => dom.removeEventListener("keydown", onKeyDown);
   }, [editor]);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const internalFileRef = useRef<HTMLInputElement>(null);
+  const fileRef = imagePicker ?? internalFileRef;
   const openRef = useRef<HTMLInputElement>(null);
   const wordRef = useRef<HTMLInputElement>(null);
   const prevCtx = useRef<CtxId | null>(null);
@@ -180,9 +184,9 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
         onError("تغيّر المستند أثناء قراءة الصورة. أعد الإدراج في الموضع المطلوب.");
         return;
       }
-      const target = selection instanceof NodeSelection ? selection.to : { from: selection.from, to: selection.to };
-      if (!chain().insertContentAt(target, { type: "image", attrs: { src, alt: file.name } }).run())
-        onError("تعذر إدراج الصورة في الموضع المحدد.");
+      const tr = insertIllustration(editor.state, selection, editor.schema.nodes.image.create({ src, alt: file.name }));
+      if (tr) editor.view.dispatch(tr);
+      else onError("تعذر إدراج الصورة في الموضع المحدد.");
     } catch (e) {
       onError(e instanceof Error ? e.message : "تعذر إدراج الصورة");
     }
@@ -299,11 +303,7 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
 
           {tab === "styles" && <>
             <Group title="تصميم الصفحة">
-              <Big label="إدراج علامة مائية" text="علامة مائية" onClick={() => actions.onPageSettings("watermark")}><span aria-hidden="true" className="page-design-symbol">◈</span></Big>
-              <Big label="إدراج إطار الصفحة" text="إطار الصفحة" onClick={() => actions.onPageSettings("background")}><RectangleVertical size={24} /></Big>
-              <Big label="خلفية الصفحة" text="خلفية الصفحة" onClick={() => actions.onPageSettings("background")}><ImagePlus size={24} /></Big>
-              <Big label="الرأس والتذييل والترقيم" text="الرأس والتذييل" onClick={() => actions.onPageSettings("furniture")}><SeparatorHorizontal size={24} /></Big>
-              <Big label="الهوامش ومساحة الكتابة" text="الهوامش" onClick={() => actions.onPageSettings("layout")}><SlidersHorizontal size={24} /></Big>
+              <Big label="تصميم الصفحة" text="تصميم الصفحة" onClick={() => actions.onPageSettings("academic")}><RectangleVertical size={24}/></Big>
             </Group>
             {educationalTools}
           </>}
@@ -325,7 +325,7 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
                   onChange={e => (e.target.value ? chain().setFontFamily(e.target.value).run() : chain().unsetFontFamily().run())}
                 >
                   <option value="">الخط الافتراضي</option>
-                  {FONTS.map(f => <option key={f.label} value={f.value}>{f.label}</option>)}
+                  {FONTS.map(f => <option key={f.label} value={f.value} style={{ fontFamily: f.value }}>{f.label}</option>)}
                 </select>
                 <select
                   aria-label="حجم الخط" className="narrow"

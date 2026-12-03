@@ -1,3 +1,13 @@
+import AcademicBandView from "./AcademicBandView";
+import { furnitureTextStyle } from "./pageFurnitureTypography";
+import { studioFurnitureTemplates } from "./pageFurnitureTemplates";
+import { readIllustrationStyle, type IllustrationStyle } from "./illustrationStyle";
+import InkEditor, { type InkValue } from "./InkEditor";
+import { validInk } from "./InkDrawing";
+import { createLayout } from "./layoutStudio";
+import { insertIllustration, moveIllustrationToColumn, moveIllustrationToSection } from "./illustratedPlacement";
+import { illustratedColumns, illustratedLayouts } from "./illustratedExamples";
+import type { Node as DocumentNode } from "@tiptap/pm/model";
 import {layoutPresets} from "./layoutStudio";
 import {premiumBox,boxPalettes} from "./boxStudio";
 import { pageFrameUrl } from "./pageFrame";
@@ -6,7 +16,7 @@ import {createWatermarkLayer,watermarkOnPage} from "./watermark";
 import DocumentIdentity from "./DocumentIdentity";
 import { closeHistory } from "@tiptap/pm/history";
 import { Fragment } from "@tiptap/pm/model";
-import { NodeSelection, Selection, type Transaction } from "@tiptap/pm/state";
+import { NodeSelection, Selection, TextSelection, type Transaction } from "@tiptap/pm/state";
 import BlockStyleLibrary from "./BlockStyleLibrary";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
@@ -50,17 +60,20 @@ type Props = {
 type ZoomMode = number | "width" | "page";
 
 function educationalBlock(selection: Selection, outermost = false) {
+  const selected = selection instanceof NodeSelection && selection.node.type.name === "educationBlock"
+    ? { node: selection.node, pos: selection.from } : null;
+  if (selected && !outermost) return selected;
   const head = selection.$from;
   for (let index = 1; index <= head.depth; index++) {
     const depth = outermost ? index : head.depth - index + 1;
     const node = head.node(depth);
     if (node.type.name === "educationBlock") return { node, pos: head.before(depth) };
   }
-  return null;
+  return selected;
 }
 
 function isMediaSelection(selection: Selection) {
-  return selection instanceof NodeSelection && ["image", "studioShape", "graph"].includes(selection.node.type.name);
+  return selection instanceof NodeSelection && ["image", "studioShape", "graph", "inkDrawing"].includes(selection.node.type.name);
 }
 
 export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIdentity, onStyles, onNumberStart, onNotice, actions }: Props) {
@@ -73,6 +86,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
   });
   const smartMathRef = useRef(smartMath);
   const activeDraftField = useRef<MathfieldElement | null>(null);
+  const imagePicker = useRef<HTMLInputElement>(null);
   const extensions = useMemo(() => [...buildExtensions(), SmartMathInput.configure({ enabled: () => smartMathRef.current }), WesternNumerals], []);
   const toggleSmartMath = (enabled: boolean) => {
     smartMathRef.current = enabled;
@@ -119,7 +133,8 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
   const [latexTarget, setLatexTarget] = useState<{ pos: number; inline: boolean } | null>(null);
   const [latexFormat, setLatexFormat] = useState<ReturnType<typeof mathFormat>>(() => mathFormat({}));
   const [latexWarning, setLatexWarning] = useState(false);
-  const [graph, setGraph] = useState<{ pos: number | null; spec: GraphSpec | null } | null>(null);
+  const [ink, setInk] = useState<{ pos: number | null; value: InkValue; source: DocumentNode; anchor: Selection } | null>(null);
+  const [graph, setGraph] = useState<{ pos: number | null; spec: GraphSpec | null; source: DocumentNode; anchor: Selection } | null>(null);
   const previewRef = useRef<MathfieldElement | null>(null);
 
   const [pageLabels, setPageLabels] = useState<string[]>([]);
@@ -137,14 +152,37 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
     content: doc.content,
     editorProps: {
       handleClick: (view,_pos,event) => {
-        const target=event.target instanceof Element?event.target.closest(".creative-block-label"):null;
-        if(!target||!view.dom.contains(target))return false;
-        const block=target.parentElement;if(!block?.matches("section[data-education-block]"))return false;
-        const pos=view.posAtDOM(block,0)-1;
-        const node=view.state.doc.nodeAt(pos);
-        if(node?.type.name!=="educationBlock")return false;
-        view.dispatch(view.state.tr.setSelection(Selection.near(view.state.doc.resolve(pos+1),1)));
-        setShowCreative(true);
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target || !view.dom.contains(target)) return false;
+        const label = target.closest(".creative-block-label");
+        const box = label?.parentElement;
+        if (box?.matches("section[data-education-block]")) {
+          const pos = view.posAtDOM(box,0)-1;
+          if (view.state.doc.nodeAt(pos)?.type.name !== "educationBlock") return false;
+          view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc,pos)));
+          setShowCreative(true);
+          return true;
+        }
+        if (target.closest("button,input,select,.no-print")) return false;
+        const paragraph = target.closest(".creative-block-content p, .creative-block-content h1, .creative-block-content h2, .creative-block-content h3");
+        if (paragraph && !target.closest("math-field,.math-node") && event.detail <= 1 && !event.shiftKey && !event.metaKey && !event.ctrlKey && !view.composing) {
+          const start = view.posAtDOM(paragraph,0);
+          const block = view.state.doc.resolve(start);
+          if (block.parent.isTextblock && (view.state.selection instanceof NodeSelection || view.state.selection.$from.start() !== block.start())) {
+            const click = view.posAtCoords({left:event.clientX,top:event.clientY})?.pos ?? start;
+            const pos = Math.max(block.start(),Math.min(block.end(),click));
+            view.focus();
+            view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc,pos)));
+            return true;
+          }
+        }
+        const graphic = target.closest(".studio-shape,.graph-node,.studio-image,.ink-drawing");
+        const parent = graphic?.parentNode;
+        if (!graphic || !parent) return false;
+        const pos = view.posAtDOM(parent,[...parent.childNodes].indexOf(graphic));
+        const node = view.state.doc.nodeAt(pos);
+        if (!node || !["studioShape","graph","image","inkDrawing"].includes(node.type.name)) return false;
+        view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc,pos)));
         return true;
       },
       handleKeyDown: (_view, event) => {
@@ -216,6 +254,8 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
     return () => { editor.off("transaction", refresh); };
   }, [editor]);
 
+  const furnitureTitle = doc.pageFurniture?.academic ? doc.title : undefined;
+
   // إعدادات الصفحة تصل إلى مقسّم الصفحات عبر تخزين الإضافة ثم يُعاد القياس.
   useEffect(() => {
     if (!editor) return;
@@ -226,11 +266,12 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
       marginTopMm: m.top,
       marginBottomMm: m.bottom,
       headerText: doc.headerText,
+      documentTitle:furnitureTitle,
       showPageNumbers: doc.showPageNumbers,
       furniture:doc.pageFurniture
     };
     editor.commands.repaginate();
-  }, [editor, paperHeight, paperWidth, m.top, m.bottom, m.left, m.right, doc.headerText, doc.footerText, doc.showPageNumbers, doc.pageFurniture]);
+  }, [editor, paperHeight, paperWidth, m.top, m.bottom, m.left, m.right, doc.headerText, doc.footerText, doc.showPageNumbers, doc.pageFurniture, furnitureTitle]);
 
   // اتجاه الصفحة عند الطباعة (@page لا يقبل متغيرات CSS فنكتبه ديناميكيًا).
   useEffect(() => {
@@ -243,16 +284,34 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
     style.textContent = `@page{size:${paperWidth}mm ${paperHeight}mm;margin:0}`;
   }, [paperWidth, paperHeight]);
 
+  const openInk = useCallback((pos: number | null = null) => {
+    if (!editor) return;
+    const {doc,selection} = editor.state;
+    const attrs = pos === null ? null : doc.nodeAt(pos)?.attrs;
+    setInk({pos,source:doc,anchor:selection,value:{
+      strokes:validInk(attrs?.strokes) ? attrs.strokes : [],
+      caption:typeof attrs?.caption === "string" ? attrs.caption : "",
+      widthMm:Number(attrs?.widthMm) || 100
+    }});
+  }, [editor]);
+  useEffect(() => {
+    if (!editor) return;
+    const root = editor.view.dom;
+    const request = (event: Event) => openInk((event as CustomEvent<number>).detail);
+    root.addEventListener("mathpress:edit-ink", request);
+    return () => root.removeEventListener("mathpress:edit-ink",request);
+  }, [editor,openInk]);
+
   const openGraph = useCallback((pos?: number) => {
     if (!editor) return;
     if (typeof pos === "number") {
       const node = editor.state.doc.nodeAt(pos);
       if (node?.type.name === "graph") {
-        setGraph({ pos, spec: sanitizeSpec(node.attrs.spec) });
+        setGraph({ pos, spec: sanitizeSpec(node.attrs.spec), source: editor.state.doc, anchor: editor.state.selection });
         return;
       }
     }
-    setGraph({ pos: null, spec: null });
+    setGraph({ pos: null, spec: null, source: editor.state.doc, anchor: editor.state.selection });
   }, [editor]);
 
   useEffect(() => {
@@ -439,20 +498,90 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
   };
 
   const saveGraph = (spec: GraphSpec) => {
-    if (graph?.pos != null && editor.state.doc.nodeAt(graph.pos)?.type.name === "graph") {
-      editor.view.dispatch(editor.state.tr.setNodeMarkup(graph.pos, undefined, { spec }));
-    } else {
-      editor.chain().focus().insertGraph(spec).run();
+    if (!graph) return;
+    if (!editor.state.doc.eq(graph.source)) {
+      onNotice("تغيّر المستند أثناء تحرير الرسم. أعد فتح محرر الرسم من الموضع المطلوب.");
+      return;
     }
+    const tr = graph.pos === null
+      ? insertIllustration(editor.state, graph.anchor, editor.schema.nodes.graph.create({ spec }))
+      : editor.state.tr.setNodeMarkup(graph.pos, undefined, { ...editor.state.doc.nodeAt(graph.pos)?.attrs, spec });
+    if (!tr) {
+      onNotice("ضع المؤشر داخل قسم واحد لإدراج الرسم.");
+      return;
+    }
+    editor.view.dispatch(tr);
     setGraph(null);
   };
 
   const findBlock = (outermost = false) => educationalBlock(editor.state.selection, outermost);
   const selected = findBlock();
-  const currentLayout=(()=>{const {$from}=editor.state.selection;for(let d=$from.depth;d>0;d--)if($from.node(d).type.name==="columns")return {node:$from.node(d),pos:$from.before(d)};return null;})();
+  const currentLayout=(()=>{const {selection}=editor.state;if(selection instanceof NodeSelection && selection.node.type.name==="columns")return {node:selection.node,pos:selection.from};const {$from}=selection;for(let d=$from.depth;d>0;d--)if($from.node(d).type.name==="columns")return {node:$from.node(d),pos:$from.before(d)};return null;})();
   const updateLayout=(attrs:Record<string,unknown>)=>{if(!currentLayout)return;editor.view.dispatch(editor.state.tr.setNodeMarkup(currentLayout.pos,undefined,{...currentLayout.node.attrs,...attrs}));};
 
+  const applyIllustratedLayout = (preset: string, count: number) => {
+    if (preset === "step-figure") {
+      const { selection } = editor.state;
+      const { $from } = selection;
+      const selectedNode = selection instanceof NodeSelection ? selection.node : null;
+      const depth = Array.from({length:$from.depth},(_,index)=>$from.depth-index)
+        .find(level=>$from.node(level).attrs.exampleRole === "solution");
+      const solution = selectedNode?.attrs.exampleRole === "solution"
+        ? {node:selectedNode,pos:selection.from} : depth ? {node:$from.node(depth),pos:$from.before(depth)} : null;
+      if (solution) {
+        const tr = editor.state.tr;
+        solution.node.forEach((step,offset)=>{
+          if (step.attrs.exampleRole !== "step" || step.content.content.some(child=>child.type.name==="columns")) return;
+          const start = tr.mapping.map(solution.pos + offset + 2);
+          const end = start + step.content.size;
+          const row = illustratedColumns(preset,step.content.content.map(child=>child.toJSON()));
+          tr.replaceWith(start,end,editor.schema.nodeFromJSON(row));
+        });
+        if (tr.docChanged) editor.view.dispatch(tr);
+        return;
+      }
+    }
+    if (currentLayout) {
+      if (currentLayout.node.childCount === count) { updateLayout({layout:preset}); return; }
+      const columns: JSONContent[][] = Array.from({length: count},()=>[]);
+      currentLayout.node.forEach((column,_offset,index)=>{
+        column.forEach(block=>columns[Math.min(index,count-1)].push(block.toJSON()));
+      });
+      const replacement = editor.schema.nodeFromJSON(illustratedColumns(preset,...columns));
+      const pos = currentLayout.pos;
+      const tr = editor.state.tr.replaceWith(pos,pos+currentLayout.node.nodeSize,replacement);
+      editor.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc,pos)));
+      return;
+    }
+    const { selection } = editor.state;
+    const { $from } = selection;
+    if (selection.empty && $from.parent.isTextblock && $from.depth > 1 &&
+        $from.node($from.depth-1).type.name === "educationBlock") {
+      const content = [$from.parent.toJSON()];
+      const layout = preset === "stack-before-after" || preset === "stack-graphic-first" ||
+        preset === "wide-left" || preset === "two-thirds-left"
+        ? illustratedColumns(preset,[],content) : illustratedColumns(preset,content);
+      const pos = $from.before();
+      const tr = editor.state.tr.replaceWith(pos,$from.after(),editor.schema.nodeFromJSON(layout));
+      editor.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc,pos)));
+      return;
+    }
+    const tr = insertIllustration(editor.state,selection,editor.schema.nodeFromJSON(createLayout(preset)));
+    if (tr) editor.view.dispatch(tr);
+  };
+
   const mediaSelected = isMediaSelection(editor.state.selection);
+  const illustration = editor.state.selection instanceof NodeSelection && mediaSelected &&
+    editor.state.selection.node.type.name !== "image" ? editor.state.selection.node : null;
+  const illustrationStyle = readIllustrationStyle(illustration?.attrs.illustrationStyle) ?? {};
+  const setIllustrationStyle = (patch: Partial<IllustrationStyle>) => {
+    const {selection,tr} = editor.state;
+    if (!(selection instanceof NodeSelection) || selection.node !== illustration) return;
+    const next = {...illustrationStyle,...patch};
+    for (const key of Object.keys(next) as (keyof IllustrationStyle)[]) if (next[key] === undefined) delete next[key];
+    tr.setNodeMarkup(selection.from,undefined,{...selection.node.attrs,illustrationStyle:Object.keys(next).length ? next : null});
+    editor.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc,selection.from)));
+  };
   const editBlock = (attrs: Record<string, unknown>) => {
     const block = findBlock();
     if (block) editor.view.dispatch(editor.state.tr.setNodeMarkup(block.pos, undefined, {...block.node.attrs,...attrs}));
@@ -555,6 +684,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
         <button type="button" onClick={() => { setFocusMode(false); editor.commands.focus(); }}>إنهاء وضع التركيز</button>
       </div>}
       {!printOptions && !focusMode && <Toolbar
+        imagePicker={imagePicker}
         editor={editor}
         onProperties={() => setProperties(value => !value)}
         propertiesOpen={properties}
@@ -639,6 +769,12 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
         <label>الفاصل (px) <input type="number" min={0} max={24} value={currentLayout.node.attrs.gap} onChange={e=>{const n=e.target.valueAsNumber;if(Number.isFinite(n))updateLayout({gap:Math.min(24,Math.max(0,n))});}}/></label>
         <label><input type="checkbox" checked={currentLayout.node.attrs.separator} onChange={e=>updateLayout({separator:e.target.checked})}/> خط بين الأعمدة</label>
         <label>المحاذاة <select value={currentLayout.node.attrs.align} onChange={e=>updateLayout({align:e.target.value})}><option value="start">أعلى</option><option value="center">وسط</option></select></label>
+        {mediaSelected && ([-1, 1] as const).map(direction => <button type="button" key={direction}
+          onClick={() => {
+            const tr = moveIllustrationToColumn(editor.state, direction);
+            if (tr) editor.view.dispatch(tr);
+            else onNotice("لا يوجد عمود مجاور في هذا الاتجاه.");
+          }}>{direction < 0 ? "نقل الرسم إلى العمود الأيمن" : "نقل الرسم إلى العمود الأيسر"}</button>)}
         <button type="button" onClick={()=>editor.chain().focus().unwrapColumns().run()}>فك التخطيط دون حذف المحتوى</button>
       </section>}
       {!focusMode && !printOptions && (showCreative || selected || mediaSelected || showBoxGallery) && <section className="creative-tools no-print" aria-label="أدوات Creative Studio">
@@ -677,6 +813,51 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
               if(target) edit.insertContentAt(target.pos+target.node.nodeSize,next).run();
               else edit.insertContent(next).run();
             }} />
+          {selected && illustration && <div className="illustrated-actions" role="group" aria-label="موضع الرسم داخل الصندوق">
+            <label>محاذاة الرسم <select aria-label="محاذاة الرسم" value={illustrationStyle.align ?? ""} onChange={e=>setIllustrationStyle({align:(e.target.value || undefined) as IllustrationStyle["align"]})}>
+              <option value="">الافتراضية</option><option value="right">يمين</option><option value="center">وسط</option><option value="left">يسار</option><option value="full">عرض كامل</option>
+            </select></label>
+            <label>عرض الرسم (%) <input type="number" min={10} max={100} value={illustrationStyle.percent ?? ""} onChange={e=>{
+              const value = e.target.valueAsNumber;
+              if (value >= 10 && value <= 100) setIllustrationStyle({percent:value});
+              else if (e.target.value === "") setIllustrationStyle({percent:undefined});
+            }}/></label>
+            <label>المسافة حول الرسم (px) <input type="number" min={0} max={32} value={illustrationStyle.gap ?? ""} onChange={e=>{
+              const value = e.target.valueAsNumber;
+              if (value >= 0 && value <= 32) setIllustrationStyle({gap:value});
+              else if (e.target.value === "") setIllustrationStyle({gap:undefined});
+            }}/></label>
+          </div>}
+          {selected && <details className="illustrated-box-tools">
+            <summary onMouseDown={event=>event.preventDefault()}>أدوات الصندوق المصوّر</summary>
+            <div className="illustrated-actions" role="group" aria-label="إدراج داخل الصندوق">
+              <button type="button" onClick={() => openNewLatex()}>معادلة</button>
+              <button type="button" onMouseDown={event=>event.preventDefault()} onClick={() => { finishActiveEquation(); openGraph(); }}>رسم بياني داخل الصندوق</button>
+              <button type="button" onMouseDown={event=>event.preventDefault()} onClick={() => imagePicker.current?.click()}>صورة داخل الصندوق</button>
+              <button type="button" onMouseDown={event=>event.preventDefault()} onClick={() => { finishActiveEquation(); openInk(); }}>رسم حر داخل الصندوق</button>
+              <button type="button" onClick={() => {
+                const tr = insertIllustration(editor.state, editor.state.selection,
+                  editor.schema.nodes.studioShape.create({kind:"triangle", trianglePreset:"right"}));
+                if (tr) editor.view.dispatch(tr);
+              }}>مثلث قائم داخل الصندوق</button>
+              <button type="button" onClick={() => editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}>جدول</button>
+              {mediaSelected && ([-1,1] as const).map(direction => <button type="button" key={direction}
+                onClick={()=>{
+                  const tr = moveIllustrationToSection(editor.state,direction);
+                  if (tr) editor.view.dispatch(tr);
+                  else onNotice("لا يوجد قسم تعليمي مجاور في هذا الاتجاه.");
+                }}>{direction===-1 ? "نقل الرسم إلى القسم السابق" : "نقل الرسم إلى القسم التالي"}</button>)}
+            </div>
+            <div className="illustrated-layouts" role="group" aria-label="قوالب توزيع الرسوم">
+              {illustratedLayouts.map(([id, label, sizes]) => <button type="button" key={id}
+                onClick={() => applyIllustratedLayout(id,sizes.length)}>
+                <span className="illustrated-layout-preview" data-layout={id} aria-hidden="true">
+                  {sizes.map((size, index) => <i key={index} style={{flex: size}}>{id==="figure-comparison" || id==="three" ||
+                    (id==="stack-before-after" ? index!==1 : index!==0) ? "△" : "≡"}</i>)}
+                </span>{label}
+              </button>)}
+            </div>
+          </details>}
           {selected && <fieldset className="selected-box-properties">
             <legend>خصائص الصندوق</legend>
             <label>التصميم <select value={selected.node.attrs.appearance==="premium"?"premium":"legacy"} onChange={e=>editBlock(e.target.value==="premium"?premiumBox(selected.node.attrs.kind,"royal",selected.node.attrs.frame):{appearance:null})}><option value="legacy">التصميم السابق</option><option value="premium">Box Studio 2.1</option></select></label>
@@ -763,9 +944,12 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
         <article ref={paperRef} className={`paper${printOptions ? " preview-paper" : ""}${printOptions?.economical ? " economical-paper" : ""}${printOptions?.grayscale ? " grayscale-paper" : ""}`}
           id="print-document" data-creative-design={doc.publishingIdentity ? "custom" : doc.creativeDesign} style={paperStyle}>
           <div className={`editor-source${showMargins && !printOptions ? " studio-margins" : ""}`}>
-            <div className="paper-header" aria-hidden="true" data-furniture-rule={doc.pageFurniture?.rule || undefined} data-furniture-preset={doc.pageFurniture?.preset}>
-              <span>{doc.headerText}</span>{doc.pageFurniture?.headerCenter && <span className="furniture-center">{doc.pageFurniture.headerCenter}</span>}{doc.pageFurniture?.headerEnd && <span>{doc.pageFurniture.headerEnd}</span>}
-            </div>
+            {doc.pageFurniture?.academic ? <AcademicBandView group="header" furniture={doc.pageFurniture} text={doc.headerText} title={doc.title} total={pageCount}/> :
+            <div className="paper-header" aria-hidden="true" data-furniture-rule={doc.pageFurniture?.rule || undefined} data-furniture-preset={doc.pageFurniture?.preset?.startsWith("studio:") ? undefined : doc.pageFurniture?.preset} data-furniture-template={studioFurnitureTemplates(doc.pageFurniture?.preset)?.header}>
+              <span className="furniture-lead" style={furnitureTextStyle(doc.pageFurniture?.typography?.headerLead)}>{doc.headerText}</span>
+              {doc.pageFurniture?.headerCenter && <span className="furniture-center" style={furnitureTextStyle(doc.pageFurniture.typography?.headerCenter)}>{doc.pageFurniture.headerCenter}</span>}
+              {doc.pageFurniture?.headerEnd && <span className="furniture-trail" style={furnitureTextStyle(doc.pageFurniture.typography?.headerEnd)}>{doc.pageFurniture.headerEnd}</span>}
+            </div>}
             <EditorContent editor={editor} />
           </div>
           {!printOptions && doc.watermark && <div className="watermark-editor" aria-hidden="true" ref={watermarkRef}/>}
@@ -777,6 +961,18 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
       {!focusMode && !printOptions && <div className="document-view-status no-print">
         <span title="الصفحات النهائية في معاينة الطباعة">صفحة {currentPage} من {pageCount} · تقديري</span><span>{wordCount} كلمة</span><span dir="ltr">{Math.round(zoom * 100)}%</span>
       </div>}
+      {ink && <InkEditor value={ink.value} close={()=>setInk(null)} save={value=>{
+        if (!editor.state.doc.eq(ink.source)) {
+          onNotice("تغيّر المستند أثناء الرسم. احفظ التعديل في الموضع الصحيح بعد إعادة فتحه.");
+          return;
+        }
+        const tr = ink.pos === null
+          ? insertIllustration(editor.state,ink.anchor,editor.schema.nodes.inkDrawing.create(value))
+          : editor.state.tr.setNodeMarkup(ink.pos,undefined,{...editor.state.doc.nodeAt(ink.pos)?.attrs,...value});
+        if (!tr) { onNotice("ضع المؤشر داخل قسم واحد قبل الرسم."); return; }
+        editor.view.dispatch(tr);
+        setInk(null);
+      }} />}
       {graph && <GraphDialog initial={graph.spec} onSave={saveGraph} onClose={() => setGraph(null)} />}
 
       {latexOpen && (

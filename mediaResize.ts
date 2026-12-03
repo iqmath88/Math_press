@@ -1,3 +1,4 @@
+import { illustrationAfterResize } from "./illustrationStyle";
 import type { NodeViewRendererProps } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
 import { NodeSelection } from "@tiptap/pm/state";
@@ -128,7 +129,8 @@ export function mediaResizeHandle(
         if (Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) < 3 ||
             getPos() !== position || !(state.selection instanceof NodeSelection) ||
             state.selection.from !== position || state.selection.node !== selection.node || state.selection.node.type !== node.type) return;
-        const transaction = closeHistory(state.tr.setNodeMarkup(position, undefined, { ...selection.node.attrs, ...patch }));
+        const transaction = closeHistory(state.tr.setNodeMarkup(position, undefined, { ...selection.node.attrs, ...patch,
+          ...(selection.node.attrs.illustrationStyle == null ? {} : {illustrationStyle:illustrationAfterResize(selection.node.attrs.illustrationStyle)}) }));
         view.dispatch(transaction.setSelection(NodeSelection.create(transaction.doc, position)));
         view.dispatch(closeHistory(view.state.tr).setMeta("addToHistory", false));
       }, options);

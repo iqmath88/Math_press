@@ -50,6 +50,31 @@ async function run() {
     await button("معاينة إزالة الخلفية", settings).click();
     await settings.getByAltText("بعد إزالة الخلفية").waitFor();
     await button("اعتماد الشعار المعالج", settings).click();
+    await settings.getByText("خيارات الرأس والتذييل والترقيم", { exact: true }).click();
+    await settings.getByLabel("وسط الرأس").fill("مشتقات الدوال");
+    await settings.getByLabel("وسط التذييل").fill("الصف السادس العلمي");
+    await settings.getByText("معرض تصاميم الرأس", { exact: true }).click();
+    const headerGallery = settings.locator("details").filter({ has: page.locator("summary", { hasText: /^معرض تصاميم الرأس$/ }) }).last();
+    await headerGallery.locator(".furniture-gallery-sample").first().waitFor();
+    assert.equal(await headerGallery.locator(".furniture-gallery-sample").count(), 24);
+    await button("كحلي وذهبي", headerGallery).click();
+    if (output) await page.screenshot({ path: join(output, `furniture-gallery-${engine.name()}.png`) });
+    await settings.getByText("معرض تصاميم الرأس", { exact: true }).click();
+    await settings.getByText("معرض تصاميم التذييل", { exact: true }).click();
+    const footerGallery = settings.locator("details").filter({ has: page.locator("summary", { hasText: /^معرض تصاميم التذييل$/ }) }).last();
+    await footerGallery.locator(".furniture-gallery-sample").first().waitFor();
+    assert.equal(await footerGallery.locator(".furniture-gallery-sample").count(), 24);
+    await button("دائرة", footerGallery).click();
+    await settings.getByText("معرض تصاميم التذييل", { exact: true }).click();
+    await settings.getByText("خطوط الرأس والتذييل والترقيم", { exact: true }).click();
+    await settings.getByLabel("خط العنصر الطباعي").selectOption("IBM Plex Sans Arabic");
+    await settings.getByLabel("حجم العنصر الطباعي (pt)").fill("14.5");
+    await settings.getByLabel("حجم العنصر الطباعي (pt)").press("Tab");
+    await settings.getByLabel("وزن عريض").check();
+    await settings.getByLabel("العنصر الطباعي", { exact: true }).selectOption("pageNumber");
+    await settings.getByLabel("خط العنصر الطباعي").selectOption("Source Serif 4");
+    await settings.getByLabel("لون العنصر الطباعي").fill("#123456");
+    await settings.getByText("خطوط الرأس والتذييل والترقيم", { exact: true }).click();
     await settings.getByText("هوياتي للنشر", { exact: true }).click();
     await settings.getByLabel("اسم الهوية").fill("هوية الرياضيات");
     await button("حفظ تصميم الصفحة كهوية", settings).click();
@@ -73,6 +98,9 @@ async function run() {
     const backup = await download;
     const data = JSON.parse(await readFile(await backup.path(), "utf8"));
     assert.equal(data.schemaVersion, 6);
+    assert.equal(data.pageFurniture.preset, "studio:navy-gold:circle-number");
+    assert.deepEqual(data.pageFurniture.typography.headerCenter, { font: "IBM Plex Sans Arabic", size: 14.5, bold: true });
+    assert.deepEqual(data.pageFurniture.typography.pageNumber, { font: "Source Serif 4", color: "#123456" });
     assert.equal(data.pageFrame.color, "#991122");
     assert.match(data.watermark.value, /^data:image\/png;base64,/);
     assert.match(data.watermark.original, /^data:image\/png;base64,/);
@@ -84,6 +112,24 @@ async function run() {
     const sheet = page.locator(".print-sheet");
     assert.match(await sheet.evaluate(el => getComputedStyle(el).backgroundImage), /image\/svg/);
     await sheet.locator(".page-watermark img").waitFor();
+    const headText = sheet.locator('header[data-furniture-template="navy-gold"]').getByText("مشتقات الدوال");
+    await headText.waitFor();
+    assert.match(await headText.evaluate(el => getComputedStyle(el).fontFamily), /IBM Plex Sans Arabic/);
+    assert.equal(await headText.evaluate(el => getComputedStyle(el).fontWeight), "700");
+    assert.equal(await headText.evaluate(el => el.style.fontSize), "14.5pt");
+    const number = sheet.locator('footer[data-furniture-template="circle-number"] .pg-footer-num').getByText("1", { exact: true });
+    await number.waitFor();
+    assert.match(await number.evaluate(el => getComputedStyle(el).fontFamily), /Source Serif 4/);
+    assert.equal(await number.evaluate(el => getComputedStyle(el).color), "rgb(18, 52, 86)");
+    assert.ok(await page.evaluate(async () => {
+      const [arabic, latin] = await Promise.all([
+        document.fonts.load('700 14.5pt "IBM Plex Sans Arabic"', "مشتقات الدوال"),
+        document.fonts.load('400 10pt "Source Serif 4"', "1")
+      ]);
+      return arabic.some(face => face.status === "loaded") && latin.some(face => face.status === "loaded");
+    }));
+    if (output) await sheet.screenshot({ path: join(output, `furniture-preview-${engine.name()}.png`),
+      style: ".print-preview-tools { visibility: hidden; }" });
     assert.equal(await page.locator(".print-sheet .page-design-safe").count(), 0);
     if (output && engine === chromium) {
       await button("تصدير PDF تجريبي", preview).click();

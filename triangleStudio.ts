@@ -7,10 +7,12 @@ const mul=(a:Point,k:number):Point=>[a[0]*k,a[1]*k];
 const len=(a:Point)=>Math.hypot(...a);
 const unit=(a:Point)=>mul(a,1/len(a));
 const dot=(a:Point,b:Point)=>a[0]*b[0]+a[1]*b[1];
-export function triangleGeometry(kind:unknown){
- const a:Point=kind==="right"?[44,29]:kind==="scalene"?[76,23]:kind==="equilateral"?[100,15]:[100,23];
+export function triangleGeometry(kind:unknown, rightRatio?:unknown){
+ const ratio=kind==="right" && typeof rightRatio==="number" && Number.isFinite(rightRatio) && rightRatio>=.25 && rightRatio<=4 ? rightRatio : null;
+ const base=ratio!==null ? Math.min(110,76/ratio) : 123;
+ const a:Point=kind==="right"?[44,ratio===null?29:105-base*ratio]:kind==="scalene"?[76,23]:kind==="equilateral"?[100,15]:[100,23];
  const b:Point=kind==="right"?[44,105]:kind==="equilateral"?[48.03847577,105]:[33,105];
- const c:Point=kind==="equilateral"?[151.96152423,105]:[167,105];
+ const c:Point=kind==="equilateral"?[151.96152423,105]:kind==="right"?[44+base,105]:[167,105];
  // equilateral height = sqrt(3)/2 * side
  const A:Point=kind==="equilateral"?[100,15]:a;
  const B:Point=kind==="equilateral"?[100-90/Math.sqrt(3),105]:b;
@@ -36,7 +38,7 @@ function element(tag:string,attrs:Record<string,string|number>,value?:string){
 const p=(v:Point)=>v.map(x=>Number(x.toFixed(4))).join(" ");
 export function drawAcademicTriangle(attrs:Record<string,unknown>,ink:string,fill:string,weight:number){
  const g=element("g",{"stroke-linejoin":"round","stroke-linecap":"round","font-family":"Times New Roman, serif"});
- const geom=triangleGeometry(attrs.trianglePreset),[a,b,c]=geom.vertices;
+ const geom=triangleGeometry(attrs.trianglePreset,attrs.triangleRightRatio),[a,b,c]=geom.vertices;
  const line=(x:Point,y:Point,extra:Record<string,string|number>={})=>g.append(element("path",{d:"M"+p(x)+" L"+p(y),fill:"none",stroke:ink,"stroke-width":1.25,...extra}));
  g.append(element("polygon",{points:[a,b,c].map(p).join(" "),fill:attrs.filled===true?fill:"none",stroke:ink,"stroke-width":weight,...(attrs.dashed===true?{"stroke-dasharray":"5 4"}:{})}));
  const construction=attrs.triangleConstruction;
@@ -54,7 +56,7 @@ export function drawAcademicTriangle(attrs:Record<string,unknown>,ink:string,fil
  }
  const center=mul(add(add(a,b),c),1/3);
  const names=typeof attrs.pointNames==="string"&&attrs.pointNames.trim()?attrs.pointNames.split(/[,،]/):["A","B","C"];
- const text=(v:Point,value:string,size=12)=>g.append(element("text",{x:v[0],y:v[1],"text-anchor":"middle","dominant-baseline":"central","font-size":size,fill:ink,stroke:"#ffffff","stroke-width":2,"paint-order":"stroke"},value.slice(0,24)));
+ const text=(v:Point,value:string,size=12)=>g.append(element("text",{x:v[0],y:v[1],"text-anchor":"middle","dominant-baseline":"central","font-size":size,...(/^[ -~]+$/.test(value)?{direction:"ltr"}:{}),fill:ink,stroke:"#ffffff","stroke-width":2,"paint-order":"stroke"},value.slice(0,24)));
  if(attrs.triangleLabels!==false)geom.vertices.forEach((v,i)=>{g.append(element("circle",{cx:v[0],cy:v[1],r:1.8,fill:ink}));text(add(v,mul(unit(sub(v,center)),10)),(names[i]??"").trim());});
  const labels=typeof attrs.triangleSideLabels==="string"?attrs.triangleSideLabels.split(/[,،]/):[];
  [[a,b],[a,c],[b,c]].forEach(([x,y],i)=>{if(!labels[i]?.trim())return;const mid=mul(add(x,y),.5);text(add(mid,mul(unit(sub(mid,center)),11)),labels[i].trim(),10);});

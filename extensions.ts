@@ -1,3 +1,5 @@
+import { IllustrationStyleAttributes } from "./illustrationStyle";
+import { InkDrawing } from "./InkDrawing";
 import {BoxNumbering} from "./boxNumbering";
 import {WordShortcuts} from "./wordShortcuts";
 import {createLayout,layoutPresets,layoutGap} from "./layoutStudio";
@@ -237,6 +239,8 @@ export function buildExtensions() {
     CreativeBlock,
     BoxNumbering,
     GraphNode,
+    IllustrationStyleAttributes,
+    InkDrawing,
     Columns,
     Column,
     PageBreak,

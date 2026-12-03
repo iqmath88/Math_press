@@ -1,0 +1,18 @@
+# Premium Publishing Studio acceptance
+
+PR #20 stays in draft pending physical iPad approval.
+
+| Requirement | Implementation and evidence | State |
+| --- | --- | --- |
+| Frame reload | Wait for the IndexedDB save acknowledgement before reloading; verify teacher, geometry and imported MathDoc separately. The downloadable MathDoc is a snapshot of in-memory state, not a storage acknowledgement. | In automated coverage |
+| Reference frame | Colored capsule and semicircular cap, zero default border, separate rule and dot, two-tone page badge. Existing frame E2E checks physical PDF DPI and previews. | In automated coverage |
+| Dynamic fields | `{{title}}`, `{{page}}`, and `{{total}}` in academic bands. Preview and printed pages resolve values as text. | Core fields; chapter, lesson, and institutional metadata binding remain |
+| Logos and QR | Separate header/footer logos and locally generated QR, stored as bounded inline images alongside their design; E2E round-trips through MathDoc and checks print preview. | In automated coverage; physical QR scan and long payload print quality remain |
+| Page rules | Existing first, odd, even, and contiguous physical-page scopes. | Named chapters and section overrides remain |
+| Colors | Existing independent band slots plus local recent/favorite swatches. | Automated editor coverage; favorites are device-local |
+| Licensed type | Amiri, Cairo, Noto Naskh Arabic, IBM Plex Sans Arabic, Source Serif 4; plus Tajawal, Noto Sans Arabic, Inter, Source Sans 3. Independent family, point size, regular/bold, color per zone. | Bundled under SIL OFL 1.1; verify physical output |
+| Reusable profile | Existing publishing-identity storage and JSON import/export use the same validated page-furniture model. | Existing workflow; individual new-media profile and device transfer validation remain |
+| Arabic list PDF | Pixel verification of RTL and LTR marker gutters, including a nested solution box inside a column; 80-item print continuation checked. | Automated; splitting an individually oversized item or column remains limited |
+| Samples | CI print-compatibility artifact contains 12-page frame catalog, editable lesson examples, DPI outputs, and list proofs. | Check the artifact for each run |
+| iPad | Browser automation exercises iPad emulation. | Physical Safari, Files export/import, touch, and Magic Keyboard require approval session |
+| Deployment | Vercel preview tied to PR; official deployment gated on approval. | Verify commit status. Cloud 403 occurs at the outbound Envoy CONNECT tunnel before an HTTP response from Vercel. |

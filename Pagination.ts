@@ -1,3 +1,5 @@
+import { positionFrameElements } from "./frameGeometry";
+import { furnitureTextStyle } from "./pageFurnitureTypography";
 import {applyFurniture,pageNumber,type PageFurniture} from "./pageFurniture";
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
@@ -22,6 +24,7 @@ export type PageLayout = {
   marginTopMm: number;
   marginBottomMm: number;
   headerText: string;
+  documentTitle?: string;
   showPageNumbers: boolean;
   furniture?: PageFurniture;
 };
@@ -53,23 +56,25 @@ function buildBreak(
   root.appendChild(f);
 
   const foot = el("div", "pg-footer", mb);
-  applyFurniture(foot,footer,layout.furniture?.footerEnd,layout.furniture?.rule,layout.furniture?.footerCenter,layout.furniture?.preset);
+  applyFurniture(foot,footer,layout.furniture?.footerEnd,layout.furniture?.rule,layout.furniture?.footerCenter,layout.furniture?.preset,layout.furniture?.typography,layout.furniture?.academic,page,{title:layout.documentTitle,page,total});
   const right = el("span", "pg-footer-num");
   right.textContent = layout.showPageNumbers ? pageNumber(page,total,layout.furniture) : "";
+  Object.assign(right.style, furnitureTextStyle(layout.furniture?.typography?.pageNumber));
   foot.append(right);
+    positionFrameElements(foot, layout.furniture?.academic?.footer?.placement);
   root.appendChild(foot);
 
   if (!last) {
     root.appendChild(el("div", "pg-gap"));
     const head = el("div", "pg-header", mt);
-    applyFurniture(head,layout.headerText,layout.furniture?.headerEnd,layout.furniture?.rule,layout.furniture?.headerCenter,layout.furniture?.preset);
+    applyFurniture(head,layout.headerText,layout.furniture?.headerEnd,layout.furniture?.rule,layout.furniture?.headerCenter,layout.furniture?.preset,layout.furniture?.typography,layout.furniture?.academic,page+1,{title:layout.documentTitle,page:page+1,total});
     root.appendChild(head);
   }
   return root;
 }
 
 function layoutKey(l: PageLayout) {
-  return `${l.pageHeightMm}:${l.marginTopMm}:${l.marginBottomMm}:${l.headerText}:${l.showPageNumbers ? 1 : 0}:${l.furniture ? JSON.stringify(l.furniture) : ""}`;
+  return `${l.pageHeightMm}:${l.marginTopMm}:${l.marginBottomMm}:${l.documentTitle ?? ""}:${l.headerText}:${l.showPageNumbers ? 1 : 0}:${l.furniture ? JSON.stringify(l.furniture) : ""}`;
 }
 
 function buildDecorations(doc: PMNode, meta: Extract<Meta, { result: PaginationResult }>) {

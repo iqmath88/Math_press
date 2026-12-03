@@ -125,6 +125,14 @@ export async function portableImages(node: JSONContent, cache = new Map<string,P
       if (attrs[key] == null) delete attrs[key];
     }
   }
+  if (attrs?.illustrationStyle === null) {
+    const { illustrationStyle: _unused, ...portable } = attrs;
+    attrs = portable;
+  }
+  if (node.type === "studioShape" && attrs?.triangleRightRatio === null) {
+    const { triangleRightRatio: _unused, ...portable } = attrs;
+    attrs = portable;
+  }
   return {...node,...(attrs ? {attrs} : {}),...(node.content ? {content:await Promise.all(node.content.map(child => portableImages(child,cache)))} : {})};
 }
 
