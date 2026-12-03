@@ -2624,7 +2624,8 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
 }
 .modal.visual-frame-dialog { width:min(97vw, 1320px); max-width:none; max-height:96dvh; }
 .visual-frame-scroll { overflow:auto; max-height:min(64dvh,800px); background:#e9eef6; padding:12px; border-radius:8px; }
-.visual-frame-canvas { position:relative; width:max-content; margin-inline:auto; isolation:isolate; }
+.visual-frame-scale-box { position:relative; margin-inline:auto; direction:ltr; }
+.visual-frame-canvas { position:absolute; inset:0 auto auto 0; width:max-content; transform-origin:top left; isolation:isolate; }
 .visual-frame-canvas .academic-preview-sheet { display:flex; flex-direction:column; box-sizing:border-box; padding:0; }
 .visual-frame-canvas .academic-preview-sheet > .paper-header { flex:0 0 var(--pt); }
 .visual-frame-canvas .academic-preview-sheet > .pg-footer { flex:0 0 var(--pb); padding-left:var(--pl); padding-right:var(--pr); --vf-left:var(--pl); --vf-right:var(--pr); }
@@ -2634,7 +2635,7 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
 .visual-frame-outline { position:absolute; z-index:5; outline:3px solid #1875ef; pointer-events:none; }
 .visual-frame-handle { width:22px; height:22px; border:2px solid #fff; background:#1875ef; border-radius:50%; position:absolute;
   pointer-events:auto; touch-action:none; transform:translate(-50%,-50%); direction:ltr; }
-.visual-frame-handle::after { content:""; position:absolute; inset:-12px; }
+.visual-frame-handle::after { content:""; position:absolute; inset:-8px; }
 .handle-nw,.handle-n,.handle-ne { top:0; }
 .handle-sw,.handle-s,.handle-se { top:100%; }
 .handle-e,.handle-w { top:50%; }
@@ -2663,3 +2664,5 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
   .visual-frame-dialog .academic-studio-grid { grid-template-columns:minmax(0,1fr); }
   .visual-frame-scroll[data-fit] { height:52dvh; }
 }
+.visual-frame-scale-box { overflow:clip; overflow-clip-margin:14px; }
+.visual-frame-canvas .academic-preview-sheet { min-height:0; }

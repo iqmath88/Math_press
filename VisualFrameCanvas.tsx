@@ -159,14 +159,17 @@ export default function VisualFrameCanvas({ frame, commit, select, selection, zo
   function finish(event: PointerEvent<HTMLDivElement>, accepted: boolean) {
     const drag = gesture.current;
     if (!drag || drag.id !== event.pointerId) return;
+    if (accepted) move(event);
     gesture.current = null;
     setDraft(undefined);
     setGuides({});
     if (accepted && drag.latest) commit(drag.latest);
   }
 
+  const scale = zoom ?? fit;
   return <><div ref={viewport} className="visual-frame-scroll" data-fit={zoom === undefined || undefined}>
-    <div ref={canvas} className="visual-frame-canvas" data-gesturing={draft ? "true" : undefined} style={{ zoom:zoom ?? fit }} onPointerDown={begin} onPointerMove={move}
+    <div className="visual-frame-scale-box" style={{width: `${width * scale}mm`, height: `${height * scale}mm`}}>
+    <div ref={canvas} className="visual-frame-canvas" data-gesturing={draft ? "true" : undefined} style={{ transform: `scale(${scale})` }} onPointerDown={begin} onPointerMove={move}
       onPointerUp={event => finish(event,true)} onPointerCancel={event => finish(event,false)}
       onLostPointerCapture={event => finish(event,false)}>
       {render(displayed)}
@@ -177,6 +180,7 @@ export default function VisualFrameCanvas({ frame, commit, select, selection, zo
       </div>}
       {guides.x !== undefined && <span className="visual-guide-x" style={{left:`${guides.x*100}%`}}/>}
       {guides.y !== undefined && <span className="visual-guide-y" style={{top:`${guides.y*100}%`}}/>}
+    </div>
     </div>
   </div>{warning && <p role="status">يتقاطع العنصر مع عنصر آخر. راجع موضعه قبل الطباعة.</p>}</>;
 }
