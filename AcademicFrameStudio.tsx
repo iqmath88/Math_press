@@ -25,7 +25,7 @@ export default function AcademicFrameStudio({ furniture, title, teacher, setTeac
   const [logoError, setLogoError] = useState("");
   const [mode, setMode] = useState("color");
   const [selection, setSelection] = useState<FrameSelection>();
-  const [zoom, setZoom] = useState(.52);
+  const [zoom, setZoom] = useState<number>();
   const [snap, setSnap] = useState(true);
   const [lock, setLock] = useState(false);
   const [connect, setConnect] = useState(false);
@@ -79,7 +79,8 @@ export default function AcademicFrameStudio({ furniture, title, teacher, setTeac
     <div className="grow-row visual-frame-toolbar">
       <button type="button" disabled={!past.length} onClick={undo}>تراجع عن التصميم</button>
       <button type="button" disabled={!future.length} onClick={redo}>إعادة التصميم</button>
-      <label>تكبير المعاينة <input type="range" min=".35" max="1" step=".01" value={zoom} onChange={event => setZoom(event.target.valueAsNumber)}/></label>
+      <button type="button" aria-pressed={zoom === undefined && view === "full"} onClick={() => { setView("full"); setZoom(undefined); }}>ملاءمة الصفحة</button>
+      <label>تكبير المعاينة <input type="range" min=".35" max="1" step=".01" value={zoom ?? .52} onChange={event => setZoom(event.target.valueAsNumber)}/></label>
       <label><input type="checkbox" checked={snap} onChange={event => setSnap(event.target.checked)}/> محاذاة تلقائية</label>
       <label><input type="checkbox" checked={connect} onChange={event => setConnect(event.target.checked)}/> وصل الخط بالشارة</label>
       <label><input type="checkbox" checked={lock} onChange={event => setLock(event.target.checked)}/> قفل النسبة</label>
@@ -96,7 +97,7 @@ export default function AcademicFrameStudio({ furniture, title, teacher, setTeac
           <label>نطاق المعاينة<select value={view} onChange={event => setView(event.target.value)}><option value="full">صفحة كاملة</option><option value="header">الرأس فقط</option><option value="footer">التذييل فقط</option></select></label>
           <label>مظهر المعاينة<select value={mode} onChange={event => setMode(event.target.value)}><option value="color">ملون</option><option value="gray">رمادي</option><option value="economy">اقتصادي</option></select></label>
         </div>
-        <VisualFrameCanvas frame={frame} commit={update} selection={selection} zoom={zoom} snap={snap} lock={lock} connect={connect}
+        <VisualFrameCanvas frame={frame} commit={update} selection={selection} zoom={zoom} dimensions={[pageWidth, view === "full" ? pageHeight : view === "header" ? top : bottom]} snap={snap} lock={lock} connect={connect}
           select={value => { setGroup(value.group); setSelection(value); }} render={displayed => {
             const live = { ...furniture, academic: displayed === frame ? previewFrame : {...displayed,scope:"all" as const} };
             return <article style={{width:`${pageWidth}mm`,minHeight:view === "full" ? `${pageHeight}mm` : undefined,

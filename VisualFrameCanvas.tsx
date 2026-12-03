@@ -30,13 +30,26 @@ function snapshot(band: HTMLElement, bounds: ReturnType<typeof bandBounds>): Fra
 }
 
 type Props = { frame: AcademicFrame; commit: (frame: AcademicFrame) => void; select: (selection: FrameSelection) => void;
-  selection?: FrameSelection; zoom: number; snap: boolean; lock: boolean; connect: boolean; render: (frame: AcademicFrame) => ReactNode };
+  selection?: FrameSelection; zoom?: number; dimensions: [number, number]; snap: boolean; lock: boolean; connect: boolean; render: (frame: AcademicFrame) => ReactNode };
 
 type Gesture = { id: number; group: FrameGroup; key: FrameElement; handle: string; startX: number; startY: number;
   bounds: ReturnType<typeof bandBounds>; base: FramePlacement; initial: FrameBox; captured: boolean; latest?: AcademicFrame };
 
-export default function VisualFrameCanvas({ frame, commit, select, selection, zoom, snap, lock, connect, render }: Props) {
+export default function VisualFrameCanvas({ frame, commit, select, selection, zoom, dimensions, snap, lock, connect, render }: Props) {
   const canvas = useRef<HTMLDivElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(.38);
+  const [width, height] = dimensions;
+  useLayoutEffect(() => {
+    const element = viewport.current;
+    if (!element || zoom !== undefined) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const {width: pixels, height: available} = entry.contentRect;
+      if (pixels && available) setFit(Math.min(1, pixels / (width * 96/25.4), available / (height * 96/25.4)));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [zoom,width,height]);
   const gesture = useRef<Gesture | null>(null);
   const [draft, setDraft] = useState<AcademicFrame>();
   const [outline, setOutline] = useState<FrameBox>();
@@ -60,7 +73,7 @@ export default function VisualFrameCanvas({ frame, commit, select, selection, zo
     const observer = new ResizeObserver(redraw);
     observer.observe(root);
     return () => observer.disconnect();
-  }, [displayed, selection, zoom, render]);
+  }, [displayed, selection, zoom, fit, render]);
 
   function begin(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || gesture.current) return;
@@ -152,8 +165,8 @@ export default function VisualFrameCanvas({ frame, commit, select, selection, zo
     if (accepted && drag.latest) commit(drag.latest);
   }
 
-  return <><div className="visual-frame-scroll">
-    <div ref={canvas} className="visual-frame-canvas" data-gesturing={draft ? "true" : undefined} style={{ zoom }} onPointerDown={begin} onPointerMove={move}
+  return <><div ref={viewport} className="visual-frame-scroll" data-fit={zoom === undefined || undefined}>
+    <div ref={canvas} className="visual-frame-canvas" data-gesturing={draft ? "true" : undefined} style={{ zoom:zoom ?? fit }} onPointerDown={begin} onPointerMove={move}
       onPointerUp={event => finish(event,true)} onPointerCancel={event => finish(event,false)}
       onLostPointerCapture={event => finish(event,false)}>
       {render(displayed)}

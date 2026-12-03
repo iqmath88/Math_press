@@ -2651,3 +2651,15 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
 .handle-s::after,.handle-sw::after,.handle-se::after { top:50%; }
 .handle-w::after { right:50%; }
 .handle-e::after { left:50%; }
+.visual-frame-dialog { overscroll-behavior:contain; }
+.visual-frame-dialog .modal-actions { z-index:8; }
+.visual-frame-dialog .academic-studio { padding:clamp(4px,1vw,12px); }
+.visual-frame-dialog .academic-studio-grid {
+  grid-template-columns:minmax(0,2fr) minmax(220px,1fr);
+}
+.visual-frame-scroll[data-fit] { height:min(56dvh, 740px); }
+.page-design-precision > summary { padding:8px 0; cursor:pointer; }
+@media(max-width:760px) {
+  .visual-frame-dialog .academic-studio-grid { grid-template-columns:minmax(0,1fr); }
+  .visual-frame-scroll[data-fit] { height:52dvh; }
+}

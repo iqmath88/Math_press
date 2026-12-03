@@ -9,7 +9,7 @@ import { westernDigits } from "./numerals";
 import {defaultFurniture,readPageFurniture,furniturePresets} from "./pageFurniture";
 import WatermarkSettings from "./WatermarkSettings";
 import {readWatermark} from "./watermark";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useEffect, useRef, useState } from "react";
 import { fileToDataUrl } from "./imageUtil";
 import type { MathPressDocument } from "./types";
 
@@ -35,7 +35,7 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
   const dialogRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const target = dialogRef.current?.querySelector<HTMLElement>(`[data-page-design="${section}"]`);
-    if (target && section !== "layout") target.scrollIntoView?.({ block: "start" });
+    if (target && section !== "layout" && section !== "academic") target.scrollIntoView?.({ block: "start" });
   }, [section]);
   const m = doc.page.marginsMm;
   const [orientation, setOrientation] = useState(doc.page.orientation);
@@ -51,9 +51,10 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
   const [frame, setFrame] = useState(doc.pageFrame);
   const [appearance, setAppearance] = useState(() => publishingSettings(doc));
   const [guides, setGuides] = useState(true);
-  const [furniture,setFurniture]=useState(section === "academic" && !doc.pageFurniture?.academic
-    ? { ...defaultFurniture, ...doc.pageFurniture, preset: "academic-frame" as const, academic: defaultAcademicFrame() }
-    : doc.pageFurniture);
+  const [furniture,setFurniture]=useState(doc.pageFurniture);
+  const designFurniture = useMemo(() => furniture?.academic ? furniture : {
+    ...defaultFurniture, ...furniture, preset:"academic-frame" as const, academic:defaultAcademicFrame()
+  }, [furniture]);
   const [watermarkRevision, setWatermarkRevision] = useState(0);
   const [watermark,setWatermark] = useState(doc.watermark);
   const [bgError, setBgError] = useState("");
@@ -117,19 +118,21 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
     <div className="modal-backdrop no-print" onClick={onClose}>
       <div ref={dialogRef} className={`modal page-design-dialog${section === "academic" ? " visual-frame-dialog" : ""}`} role="dialog" aria-modal="true" aria-label="إعدادات الصفحة" onClick={e => e.stopPropagation()}>
         <strong>تصميم وإعدادات الصفحة</strong>
-        {section === "academic" && furniture && <div data-page-design="academic">
+        {section === "academic" && <div data-page-design="academic">
           <Suspense fallback={<p role="status">جارٍ تحميل الاستوديو…</p>}>
-            <AcademicFrameStudio furniture={furniture} title={doc.title} dimensions={[previewWidth,previewHeight]} margins={[t??m.top,r??m.right,b??m.bottom,l??m.left]}
+            <AcademicFrameStudio furniture={designFurniture} title={doc.title} dimensions={[previewWidth,previewHeight]} margins={[t??m.top,r??m.right,b??m.bottom,l??m.left]}
               editText={(zone, value) => {
                 const text = westernDigits(value);
                 if (zone === "headerLead") setHeader(text);
                 else if (zone === "footerLead") setFooter(text);
-                else setFurniture(previous => previous && ({...previous,[zone]:text}));
+                else setFurniture({...designFurniture,[zone]:text});
               }}
-              textFormat={(zone, value) => setFurniture(previous => previous && ({...previous,typography:{...previous.typography,[zone]:value}}))} teacher={header} setTeacher={setHeader} footer={footer}
+              textFormat={(zone, value) => setFurniture({...designFurniture,typography:{...designFurniture.typography,[zone]:value}})} teacher={header} setTeacher={text => {setHeader(text); if (!furniture?.academic) setFurniture(designFurniture);}} footer={footer}
               update={academic => setFurniture(previous => ({...defaultFurniture,...previous,preset:academic.header.placement || academic.footer.placement ? "academic-frame-visual" : "academic-frame",academic}))}/>
           </Suspense>
         </div>}
+        <details className="page-design-precision" open={section !== "academic" || undefined}>
+          <summary>إعدادات الصفحة الدقيقة</summary>
         <label data-page-design="layout">حجم الورق <select value={size} onChange={event=>setSize(event.target.value as typeof size)}>
           <option>A4</option><option>A5</option><option>A3</option><option>Letter</option><option>Legal</option>
         </select></label>
@@ -200,7 +203,6 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
 
         <details className="setting-block" data-page-design="furniture" open={section === "furniture" || section === "academic" || undefined}>
           <summary>خيارات الرأس والتذييل والترقيم</summary>
-          {section !== "academic" && <>
           <label>قالب الرأس والتذييل <select aria-label="قالب الرأس والتذييل" value={(furniture?.preset?.startsWith("studio:") || furniture?.academic) ? "" : furniture?.preset ?? ""} onChange={event=>{
             const theme=furniturePresets.find(item=>item[0]===event.target.value);
             setFurniture({...defaultFurniture,...furniture,preset:theme?.[0],academic:undefined,typography:undefined,numbering:undefined,rule:theme?.[2] ?? furniture?.rule ?? false});
@@ -215,7 +217,6 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
           <PageFurnitureGallery preset={furniture?.preset} header={[header,furniture?.headerCenter,furniture?.headerEnd]}
             footer={[footer,furniture?.footerCenter,furniture?.footerEnd]} rule={furniture?.rule ?? false} typography={furniture?.typography}
             select={preset => setFurniture({...defaultFurniture,...furniture,preset,academic:undefined,typography:preset ? furniture?.typography : undefined,numbering:preset ? furniture?.numbering : undefined})}/>
-          </>}
           {(furniture?.preset?.startsWith("studio:") || furniture?.academic) && <PageFurnitureTypographyControls value={furniture.typography}
             onChange={typography => setFurniture({...defaultFurniture,...furniture,typography})}/>}
           {furniture?.academic && <p className="muted">حقول النص المتغيرة في الرأس والتذييل <code dir="ltr">{"{{title}}, {{page}}, {{total}}"}</code></p>}
@@ -244,7 +245,7 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
           {doc.pageFurniture?.arabicDigits && <label><input type="checkbox" checked={furniture?.arabicDigits ?? false}
             onChange={e=>setFurniture({...defaultFurniture,...furniture,arabicDigits:e.target.checked})}/> الإبقاء على ترقيم المستند القديم</label>}
           <label><input type="checkbox" checked={furniture?.rule ?? false} onChange={e=>setFurniture({...defaultFurniture,...furniture,rule:e.target.checked})}/> خط فاصل للرأس والتذييل</label>
-          {section !== "academic" && <button type="button" onClick={()=>setFurniture(undefined)}>استعادة الإعداد البسيط</button>}
+          <button type="button" onClick={()=>setFurniture(undefined)}>استعادة الإعداد البسيط</button>
         </details>
         <div data-page-design="watermark"><WatermarkSettings key={watermarkRevision} value={watermark} onChange={setWatermark}/></div>
         <div className="setting-block">
@@ -277,6 +278,7 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
         )}
 
         <PublishingProfiles current={currentSettings} apply={previewProfile} />
+        </details>
         <div className="modal-actions">
           <button type="button" className="primary-action" disabled={!valid} onClick={apply}>تطبيق</button>
           <button type="button" onClick={onClose}>إلغاء</button>

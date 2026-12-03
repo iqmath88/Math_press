@@ -17,9 +17,17 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
     await page.goto(url);
     const button = name => page.getByRole("button", { name, exact:true });
     await page.getByRole("tab", { name:"تصميم", exact:true }).tap();
-    await button("إطارات الصفحات").tap();
+    await button("تصميم الصفحة").tap();
     const canvas = page.locator(".visual-frame-canvas");
     await page.getByLabel("اسم الأستاذ").fill("الأستاذ علي حسن");
+    await page.waitForFunction(() => {
+      const viewport = document.querySelector(".visual-frame-scroll[data-fit]");
+      const paper = viewport?.querySelector(".academic-preview-sheet");
+      return viewport && paper && paper.getBoundingClientRect().height <= viewport.clientHeight;
+    });
+    await canvas.locator(".pg-footer-num").waitFor();
+    if (output) await page.screenshot({path:join(output,`visual-frame-fit-${engine.name()}.png`)});
+    await page.getByLabel("تكبير المعاينة").fill(".52");
     const badge = canvas.locator("[data-academic-group='header'] .furniture-lead");
     await badge.tap();
     const outline = canvas.locator(".visual-frame-outline");
