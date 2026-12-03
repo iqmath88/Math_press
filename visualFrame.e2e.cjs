@@ -41,6 +41,11 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
       const rect = await element.boundingBox();
       assert.ok(rect);
       const x = rect.x + rect.width*start, y = rect.y + rect.height/2;
+      const expected = await element.getAttribute("data-frame-handle");
+      if (expected) {
+        const hit = await page.evaluate(({x,y}) => document.elementFromPoint(x,y)?.closest("[data-frame-handle]")?.getAttribute("data-frame-handle"),{x,y});
+        assert.equal(hit,expected,`Handle hit test at ${x},${y}`);
+      }
       await page.mouse.move(x,y);
       await page.mouse.down();
       await page.mouse.move(x+dx,y+dy,{steps:8});
@@ -50,7 +55,8 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
     await drag(outline.locator("[data-frame-handle='w']"), -30, 0);
     assert.ok((await measure()).width > original.width + 20);
     await drag(outline.locator("[data-frame-handle='s']"), 0, 8);
-    assert.ok((await measure()).height > original.height + 5);
+    const resized = await measure();
+    assert.ok(resized.height > original.height + 5, `Expected at least 5px increase: original=${original.height}, resized=${resized.height}`);
     await button("تراجع عن التصميم").click();
     assert.ok(Math.abs((await measure()).height-original.height) < 2);
     await button("إعادة التصميم").click();
