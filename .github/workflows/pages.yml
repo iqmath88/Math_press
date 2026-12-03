@@ -94,6 +94,7 @@ jobs:
               if test -f visualFrame.e2e.cjs; then
                 MATHPRESS_FRAME_VIDEO=1 node visualFrame.e2e.cjs chromium
                 node visualFrame.e2e.cjs webkit
+              if test -f columnDivider.e2e.cjs; then node columnDivider.e2e.cjs chromium; node columnDivider.e2e.cjs webkit; fi
               fi
               node publishingSamples.e2e.cjs academic
             fi

@@ -27,3 +27,11 @@ export function createLayout(preset:string="equal"):JSONContent{
 export function flattenLayout(node:JSONContent):JSONContent[]{
  return (node.content??[]).flatMap(c=>c.content??[]);
 }
+
+export function closestTwoColumnPreset(proportion:number) {
+  if (proportion >= .65) return "two-thirds-right";
+  if (proportion >= .55) return "wide-right";
+  if (proportion >= .45) return "equal";
+  if (proportion >= .35) return "wide-left";
+  return "two-thirds-left";
+}

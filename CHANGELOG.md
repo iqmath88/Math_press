@@ -2,6 +2,7 @@
 
 ## v0.8.0-rc.7 — Visual Design Studio (development)
 
+- Add a draggable divider for two-column layouts using the existing ratios and MathDoc model.
 - Add four draggable page margins in the visual designer. Commit to the existing page settings and pagination model.
 
 ## v0.8.0-rc.6 — Illustrated Example Studio 1.0 (development)

@@ -7,3 +7,7 @@ describe("Layout Studio",()=>{
  it("bounds gaps and uses safe preset fallbacks",()=>{expect(layoutGap(100)).toBe(24);expect(layoutGap(-3)).toBe(0);expect(layoutWeights("unknown",3)).toEqual([1,1,1]);});
  it("flattens content in logical RTL order",()=>{const n=createLayout("three");n.content!.forEach((c,i)=>c.content=[{type:"paragraph",content:[{type:"text",text:String(i+1)}]}]);expect(flattenLayout(n).map(p=>p.content![0].text)).toEqual(["1","2","3"]);});
 });
+it("chooses existing printable column presets across the draggable range", async () => {
+ const {closestTwoColumnPreset}=await import("./layoutStudio");
+ expect([.25,.4,.5,.6,.75].map(closestTwoColumnPreset)).toEqual(["two-thirds-left","wide-left","equal","wide-right","two-thirds-right"]);
+});

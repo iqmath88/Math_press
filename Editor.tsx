@@ -1,3 +1,4 @@
+import ColumnDivider from "./ColumnDivider";
 import AcademicBandView from "./AcademicBandView";
 import { furnitureTextStyle } from "./pageFurnitureTypography";
 import { studioFurnitureTemplates } from "./pageFurnitureTemplates";
@@ -951,6 +952,8 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
               {doc.pageFurniture?.headerEnd && <span className="furniture-trail" style={furnitureTextStyle(doc.pageFurniture.typography?.headerEnd)}>{doc.pageFurniture.headerEnd}</span>}
             </div>}
             <EditorContent editor={editor} />
+            {!focusMode && !printOptions && currentLayout && <ColumnDivider editor={editor} node={currentLayout.node}
+              position={currentLayout.pos} zoom={zoom}/>}
           </div>
           {!printOptions && doc.watermark && <div className="watermark-editor" aria-hidden="true" ref={watermarkRef}/>}
           {printOptions && <div className="mp-editor print-pages" />}

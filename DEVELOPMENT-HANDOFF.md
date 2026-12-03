@@ -1,3 +1,9 @@
+## Visual Studio WebKit recovery
+
+Both reference CI runs failed the same height check after the south-handle drag. Their logs do not include pointer or hit-test telemetry. The recovery removes CSS zoom from the gesture surface, uses a physical viewport footprint plus a top-left scale transform, and processes final pointer-up coordinates before committing. The original height threshold remains. An explicit browser hit test now verifies the requested grip before sending pointer events.
+
+RC.7 adds a divider for selected, side-by-side, two-column layouts. The drag and arrow keys choose the closest of the five existing printable ratios. Cancel clears the guide without changing the document; accepted movement is an undoable transaction.
+
 ## Visual Design Studio 3.0 — staged rollout
 
 RC.6 interface cleanup remains in PR #20. RC.7 adds visual controls for existing four page margins in a separate development branch. See [the workspace acceptance matrix](VISUAL-WORKSPACE-ACCEPTANCE.md).
