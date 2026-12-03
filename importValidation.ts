@@ -1,3 +1,4 @@
+import {readColumnWidths} from "./layoutStudio";
 import { readIllustrationStyle } from "./illustrationStyle";
 import { validInk } from "./InkDrawing";
 import { getSchema, type JSONContent } from "@tiptap/core";
@@ -55,6 +56,7 @@ export function validateImportedContent(input: unknown, preserve = false): JSONC
         const placement = readIllustrationStyle(attrs.illustrationStyle);
         if (!placement || !preservesSuppliedContent(attrs.illustrationStyle,placement)) throw new Error("Invalid illustration placement");
       }
+      if (node.type === "columns" && attrs?.widths != null && !readColumnWidths(attrs.widths,node.content?.length)) throw new Error("Invalid column widths");
       if (attrs) {
         if (["graph", "image", "studioShape"].includes(node.type ?? "")) {
           if (attrs.heightMm != null && (typeof attrs.heightMm !== "number" || !Number.isFinite(attrs.heightMm) || attrs.heightMm < 5 || attrs.heightMm > 400))

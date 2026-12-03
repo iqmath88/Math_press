@@ -1,6 +1,7 @@
 # سجل تغييرات MathPress
 
 ## v0.8.0-rc.7 — Visual Design Studio (development)
+- Preserve frame geometry across zoom and add continuous, bounded resizing for two- and three-column layouts. Custom ratios are stored in MathDoc 8.
 
 - Add a draggable divider for two-column layouts using the existing ratios and MathDoc model.
 - Add four draggable page margins in the visual designer. Commit to the existing page settings and pagination model.

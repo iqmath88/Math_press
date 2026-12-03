@@ -29,6 +29,6 @@ describe("page studio MathDoc compatibility",()=>{
     expect(parseDocument(original)).toEqual(original);
     expect(parseDocument({...original,watermark:{...defaultWatermark,value:"مراجعة"}})).toBeNull();
     expect(parseDocument({...original,schemaVersion:6,watermark:{...defaultWatermark,kind:"image",value:"https://other.invalid/logo.png"}})).toBeNull();
-    expect(parseDocument({...original,schemaVersion:8})).toBeNull();
+    expect(parseDocument({...original,schemaVersion: 9})).toBeNull();
   });
 });

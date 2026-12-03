@@ -301,7 +301,7 @@ export default function App() {
     try {
       if (file.size > MAX_IMPORT_BYTES) throw new Error("ملف المستند أكبر من 32 ميغابايت.");
       const raw = JSON.parse(await file.text());
-      if (raw?.format === "mathpress" && Number.isInteger(raw.schemaVersion) && raw.schemaVersion > 7)
+      if (raw?.format === "mathpress" && Number.isInteger(raw.schemaVersion) && raw.schemaVersion > 8)
         throw new Error("يتطلب هذا المستند إصدارًا أحدث من MathPress. لم يُستبدل المستند الحالي.");
       const parsed = parseDocument(raw);
       const protectedFormat = parsed != null && parsed.schemaVersion >= 4;
@@ -509,7 +509,7 @@ export default function App() {
         />
       </main>
 
-      {showCoverStudio && <Suspense fallback={<div className="modal-backdrop no-print"><div className="modal" role="status">جارٍ تحميل استوديو الأغلفة…</div></div>}><CoverStudio onClose={()=>setShowCoverStudio(false)} onAttach={image=>{setDoc(old=>({...old,schemaVersion:old.schemaVersion===7?7:6,coverImage:image}));setNotice("أضيف الغلاف إلى المستند الحالي.");}}/></Suspense>}
+      {showCoverStudio && <Suspense fallback={<div className="modal-backdrop no-print"><div className="modal" role="status">جارٍ تحميل استوديو الأغلفة…</div></div>}><CoverStudio onClose={()=>setShowCoverStudio(false)} onAttach={image=>{setDoc(old=>({...old,schemaVersion:old.schemaVersion>=7?old.schemaVersion:6,coverImage:image}));setNotice("أضيف الغلاف إلى المستند الحالي.");}}/></Suspense>}
 
       {showPageSettings && (
         <PageSettingsDialog

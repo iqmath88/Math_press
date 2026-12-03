@@ -2,7 +2,7 @@ import { IllustrationStyleAttributes } from "./illustrationStyle";
 import { InkDrawing } from "./InkDrawing";
 import {BoxNumbering} from "./boxNumbering";
 import {WordShortcuts} from "./wordShortcuts";
-import {createLayout,layoutPresets,layoutGap} from "./layoutStudio";
+import {createLayout,layoutPresets,layoutGap,readColumnWidths} from "./layoutStudio";
 import { Extension, Node, mergeAttributes } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
@@ -143,6 +143,9 @@ const Columns = Node.create({
   content: "column{2,3}",
   addAttributes(){return {
     layout:{default:"equal",parseHTML:el=>layoutPresets.some(p=>p.id===el.dataset.layoutPreset)?el.dataset.layoutPreset:"equal",renderHTML:attrs=>({"data-layout-preset":layoutPresets.some(p=>p.id===attrs.layout)?attrs.layout:"equal"})},
+    widths:{default:null,parseHTML:el=>{try{return readColumnWidths(JSON.parse(el.dataset.columnWidths??"null"));}catch{return null;}},
+      renderHTML:attrs=>{const widths=readColumnWidths(attrs.widths);return widths?{"data-column-widths":JSON.stringify(widths),
+        style:`grid-template-columns:${widths.map(width=>`minmax(0,${width}fr)`).join(" ")}`}:{};}},
     gap:{default:12,parseHTML:el=>layoutGap(Number(el.dataset.layoutGap??12)),renderHTML:attrs=>({"data-layout-gap":layoutGap(attrs.gap),style:`--layout-gap:${layoutGap(attrs.gap)}px`})},
     separator:{default:false,parseHTML:el=>el.dataset.layoutSeparator==="true",renderHTML:attrs=>({"data-layout-separator":attrs.separator===true?"true":"false"})},
     align:{default:"start",parseHTML:el=>el.dataset.layoutAlign==="center"?"center":"start",renderHTML:attrs=>({"data-layout-align":attrs.align==="center"?"center":"start"})}

@@ -543,7 +543,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
       }
     }
     if (currentLayout) {
-      if (currentLayout.node.childCount === count) { updateLayout({layout:preset}); return; }
+      if (currentLayout.node.childCount === count) { updateLayout({layout:preset,widths:null}); return; }
       const columns: JSONContent[][] = Array.from({length: count},()=>[]);
       currentLayout.node.forEach((column,_offset,index)=>{
         column.forEach(block=>columns[Math.min(index,count-1)].push(block.toJSON()));
@@ -766,7 +766,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
       {showStyles && <StyleManager key={doc.id} overrides={doc.educationalStyles ?? []}
         onChange={onStyles} onApply={id => applyEducationalStyle(editor, id)} onClose={() => setShowStyles(false)} />}
       {!focusMode&&!printOptions&&currentLayout&&<section className="layout-studio-controls no-print" aria-label="خصائص توزيع المحتوى">
-        <strong>Layout Studio</strong><label>نسبة الأعمدة <select value={currentLayout.node.attrs.layout} onChange={e=>updateLayout({layout:e.target.value})}>{layoutPresets.filter(p=>p.weights.length===currentLayout.node.childCount).map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
+        <strong>Layout Studio</strong><label>نسبة الأعمدة <select value={currentLayout.node.attrs.layout} onChange={e=>updateLayout({layout:e.target.value,widths:null})}>{layoutPresets.filter(p=>p.weights.length===currentLayout.node.childCount).map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
         <label>الفاصل (px) <input type="number" min={0} max={24} value={currentLayout.node.attrs.gap} onChange={e=>{const n=e.target.valueAsNumber;if(Number.isFinite(n))updateLayout({gap:Math.min(24,Math.max(0,n))});}}/></label>
         <label><input type="checkbox" checked={currentLayout.node.attrs.separator} onChange={e=>updateLayout({separator:e.target.checked})}/> خط بين الأعمدة</label>
         <label>المحاذاة <select value={currentLayout.node.attrs.align} onChange={e=>updateLayout({align:e.target.value})}><option value="start">أعلى</option><option value="center">وسط</option></select></label>
@@ -952,8 +952,8 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
               {doc.pageFurniture?.headerEnd && <span className="furniture-trail" style={furnitureTextStyle(doc.pageFurniture.typography?.headerEnd)}>{doc.pageFurniture.headerEnd}</span>}
             </div>}
             <EditorContent editor={editor} />
-            {!focusMode && !printOptions && currentLayout && <ColumnDivider editor={editor} node={currentLayout.node}
-              position={currentLayout.pos} zoom={zoom}/>}
+            {!focusMode && !printOptions && currentLayout && Array.from({length:currentLayout.node.childCount-1},(_,index)=>
+              <ColumnDivider key={index} index={index} editor={editor} node={currentLayout.node} position={currentLayout.pos} zoom={zoom}/>)}
           </div>
           {!printOptions && doc.watermark && <div className="watermark-editor" aria-hidden="true" ref={watermarkRef}/>}
           {printOptions && <div className="mp-editor print-pages" />}

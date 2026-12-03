@@ -7,3 +7,10 @@
 | Authoring ribbon | File actions, math shortcuts and contextual tools remain in their existing locations. | Deduplication across Box, Layout, Graph and Shape Studios remains pending. |
 | Document model | Same MathDoc and pagination. Opening page design does not adopt an academic frame until editing it explicitly. | Wrapped objects, chapters, groups, layers and text boxes require separate acceptance. |
 | Release | Keep PR #20 draft pending physical iPad/Safari approval. | No production deployment before its own acceptance. |
+
+## Resize accuracy follow-up
+
+- The frame test records delivered pointer coordinates, checks the resulting document fraction against the gesture and reserved-band clamp, and independently checks the rendered height and the exported placement. Repeated gestures retain previously stored fractions rather than remeasuring them from rounded browser layout.
+- Two- and three-column layouts use exact integer fractions on a 10,000-point scale with a 10% minimum per column. Only neighboring tracks change. Existing presets remain available; selecting one clears the custom widths.
+- Custom widths require MathDoc 8 so earlier readers reject rather than flatten them. Documents without custom widths keep the existing format rules.
+- Box editing, floating layout, multipage columns, layer and chapter work, full performance and device acceptance remain open.

@@ -35,3 +35,18 @@ export function closestTwoColumnPreset(proportion:number) {
   if (proportion >= .35) return "wide-left";
   return "two-thirds-left";
 }
+
+export function readColumnWidths(value:unknown,count?:number):number[] | undefined {
+  if(!Array.isArray(value) || ![2,3].includes(value.length) || (count!==undefined && value.length!==count) ||
+    !value.every(width=>Number.isInteger(width)&&width>=1000&&width<=9000) ||
+    value.reduce((sum,width)=>sum+width,0)!==10000) return;
+  return [...value];
+}
+
+export function shiftColumnWidths(widths:number[],index:number,delta:number) {
+  const next=[...widths];
+  const change=Math.round(Math.min(next[index+1]-1000,Math.max(1000-next[index],delta)));
+  next[index]+=change;
+  next[index+1]-=change;
+  return next;
+}

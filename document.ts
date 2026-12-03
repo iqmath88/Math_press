@@ -1,3 +1,4 @@
+import {readColumnWidths} from "./layoutStudio";
 import { readPageFrame } from "./pageFrame";
 import {readPageFurniture} from "./pageFurniture";
 import {readWatermark} from "./watermark";
@@ -100,7 +101,7 @@ export function parseDocument(raw: unknown): MathPressDocument | null {
   const d = raw as Record<string, unknown>;
   if (d.format !== "mathpress" || typeof d.id !== "string" || typeof d.title !== "string") return null;
   if (d.schemaVersion === 1) return migrateV1(d);
-  if ((d.schemaVersion !== 2 && d.schemaVersion !== 3 && d.schemaVersion !== 4 && d.schemaVersion !== 5 && d.schemaVersion !== 6 && d.schemaVersion !== 7) || !isDocJson(d.content)) return null;
+  if ((d.schemaVersion !== 2 && d.schemaVersion !== 3 && d.schemaVersion !== 4 && d.schemaVersion !== 5 && d.schemaVersion !== 6 && d.schemaVersion !== 7 && d.schemaVersion !== 8) || !isDocJson(d.content)) return null;
   const page = d.page as Partial<PageSettings> | undefined;
   const m = page?.marginsMm;
   const margins = m && [m.top, m.right, m.bottom, m.left].every(n => typeof n === "number" && n >= 0 && n < 60)
@@ -116,7 +117,7 @@ export function parseDocument(raw: unknown): MathPressDocument | null {
   if (d.publishingIdentity !== undefined && !identity) return null;
   return {
     format: "mathpress",
-    schemaVersion: d.schemaVersion === 7 ? 7 : d.schemaVersion === 6 ? 6 : d.schemaVersion === 5 ? 5 : d.schemaVersion === 4 ? 4 : 3,
+    schemaVersion: d.schemaVersion === 8 ? 8 : d.schemaVersion === 7 ? 7 : d.schemaVersion === 6 ? 6 : d.schemaVersion === 5 ? 5 : d.schemaVersion === 4 ? 4 : 3,
     id: d.id,
     title: d.title,
     language: "ar",
@@ -150,6 +151,14 @@ export const publishingBoxFields = ["frame","font","size","exampleNumber",...adv
 
 /** Protect additions from readers that cannot preserve their attributes. */
 export function protectEducationalDocument(doc: MathPressDocument): MathPressDocument {
+  if (doc.schemaVersion === 8) return doc;
+  const columnsToInspect = [doc.content];
+  while (columnsToInspect.length) {
+    const node = columnsToInspect.pop()!;
+    if (node.type === "columns" && readColumnWidths(node.attrs?.widths,node.content?.length))
+      return {...doc,schemaVersion:8};
+    if (node.content) for (const child of node.content) columnsToInspect.push(child);
+  }
   if (doc.schemaVersion === 7) return doc;
   const illustrated = [doc.content];
   while (illustrated.length) {
