@@ -62,3 +62,7 @@ path. Main and production remain gated on RC acceptance.
 
 ## RC.3 document persistence
 The editor mounts after IndexedDB bootstrap. Revision checks and active-document metadata share the document transaction. Recovery records use reserved keys in the existing store so the IndexedDB and MathDoc schema versions remain unchanged. See DATA-PERSISTENCE-AND-RECOVERY.md.
+
+## Experimental fixed-page surface
+
+The development entry at `?studio=free-layout` mounts independently from TipTap. Version 1 of the `.mathpage` format stores stable frame IDs, editable Arabic text or LaTeX, and integer millimeter geometry within an A4 safe area. Pointer gestures preview locally and commit once. The editor and browser printing use the same page and frame tree. The route is limited to the 0.9 alpha branch and does not change MathDoc 11 or load or write the document database. Cross-document placement, anchoring, wrapping, layers and grouping still require verified integration.

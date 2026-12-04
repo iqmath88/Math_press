@@ -1,0 +1,52 @@
+const assert = require("node:assert/strict");
+const { readFile, mkdir } = require("node:fs/promises");
+const { join } = require("node:path");
+const { chromium, webkit } = require("playwright-core");
+const { PDFDocument } = require("pdf-lib");
+const engine = process.argv[2] === "webkit" ? webkit : chromium;
+const output = process.env.MATHPRESS_QA_OUTPUT;
+
+(async () => {
+  const browser = await engine.launch(engine === chromium && process.env.MATHPRESS_CHROMIUM
+    ? { executablePath: process.env.MATHPRESS_CHROMIUM } : {});
+  try {
+    const url = new URL(process.env.MATHPRESS_QA_URL || "http://127.0.0.1:4174/");
+    url.searchParams.set("studio", "free-layout");
+    const page = await browser.newPage({ viewport: { width: 1024, height: 834 }, hasTouch: true });
+    await page.goto(url.toString());
+    const button = name => page.getByRole("button", { name, exact: true });
+    await button("إضافة نص").click();
+    await page.getByLabel("نص الإطار").fill("درس في التفاضل");
+    await button("إضافة معادلة").click();
+    await page.getByLabel("مصدر LaTeX").fill("\\frac{1}{2}");
+    const grip = button("تحريك معادلة");
+    const box = await grip.boundingBox();
+    assert.ok(box);
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2 + 45, { steps: 6 });
+    await page.mouse.up();
+    const saved = page.waitForEvent("download");
+    await button("حفظ تصميم الصفحة").click();
+    const download = await saved;
+    const buffer = await readFile(await download.path());
+    const data = JSON.parse(buffer);
+    assert.equal(data.frames[1].value, "\\frac{1}{2}");
+    assert.ok(data.frames[1].x > 30 && data.frames[1].y > 30);
+    await button("تراجع").click();
+    await page.getByLabel("فتح تصميم الصفحة").setInputFiles({ name: "sample.mathpage", mimeType: "application/json", buffer });
+    await page.locator('article[data-kind="text"]').filter({ hasText: "درس في التفاضل" }).waitFor();
+    if (output) {
+      await mkdir(output, { recursive: true });
+      await page.screenshot({ path: join(output, `free-layout-${engine.name()}.png`) });
+      await download.saveAs(join(output, `free-layout-${engine.name()}.mathpage`));
+      if (engine === chromium) {
+        const pdf = await page.pdf({ path: join(output, "free-layout-chromium.pdf"), preferCSSPageSize: true, printBackground: true });
+        const document = await PDFDocument.load(pdf);
+        assert.equal(document.getPageCount(), 1);
+        assert.ok(Math.abs(document.getPage(0).getWidth() - 210 * 72 / 25.4) < 1);
+      }
+    }
+    console.log(engine.name(), "free layout test passed");
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

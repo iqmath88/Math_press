@@ -1,5 +1,9 @@
 # سجل تغييرات MathPress
 
+## v0.9.0-alpha.1 — Hybrid Educational Publishing Studio
+
+- Experimental A4 design surface with editable text and equation frames and portable .mathpage files.
+
 ## v0.8.0-rc.7 — Visual Design Studio (development)
 
 - أغلفة قابلة لإعادة التحرير في MathDoc 11، مع ملفات غلاف مستقلة ودمج الغلاف والمتن في تصدير PDF واحد.

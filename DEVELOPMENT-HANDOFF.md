@@ -556,3 +556,9 @@ Release gates remain the complete Chromium/WebKit workflows and iPad Pro hardwar
 The illustrated ladder exposed a raster-only issue in html2canvas 1.4. The cloned educational box styles now convert computed `color(srgb …)` values to compatible RGBA before capture. The original editor and vector print styles are unchanged. Keep an illustrated reference export in the release E2E checks.
 
 WebKit draft CI previously placed a freehand drawing outside the tapped step. The editor now explicitly resolves a newly tapped educational paragraph to its own text selection before opening contextual dialogs. Follow the new full PR run before release.
+
+## Hybrid Educational Publishing Studio · alpha.1
+
+- Isolated branch based on 052ae92, verified by full RC.7 CI 47306761956. Run the fixed-page proof at ?studio=free-layout.
+- A4 frames can be added, moved by pointer or keyboard, resized via accessible sliders, edited and exported or restored as .mathpage. MathLive renders the editable LaTeX source. Browser print is an experimental path.
+- Next gates: WebKit print parity, actual iPad, shared layers with Cover Studio, cross-page anchored behavior, an integrated publishing format and quality review for complex text or formulas.
