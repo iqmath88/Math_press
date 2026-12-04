@@ -83,6 +83,20 @@ const samples = [
     await page.keyboard.press("Alt+ArrowDown");
     await page.keyboard.insertText("نص الفرع");
     await source.locator('[data-educational-list="branches"] p').first().filter({ hasText: "نص الفرع" }).waitFor();
+    const branch = source.locator('[data-educational-list="branches"] p').first();
+    await branch.evaluate(node => {
+      const selection = window.getSelection();
+      selection.setBaseAndExtent(node.firstChild, 0, node.firstChild, 3);
+    });
+    const editorBefore = await source.elementHandle();
+    const workspace = page.getByLabel("مساحة العمل");
+    for (const [id, label] of [["publishing", "عرض"], ["design", "تصميم"], ["authoring", "الرئيسية"]]) {
+      await workspace.selectOption(id);
+      assert.equal(await tab(label).getAttribute("aria-selected"), "true");
+      assert.equal(await source.evaluate((node, original) => node === original, editorBefore), true);
+    }
+    await editorBefore.dispose();
+    assert.equal(await page.evaluate(() => window.getSelection().toString()), "نص ");
     await button("خصائص المستند").click();
     await page.getByLabel("حدود مساحة الكتابة").check();
     assert.equal(await page.locator(".studio-margins").count(), 1);

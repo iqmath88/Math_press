@@ -1,3 +1,9 @@
+## Professional 1.0 checkpoint — RC.7
+
+- RC.6 remains independent in PR #20. RC.7 recovery commit 38292e3 changes the future-import fixture from the now-supported MathDoc 8 to the shared maximum + 1. The previous WebKit run reached that fixture after passing frame resize and continuous-column PDF checks.
+- RC.7 introduces workspace entry points in the existing ribbon and a shared registry for six file, page and PDF commands. The editor and document are shared across workspaces. See PRODUCT-AUDIT.md for the acceptance matrix.
+- Device acceptance, full command consolidation, measured iPad layout limits and the remaining visual editing scope stay open. Monitor the latest PR #21 checks and verify the Vercel build for that SHA before requesting device acceptance.
+
 ## Visual Studio WebKit recovery
 
 Both reference CI runs failed the same height check after the south-handle drag. Their logs do not include pointer or hit-test telemetry. The recovery removes CSS zoom from the gesture surface, uses a physical viewport footprint plus a top-left scale transform, and processes final pointer-up coordinates before committing. The original height threshold remains. An explicit browser hit test now verifies the requested grip before sending pointer events.

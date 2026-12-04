@@ -1,6 +1,9 @@
 # سجل تغييرات MathPress
 
 ## v0.8.0-rc.7 — Visual Design Studio (development)
+
+- توحيد حد قبول MathDoc واختبار رفض الإصدار التالي مع إبقاء المستند الحالي.
+- مداخل للتأليف والتصميم والنشر في الشريط الحالي، وسجل مشترك لأوامر الحفظ والتصدير وتصميم الصفحة.
 - Preserve frame geometry across zoom and add continuous, bounded resizing for two- and three-column layouts. Custom ratios are stored in MathDoc 8.
 
 - Add a draggable divider for two-column layouts using the existing ratios and MathDoc model.

@@ -2686,3 +2686,10 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
   min-width:32px; min-height:32px; border:1px solid #7895c6; border-radius:7px;
   background:#fff; color:#163e86; cursor:ew-resize;
 }
+
+.rb-workspace {
+  flex: none;
+  max-inline-size: 7rem;
+  padding-inline: 0.45em;
+  font: inherit;
+}
