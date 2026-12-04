@@ -1,3 +1,4 @@
+import { MAX_MATHDOC_VERSION } from "./mathDocVersion";
 import { normalizeNewContent, westernDigits } from "./numerals";
 import { localizeImages, portableImages } from "./imageAssets";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -301,7 +302,7 @@ export default function App() {
     try {
       if (file.size > MAX_IMPORT_BYTES) throw new Error("ملف المستند أكبر من 32 ميغابايت.");
       const raw = JSON.parse(await file.text());
-      if (raw?.format === "mathpress" && Number.isInteger(raw.schemaVersion) && raw.schemaVersion > 8)
+      if (raw?.format === "mathpress" && Number.isInteger(raw.schemaVersion) && raw.schemaVersion > MAX_MATHDOC_VERSION)
         throw new Error("يتطلب هذا المستند إصدارًا أحدث من MathPress. لم يُستبدل المستند الحالي.");
       const parsed = parseDocument(raw);
       const protectedFormat = parsed != null && parsed.schemaVersion >= 4;

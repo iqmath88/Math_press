@@ -1,3 +1,4 @@
+import { MAX_MATHDOC_VERSION } from "./mathDocVersion";
 import {readColumnWidths} from "./layoutStudio";
 import { readPageFrame } from "./pageFrame";
 import {readPageFurniture} from "./pageFurniture";
@@ -101,7 +102,7 @@ export function parseDocument(raw: unknown): MathPressDocument | null {
   const d = raw as Record<string, unknown>;
   if (d.format !== "mathpress" || typeof d.id !== "string" || typeof d.title !== "string") return null;
   if (d.schemaVersion === 1) return migrateV1(d);
-  if ((d.schemaVersion !== 2 && d.schemaVersion !== 3 && d.schemaVersion !== 4 && d.schemaVersion !== 5 && d.schemaVersion !== 6 && d.schemaVersion !== 7 && d.schemaVersion !== 8) || !isDocJson(d.content)) return null;
+  if ((typeof d.schemaVersion !== "number" || !Number.isInteger(d.schemaVersion) || d.schemaVersion < 2 || d.schemaVersion > MAX_MATHDOC_VERSION) || !isDocJson(d.content)) return null;
   const page = d.page as Partial<PageSettings> | undefined;
   const m = page?.marginsMm;
   const margins = m && [m.top, m.right, m.bottom, m.left].every(n => typeof n === "number" && n >= 0 && n < 60)

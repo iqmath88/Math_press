@@ -1,3 +1,4 @@
+const { MAX_MATHDOC_VERSION } = require("./mathDocVersion.ts");
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const { execFileSync } = require("node:child_process");
@@ -100,7 +101,7 @@ const samples = [
     const currentTitle = await page.getByLabel("عنوان المستند").inputValue();
     await page.locator('input[accept^=".mathdoc"]').setInputFiles({
       name: "future.mathdoc", mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify({ ...exported, schemaVersion: 8, title: "عنوان مستقبلي" }))
+      buffer: Buffer.from(JSON.stringify({ ...exported, schemaVersion: MAX_MATHDOC_VERSION + 1, title: "عنوان مستقبلي" }))
     });
     await page.getByText(/يتطلب هذا المستند إصدارًا أحدث/).waitFor();
     assert.equal(await page.getByLabel("عنوان المستند").inputValue(), currentTitle);
