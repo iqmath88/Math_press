@@ -2693,3 +2693,15 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
   padding-inline: 0.45em;
   font: inherit;
 }
+
+@media screen and (pointer: coarse) and (orientation: landscape) and (min-width: 850px) and (max-width: 1200px) {
+  /* The tabs remain touch-scrollable. A native scrollbar gutter must not enlarge the ribbon. */
+  .app-shell .rb-tabs { scrollbar-width: none; }
+  .app-shell .rb-tabs::-webkit-scrollbar { display: none; }
+  .app-shell .rb-workspace {
+    box-sizing: border-box;
+    margin: 0;
+    padding-block: 0;
+    line-height: normal;
+  }
+}

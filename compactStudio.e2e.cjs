@@ -18,12 +18,24 @@ async function run() {
       const design = page.getByRole("button", { name: "التصميم والصناديق", exact: true });
       await design.waitFor();
       assert.equal(await page.locator(".creative-tools").count(), 0);
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
       const dimensions = await page.evaluate(() => {
         const { height: top } = document.querySelector(".topbar").getBoundingClientRect();
         const { height: tabs } = document.querySelector(".rb-strip").getBoundingClientRect();
-        return { top, tabs };
+        const tabList = document.querySelector(".rb-tabs");
+        const workspace = document.querySelector(".rb-workspace");
+        const measure = node => ({ height: node.getBoundingClientRect().height, width: node.getBoundingClientRect().width });
+        const controls = [...tabList.querySelectorAll("button, select")].map(measure);
+        return {
+          top, tabs, controls,
+          tabList: { ...measure(tabList), clientHeight: tabList.clientHeight, scrollWidth: tabList.scrollWidth },
+          workspace: workspace && { ...measure(workspace), appearance: getComputedStyle(workspace).appearance }
+        };
       });
       if (width > height) assert.ok(dimensions.top + dimensions.tabs <= 110, JSON.stringify(dimensions));
+      for (const { height, width } of dimensions.controls) {
+        assert.ok(height >= 44 && width >= 44, JSON.stringify(dimensions));
+      }
       await page.screenshot({ path: join(output, `${engine.name()}-compact-${width}.png`) });
       await design.tap();
       await page.getByRole("button", { name: "مكتبة أنماط الصناديق" }).waitFor();
