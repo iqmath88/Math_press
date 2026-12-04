@@ -433,7 +433,7 @@ export function paginateForPrint(
       if (append(part,path)) return;
       const inner = part.matches(".creative-block") ? contentOf(part) : null;
       if (inner?.children.length) {
-        if (body.childElementCount && (part.getAttribute("data-example-role") === "step" ||
+        if (body.childElementCount && (["step", "given", "required"].includes(part.getAttribute("data-example-role") ?? "") ||
           (path.length === 1 && block.dataset.boxPagination === "sections"))) {
           // Probe the complete step on a fresh sheet. Keep the active sheet if
           // the step is too long even there, so its children can use the available space.

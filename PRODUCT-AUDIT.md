@@ -65,3 +65,9 @@
 ### Alpha.3 page and cover audit
 
 The page panel distinguishes explicit editable pages from derived flow thumbnails. Explicit items can be edited, moved to another explicit slot, duplicated or deleted with TipTap history. Fixed front/back/chapter roles are excluded from the logical print count. Full chapter grouping and the legacy Cover Studio interface migration are still required.
+
+### Alpha.5 checkpoint
+
+- The section panel moves chapter cover plus subsequent flow and fixed pages together using explicit boundaries. It does not move derived print-page numbers.
+- The common design entry preserves legacy editable cover data. A shared editing model, visual inspector parity, template catalogue and independent chapter settings remain open.
+- The reference PDF split is confirmed visually. The reconstructed fixture does not match its page geometry exactly, and the same-fixture comparison did not reduce the page count.

@@ -1,5 +1,9 @@
 # سجل تغييرات MathPress
 
+## Alpha.5 development checkpoint
+
+- Move whole chapters in one transaction, share the design entry, and validate ladder pagination against one reconstructed source.
+
 ## v0.9.0-alpha.4 — Educational Pagination Recovery
 
 - Correct the angle-based ladder template, keep fitting solution steps together, and tag PDF builds and export settings.

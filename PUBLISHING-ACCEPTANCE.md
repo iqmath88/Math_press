@@ -46,3 +46,9 @@ PR #20 stays in draft pending physical iPad approval.
 
 - Chromium: passed corrected one-page A4/600 DPI output and a multi-page, nested 15-step case. Original reference-device PDF comparison remains pending because the named PDF was unavailable.
 - WebKit and physical Safari: verify on the alpha.4 SHA and the owner's iPad. Full paper-size and DPI sweep, image direction arrows, and geometric clipping/overlap detection are open.
+
+### Alpha.5 development gates
+
+- Chromium: complete adjacent chapter move and restoration, editable MathDoc reopening and 12-page mixed PDF in three modes.
+- Chromium: the same reference reconstruction exports in two 600-DPI pages on both builds. The original PDF's excess whitespace remains unresolved pending its MathDoc or exact layout settings.
+- Pending: WebKit for the new commit, physical iPad, definitive preview identity, complete shared design engine, device memory, expanded page geometries and full template catalogue.

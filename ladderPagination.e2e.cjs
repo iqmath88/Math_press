@@ -13,15 +13,20 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
     const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
     await page.goto(process.env.MATHPRESS_QA_URL || "http://127.0.0.1:4174/");
     const button = name => page.getByRole("button", { name, exact: true });
-    await button("القوالب").click();
-    await page.getByRole("button", { name: /السلم والانزلاق/ }).click();
+    if (process.env.MATHPRESS_LADDER_FIXTURE) {
+      await page.getByRole("tab", { name: "ملف", exact: true }).click();
+      await page.locator('input[accept^=".mathdoc"]').setInputFiles(process.env.MATHPRESS_LADDER_FIXTURE);
+    } else {
+      await button("القوالب").click();
+      await page.getByRole("button", { name: /السلم والانزلاق/ }).click();
+    }
     await page.locator(".editor-source .studio-shape svg").waitFor();
-    if (!process.env.MATHPRESS_LADDER_BASELINE) {
+    if (!process.env.MATHPRESS_LADDER_BASELINE && !process.env.MATHPRESS_LADDER_FIXTURE) {
       assert.match(await page.locator('.editor-source [data-example-role="result"]').innerText(), /مترين/);
       assert.ok(await page.locator('.editor-source [data-latex*="-2"]').count() > 0);
     }
     const tab = page.getByRole("tab", { name: "ملف", exact: true });
-    await tab.click();
+    if (!await button("تصدير المستند كملف قابل للتحرير").isVisible()) await tab.click();
     const [editable] = await Promise.all([page.waitForEvent("download"), button("تصدير المستند كملف قابل للتحرير").click()]);
     await button("طباعة / PDF").click();
     await page.getByRole("region",{name:"معاينة الطباعة"}).getByText(/صفحة A4/).waitFor();
@@ -33,7 +38,7 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
     }));
     assert.ok(geometry.length > 0);
     assert.equal(await page.locator(".print-sheet-overflow").count(), 0);
-    if (!process.env.MATHPRESS_LADDER_BASELINE) assert.equal(geometry.length, 1, JSON.stringify(geometry));
+    if (!process.env.MATHPRESS_LADDER_BASELINE && !process.env.MATHPRESS_LADDER_FIXTURE) assert.equal(geometry.length, 1, JSON.stringify(geometry));
     await button("تصدير PDF تجريبي").click();
     const dialog = page.getByRole("dialog", { name: "تصدير PDF نقطي تجريبي" });
     await dialog.getByLabel("الدقة").selectOption("600");
@@ -49,7 +54,7 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
     assert.equal(pdf.getPageCount(), geometry.length);
     assert.ok(Math.abs(pdf.getPage(0).getWidth() - 210 * 72 / 25.4) < .2);
     assert.ok(Math.abs(pdf.getPage(0).getHeight() - 297 * 72 / 25.4) < .2);
-    if (!process.env.MATHPRESS_LADDER_BASELINE) assert.match(pdf.getSubject(), /Effective DPI: 600/);
+    if (!process.env.MATHPRESS_LADDER_BASELINE && !process.env.MATHPRESS_LADDER_FIXTURE) assert.match(pdf.getSubject(), /Effective DPI: 600/);
     const report = { engine: engine.name(), pages: geometry, elapsedMs, bytes: bytes.length, metadata: pdf.getSubject() };
     if (output) {
       await mkdir(output, { recursive: true });
@@ -60,7 +65,7 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
     }
     console.log(JSON.stringify(report));
 
-    if (!process.env.MATHPRESS_LADDER_BASELINE) {
+    if (!process.env.MATHPRESS_LADDER_BASELINE && !process.env.MATHPRESS_LADDER_FIXTURE) {
       await dialog.getByRole("button", { name: "إغلاق", exact: true }).click();
       await button("العودة للتحرير").click();
       const fixture = JSON.parse(await readFile(await editable.path(), "utf8"));

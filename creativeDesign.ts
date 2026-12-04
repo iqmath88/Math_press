@@ -106,7 +106,7 @@ export function illustratedExample(variant: "A" | "B" | "C" | "D", sample = fals
   const step = (content: JSONContent[]) => ({ ...premiumExampleSection("step"), content });
   const setText = (node: JSONContent, value: string) => { node.content = [paragraph(value)]; };
   const triangle: JSONContent = {type:"studioShape", attrs:{kind:"triangle", trianglePreset:"right",
-    widthMm:60, triangleRightRatio:1, triangleSideLabels:"y,L = 10 m,x", triangleLabels:false, triangleAngles:true, label:"السلم والجدار والأرض"}};
+    widthMm:60, triangleRightRatio:1, triangleConstruction:"ladder-motion", triangleSideLabels:"y,L = 10 m,x", triangleLabels:false, triangleAngles:true, label:"السلم والجدار والأرض · dx/dt = 2 m/s"}};
   const curve: JSONContent = {type:"graph", attrs:{ spec:{
     xmin:-1,xmax:5,ymin:0,ymax:10,axes:true,grid:true,equal:true,widthPct:100,caption:"النقطة الدنيا عند س = 2، ص = 1",
     items:[

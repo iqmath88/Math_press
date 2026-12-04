@@ -1,6 +1,7 @@
 import { boxPaginationModes, continuationModes } from "./boxPagination";
 import { fixedPageRoles, isFixedPageRole, type FixedPageRole } from "./fixedPageRoles";
-import { lazy, Suspense } from "react";
+import DesignStudio from "./DesignStudio";
+import { chapterRanges, swapAdjacentChapters } from "./chapterRanges";
 import { readFreeLayout, type FreeLayout } from "./freeLayout";
 import BoxDragControls from "./BoxDragControls";
 import ColumnDivider from "./ColumnDivider";
@@ -81,8 +82,6 @@ function educationalBlock(selection: Selection, outermost = false) {
 function isMediaSelection(selection: Selection) {
   return selection instanceof NodeSelection && ["image", "studioShape", "graph", "inkDrawing"].includes(selection.node.type.name);
 }
-
-const FreeLayoutStudio = lazy(() => import("./FreeLayoutStudio"));
 
 export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIdentity, onStyles, onNumberStart, onNotice, actions }: Props) {
   const m = doc.page.marginsMm;
@@ -680,6 +679,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
     } catch { onNotice("تعذر تفعيل وضع ملء الشاشة."); }
   };
 
+  const chapters = showPages ? chapterRanges(editor.state.doc) : [];
   const explicitPages: { node: DocumentNode; position: number }[] = [];
   if (showPages) editor.state.doc.forEach((node, position) => {
     if (node.type.name === "fixedPage") explicitPages.push({ node, position });
@@ -702,9 +702,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
   return (
     <>
       <style>{styleSheet}</style>
-      {fixedPage && <div className="modal-backdrop no-print">
-        <section className="modal fixed-page-studio" role="dialog" aria-modal="true" aria-label="مصمم صفحة المستند">
-          <div className="fixed-page-metadata">
+      {fixedPage && <DesignStudio mode="page" metadata={<div className="fixed-page-metadata">
             <label>نوع الصفحة <select value={fixedPage.role ?? ""} onChange={event => {
               const role = event.target.value;
               setFixedPage({ ...fixedPage, role: isFixedPageRole(role) ? role : undefined });
@@ -713,9 +711,10 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
               {Object.entries(fixedPageRoles).filter(([key]) => key !== "design").map(([key, name]) => <option key={key} value={key}>{name}</option>)}
             </select></label>
             <label>اسم الصفحة <input maxLength={120} value={fixedPage.title ?? ""} onChange={event => setFixedPage({ ...fixedPage, title: event.target.value })}/></label>
-          </div>
-          <Suspense fallback={<p>جارٍ تحميل مصمم الصفحة…</p>}>
-            <FreeLayoutStudio initial={fixedPage.design} onClose={() => setFixedPage(undefined)} onApply={design => {
+          </div>} studio={{
+        initial: fixedPage.design,
+        onClose: () => setFixedPage(undefined),
+        onApply: design => {
               const state = editor.state;
               if (state.doc !== fixedPage.source) {
                 onNotice("تغيّر المستند أثناء التصميم. احفظ الصفحة كملف MathPage قبل إعادة المحاولة.");
@@ -727,10 +726,8 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
                 : state.tr.insert(position, state.schema.nodes.fixedPage.create(attrs));
               editor.view.dispatch(closeHistory(tr));
               setFixedPage(undefined);
-            }}/>
-          </Suspense>
-        </section>
-      </div>}
+        }
+      }}/>}
       {printOptions && <PrintPreview paper={paperRef} editor={editor} options={printOptions}
         onChange={setPrintOptions} documentName={doc.title} paperSize={doc.page.size} paperGeometry={{ width: paperWidth, height: paperHeight, ...m }}
         watermark={doc.watermark} coverImage={doc.coverImage}
@@ -1027,6 +1024,24 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
         </aside>}
       <div className={`page-stage${focusMode ? " document-focus" : ""}`} ref={stageRef}>
         {showPages && !focusMode && !printOptions && <nav className="page-navigation no-print" aria-label="التنقل بين الصفحات">
+          {chapters.length > 0 && <details className="explicit-page-list chapter-list">
+            <summary>الفصول ومحتواها</summary>
+            {chapters.map((chapter, index) => <div key={chapter.id}>
+              <button type="button" onClick={() => (editor.view.nodeDOM(chapter.from) as HTMLElement | null)?.scrollIntoView({ block: "center" })}>{chapter.title}</button>
+              {([-1, 1] as const).map(direction => <button type="button" key={direction}
+                aria-label={`${direction < 0 ? "تقديم" : "تأخير"} الفصل الكامل ${index + 1}`}
+                disabled={!chapters[index + direction]}
+                onClick={() => {
+                  const state = editor.state;
+                  const other = chapters[index + direction];
+                  const move = other && swapAdjacentChapters(state.doc, chapter.id, other.id);
+                  if (move) {
+                    const tr = state.tr.replaceWith(move.from, move.to, move.content);
+                    editor.view.dispatch(closeHistory(tr.setSelection(NodeSelection.create(tr.doc, move.from))));
+                  }
+                }}>{direction < 0 ? "↑" : "↓"}</button>)}
+            </div>)}
+          </details>}
           {explicitPages.length > 0 && <section aria-label="الصفحات الصريحة" className="explicit-page-list">
             {explicitPages.map(({ node, position }, index) => <div key={node.attrs.id} data-explicit-page-index={index}>
               <button type="button" className="explicit-page-grip" aria-label={`سحب صفحة التصميم ${index + 1}`}

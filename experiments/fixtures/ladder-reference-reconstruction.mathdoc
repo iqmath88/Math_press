@@ -1,0 +1,347 @@
+{
+  "format": "mathpress",
+  "schemaVersion": 7,
+  "id": "cb4bf348-34e0-4b9d-93cb-a2b8e9c02940",
+  "title": "السلم والانزلاق — إعادة بناء الملف المرفق",
+  "language": "ar",
+  "direction": "rtl",
+  "page": {
+    "size": "A4",
+    "orientation": "portrait",
+    "marginsMm": {
+      "top": 20,
+      "right": 18,
+      "bottom": 20,
+      "left": 18
+    }
+  },
+  "headerText": "",
+  "footerText": "",
+  "showPageNumbers": true,
+  "background": null,
+  "content": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "educationBlock",
+        "attrs": {
+          "kind": "example",
+          "appearance": "premium",
+          "frame": "header",
+          "accent": "#812B49",
+          "background": "#FCF4F6",
+          "radius": 10,
+          "padding": 10,
+          "shadow": "none",
+          "surface": 100,
+          "headingColor": null,
+          "headingFinish": "gradient",
+          "exampleNumber": "1",
+          "exampleRole": "root",
+          "examplePalette": "royal",
+          "title": "مسائل السلم",
+          "numberingMode": "auto"
+        },
+        "content": [
+          {
+            "type": "columns",
+            "attrs": {
+              "layout": "wide-right",
+              "gap": 12,
+              "separator": false,
+              "align": "start"
+            },
+            "content": [
+              {
+                "type": "column",
+                "content": [
+                  {
+                    "type": "educationBlock",
+                    "attrs": {
+                      "kind": "custom",
+                      "appearance": "premium",
+                      "frame": "floating",
+                      "accent": "#17477D",
+                      "background": "#EFF5FC",
+                      "radius": 10,
+                      "padding": 10,
+                      "shadow": "none",
+                      "surface": 100,
+                      "headingColor": null,
+                      "headingFinish": "gradient",
+                      "title": "السؤال",
+                      "exampleRole": "question",
+                      "examplePalette": "royal"
+                    },
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "سلم يستند طرفه الأسفل على أرض أفقية وطرفه الأعلى على حائط رأسي، انزلق الطرف السفلي مبتعداً عن الحائط بمعدل 2 m/s. جد معدل انزلاق الطرف العلوي عندما يكون قياس الزاوية بين السلم والأرض π/4."
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "column",
+                "content": [
+                  {
+                    "type": "studioShape",
+                    "attrs": {
+                      "kind": "triangle",
+                      "trianglePreset": "right",
+                      "widthMm": 44,
+                      "triangleRightRatio": 1.4,
+                      "triangleSideLabels": "y,L,x",
+                      "triangleLabels": false,
+                      "triangleAngles": false,
+                      "label": "السلم والجدار والأرض"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "educationBlock",
+            "attrs": {
+              "kind": "definition",
+              "appearance": "premium",
+              "frame": "side",
+              "accent": "#17477D",
+              "background": "#EFF5FC",
+              "radius": 10,
+              "padding": 10,
+              "shadow": "none",
+              "surface": 100,
+              "headingColor": null,
+              "headingFinish": "gradient",
+              "title": "الفرضية",
+              "exampleRole": null,
+              "examplePalette": "royal"
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "بعد الطرف الأسفل عن الحائط هو x"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "بعد الطرف الأعلى عن الأرض هو y"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "طول السلم هو L"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "educationBlock",
+            "attrs": {
+              "kind": "definition",
+              "appearance": "premium",
+              "frame": "side",
+              "accent": "#17477D",
+              "background": "#EFF5FC",
+              "radius": 10,
+              "padding": 10,
+              "shadow": "none",
+              "surface": 100,
+              "headingColor": null,
+              "headingFinish": "gradient",
+              "title": "المعطيات والمطلوب",
+              "exampleRole": "given",
+              "examplePalette": "royal"
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "معدل انزلاق الطرف الأسفل:"
+                  }
+                ]
+              },
+              {
+                "type": "mathBlock",
+                "attrs": {
+                  "latex": "\\frac{dx}{dt}=2"
+                }
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "الزاوية بين السلم والأرض π/4"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "المطلوب: معدل انزلاق الطرف العلوي"
+                  }
+                ]
+              },
+              {
+                "type": "mathBlock",
+                "attrs": {
+                  "latex": "\\frac{dy}{dt}=?"
+                }
+              }
+            ]
+          },
+          {
+            "type": "educationBlock",
+            "attrs": {
+              "kind": "solution",
+              "appearance": "premium",
+              "frame": "steps",
+              "accent": "#17477D",
+              "background": "#EFF5FC",
+              "radius": 10,
+              "padding": 10,
+              "shadow": "none",
+              "surface": 100,
+              "headingColor": null,
+              "headingFinish": "gradient",
+              "title": "خطوات الحل",
+              "exampleRole": "solution",
+              "examplePalette": "royal"
+            },
+            "content": [
+              {
+                "type": "educationBlock",
+                "attrs": {
+                  "kind": "solution",
+                  "appearance": "premium",
+                  "frame": "side",
+                  "accent": "#17477D",
+                  "background": "#EFF5FC",
+                  "radius": 10,
+                  "padding": 10,
+                  "shadow": "none",
+                  "surface": 100,
+                  "headingColor": null,
+                  "headingFinish": "gradient",
+                  "title": "خطوة الحل",
+                  "exampleRole": "step",
+                  "examplePalette": "royal"
+                },
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "اكتب العلاقة الرئيسة (مبرهنة فيثاغورس)"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "mathBlock",
+                    "attrs": {
+                      "latex": "x^2+y^2=L^2"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "educationBlock",
+                "attrs": {
+                  "kind": "solution",
+                  "appearance": "premium",
+                  "frame": "side",
+                  "accent": "#17477D",
+                  "background": "#EFF5FC",
+                  "radius": 10,
+                  "padding": 10,
+                  "shadow": "none",
+                  "surface": 100,
+                  "headingColor": null,
+                  "headingFinish": "gradient",
+                  "title": "خطوة الحل",
+                  "exampleRole": "step",
+                  "examplePalette": "royal"
+                },
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "نشتق العلاقة الرئيسة بالنسبة إلى الزمن"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "mathBlock",
+                    "attrs": {
+                      "latex": "2x\\frac{dx}{dt}+2y\\frac{dy}{dt}=0"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "educationBlock",
+            "attrs": {
+              "kind": "summary",
+              "appearance": "premium",
+              "frame": "result",
+              "accent": "#825E1D",
+              "background": "#FCF5E5",
+              "radius": 10,
+              "padding": 10,
+              "shadow": "none",
+              "surface": 100,
+              "headingColor": null,
+              "headingFinish": "gradient",
+              "title": "النتيجة النهائية",
+              "exampleRole": "result",
+              "examplePalette": "royal"
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "ينزلق الطرف العلوي للسلم بمعدل 1.5 متر في الثانية."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "updatedAt": "2026-12-04T20:37:59.270Z",
+  "creativeDesign": "academic"
+}

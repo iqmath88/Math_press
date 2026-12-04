@@ -320,3 +320,7 @@ One cold Chromium 156 Linux run of the alpha.3 booklet (11 body sheets plus a fr
 ### Alpha.4 ladder reference run
 
 One Chromium export per variant at the same 600 DPI and color mode. Alpha.3 exported one page in 3,347 ms and 1,269,242 bytes; the first alpha.4 verification exported one page in 3,148 ms and 1,343,067 bytes. Both use different mathematical content. These measurements are not an isolated benchmark of pagination, encoding, or throughput. No file-size or memory improvement is established.
+
+### Attached ladder reconstruction comparison
+
+One sequential local Chromium export per build used the same reconstructed MathDoc and color mode at 600 DPI. Both produced two pages with 882/971 and 330/971 viewport pixels used. The baseline produced 1,734,176 bytes in 4,797 ms and the development build 1,734,134 bytes in 4,860 ms. Metadata differs between builds. No speed, compression or pagination improvement follows from this result. The 10/50/100/200-page and peak memory series remains outstanding.

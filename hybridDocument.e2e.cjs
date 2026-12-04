@@ -80,6 +80,18 @@ const fixedPage = (id, text, role = null) => ({ type: "fixedPage", attrs: { id, 
     await button("لوحة الصفحات").click();
     const ordered = () => page.locator(".editor-source [data-fixed-page]").evaluateAll(items => items.map(item => item.getAttribute("data-fixed-page")));
     const originalOrder = await ordered();
+    const sourceBlocks = () => page.locator(".editor-source .tiptap").evaluate(root =>
+      [...root.children].filter(node => !node.classList.contains("pg-break"))
+        .map(node => node.getAttribute("data-fixed-page") ?? node.textContent.trim()));
+    const originalBlocks = await sourceBlocks();
+    await page.getByText("الفصول ومحتواها", { exact: true }).click();
+    await button("تأخير الفصل الكامل 1").click();
+    const reordered = await sourceBlocks();
+    assert.ok(reordered.indexOf("integration") < reordered.indexOf("chapter"));
+    assert.ok(reordered.some((value, index) => index > reordered.indexOf("integration") && index < reordered.indexOf("chapter") && value.includes("التكامل المحدد")));
+    await button("تقديم الفصل الكامل 2").click();
+    assert.deepEqual(await sourceBlocks(), originalBlocks);
+    await page.getByText("الفصول ومحتواها", { exact: true }).click();
     await button("تأخير صفحة التصميم 2").click();
     assert.deepEqual((await ordered()).slice(0, 3), ["intro", "integration", "chapter"]);
     await button("تقديم صفحة التصميم 3").click();

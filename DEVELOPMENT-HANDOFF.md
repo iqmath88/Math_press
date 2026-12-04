@@ -578,3 +578,9 @@ Continues PR #22 on top of da40a7d. New fixed page metadata requires MathDoc 13 
 ### Alpha.4 educational pagination
 
 PR #22 continues from a539cba. Box pagination and continuation controls now use MathDoc 14 only when explicitly selected. The default paginator keeps a fitting solution step together and prints a continuation label where the example spans pages. See PRINT-ENGINE.md for the template comparison, limits of the missing reference attachment, and test coverage. The original and corrected editable fixtures are in experiments/fixtures.
+
+### Professional design and publishing — alpha.5 development checkpoint
+
+PR #22 continues from verified alpha.4 (4b75710, CI 47420707579). The package remains alpha.4 until the approved alpha.5 scope is complete. MathDoc 14 is unchanged.
+
+DesignStudio provides a common entry component while preserving the two existing renderers and MathCover resources. The chapter panel derives ranges from explicit chapter-cover nodes and moves adjacent chapter ranges in one transaction. The preface stays before the first range, and a back cover ends the active range. This checkpoint does not migrate MathCover to a shared layer schema, add independently configurable chapter layout settings, or claim parity on iPad.
