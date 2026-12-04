@@ -359,11 +359,23 @@ export function paginateForPrint(
     if (!content?.children.length) { place(block); return; }
     body.append(block);
     if (fits(block)) return;
+    // Explicit keep-together is honored only when the box can fit a fresh page.
+    const wholeHeight = block.getBoundingClientRect().height;
+    const boxStyle = getComputedStyle(block);
+    const verticalMargins = (parseFloat(boxStyle.marginTop) || 0) + (parseFloat(boxStyle.marginBottom) || 0);
+    const zoom = body.getBoundingClientRect().height / body.offsetHeight || 1;
+    if (body.childElementCount > 1 && (block.dataset.boxPagination === "together" || boxStyle.breakInside === "avoid") &&
+      wholeHeight + verticalMargins * zoom <= body.getBoundingClientRect().height + .01) {
+      newSheet();
+      place(block);
+      return;
+    }
     block.remove();
 
     type Shell = { frame: HTMLElement; inner: HTMLElement };
     const shells = new Map<Element, Shell>();
     const listStarts = new WeakMap<Element, number>();
+    const emitted = new WeakSet<Element>();
     function append(part: Element, path: Element[], force = false) {
       const added: Element[] = [];
       let parent = body;
@@ -376,7 +388,17 @@ export function paginateForPrint(
           const inner = content ? content.cloneNode(false) as HTMLElement : copy;
           if (content) {
             const label = original.querySelector(":scope > .creative-block-label");
-            if (label) copy.append(label.cloneNode(true));
+            if (label) {
+              const heading = label.cloneNode(true) as HTMLElement;
+              const continuing = original === block && emitted.has(original);
+              if (continuing) copy.dataset.printContinuation = "true";
+              if (continuing && block.dataset.boxContinuation !== "repeat") {
+                const title = heading.querySelector(".box-title-text");
+                if (title) title.prepend("تابع ");
+                else heading.prepend("تابع ");
+              }
+              if (!continuing || block.dataset.boxContinuation !== "none") copy.append(heading);
+            }
             copy.append(inner);
           } else if (copy instanceof HTMLOListElement) {
             copy.start = listStarts.get(part) ?? copy.start;
@@ -390,8 +412,12 @@ export function paginateForPrint(
         parent = shell.inner;
       }
       parent.append(part);
-      if (fits(frame)) return true;
+      if (fits(frame)) {
+        path.forEach(original => emitted.add(original));
+        return true;
+      }
       if (force) {
+        path.forEach(original => emitted.add(original));
         body.closest(".print-sheet")?.classList.add("print-sheet-overflow");
         overflow = true;
         return true;
@@ -407,6 +433,21 @@ export function paginateForPrint(
       if (append(part,path)) return;
       const inner = part.matches(".creative-block") ? contentOf(part) : null;
       if (inner?.children.length) {
+        if (body.childElementCount && (part.getAttribute("data-example-role") === "step" ||
+          (path.length === 1 && block.dataset.boxPagination === "sections"))) {
+          // Probe the complete step on a fresh sheet. Keep the active sheet if
+          // the step is too long even there, so its children can use the available space.
+          const previousBody = body;
+          const previousLimit = limit;
+          const previousShells = [...shells];
+          newSheet();
+          shells.clear();
+          if (append(part, path)) return;
+          sheets.pop()?.remove();
+          body = previousBody;
+          limit = previousLimit;
+          previousShells.forEach(([key, value]) => shells.set(key, value));
+        }
         for (const child of [...inner.children]) distribute(child,[...path,part]);
         return;
       }
@@ -443,7 +484,7 @@ export function paginateForPrint(
     if (index > 0 && index === blocks.length - 1 && child.tagName === "P"
       && child.matches(":has(> .ProseMirror-trailingBreak:only-child)") && !child.textContent?.trim()) continue;
     const placement = child.matches("[data-educational-style], [data-paragraph-format], [data-education-block]") ? getComputedStyle(child) : null;
-    if (body!.childElementCount && (pendingBreak || placement?.getPropertyValue("--break-before").trim() === "1")) newSheet();
+    if (body!.childElementCount && (pendingBreak || child.dataset.boxPagination === "nextPage" || placement?.getPropertyValue("--break-before").trim() === "1")) newSheet();
     pendingBreak = false;
     const block = printableClone(child);
     if (selectedBlock && child.contains(selectedBlock)) {

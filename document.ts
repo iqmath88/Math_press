@@ -1,3 +1,4 @@
+import { hasCustomBoxPagination } from "./boxPagination";
 import { readCoverDesign } from "./coverDesign";
 import { boxGeometryFields, readBoxGeometry, readBoxWidth } from "./boxStudio";
 import { MAX_MATHDOC_VERSION } from "./mathDocVersion";
@@ -105,6 +106,7 @@ export function parseDocument(raw: unknown): MathPressDocument | null {
   if (d.format !== "mathpress" || typeof d.id !== "string" || typeof d.title !== "string") return null;
   if (d.schemaVersion === 1) return migrateV1(d);
   if ((typeof d.schemaVersion !== "number" || !Number.isInteger(d.schemaVersion) || d.schemaVersion < 2 || d.schemaVersion > MAX_MATHDOC_VERSION) || !isDocJson(d.content)) return null;
+  if (d.schemaVersion < 14 && hasCustomBoxPagination(d.content)) return null;
   if (d.schemaVersion < 13 && d.content.content?.some(node => node.type === "fixedPage" && (node.attrs?.role != null || node.attrs?.title != null))) return null;
   if (d.schemaVersion < 12 && d.content.content?.some(node => node.type === "fixedPage")) return null;
   const page = d.page as Partial<PageSettings> | undefined;
@@ -124,7 +126,7 @@ export function parseDocument(raw: unknown): MathPressDocument | null {
   if (d.publishingIdentity !== undefined && !identity) return null;
   return {
     format: "mathpress",
-    schemaVersion: d.schemaVersion === 13 ? 13 : d.schemaVersion === 12 ? 12 : d.schemaVersion === 11 ? 11 : d.schemaVersion === 10 ? 10 : d.schemaVersion === 9 ? 9 : d.schemaVersion === 8 ? 8 : d.schemaVersion === 7 ? 7 : d.schemaVersion === 6 ? 6 : d.schemaVersion === 5 ? 5 : d.schemaVersion === 4 ? 4 : 3,
+    schemaVersion: d.schemaVersion === 14 ? 14 : d.schemaVersion === 13 ? 13 : d.schemaVersion === 12 ? 12 : d.schemaVersion === 11 ? 11 : d.schemaVersion === 10 ? 10 : d.schemaVersion === 9 ? 9 : d.schemaVersion === 8 ? 8 : d.schemaVersion === 7 ? 7 : d.schemaVersion === 6 ? 6 : d.schemaVersion === 5 ? 5 : d.schemaVersion === 4 ? 4 : 3,
     id: d.id,
     title: d.title,
     language: "ar",
@@ -159,6 +161,8 @@ export const publishingBoxFields = ["frame","font","size","exampleNumber",...adv
 
 /** Protect additions from readers that cannot preserve their attributes. */
 export function protectEducationalDocument(doc: MathPressDocument): MathPressDocument {
+  if (doc.schemaVersion === 14) return doc;
+  if (hasCustomBoxPagination(doc.content)) return { ...doc, schemaVersion: 14 };
   if (doc.schemaVersion === 13) return doc;
   if (doc.content.content?.some(node => node.type === "fixedPage" && (node.attrs?.role != null || node.attrs?.title != null)))
     return { ...doc, schemaVersion: 13 };

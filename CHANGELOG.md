@@ -1,5 +1,9 @@
 # سجل تغييرات MathPress
 
+## v0.9.0-alpha.4 — Educational Pagination Recovery
+
+- Correct the angle-based ladder template, keep fitting solution steps together, and tag PDF builds and export settings.
+
 ## v0.9.0-alpha.3 — Hybrid Page Designer
 
 - Named fixed page roles, explicit page management, reusable layer controls and cover-aware numbering in MathDoc 13.

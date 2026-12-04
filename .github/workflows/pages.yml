@@ -92,6 +92,7 @@ jobs:
             if test -f boxCatalog.e2e.cjs; then node boxCatalog.e2e.cjs; fi
             if test -f freeLayout.e2e.cjs; then node freeLayout.e2e.cjs chromium; node freeLayout.e2e.cjs webkit; fi
             if test -f hybridDocument.e2e.cjs; then MATHPRESS_HYBRID_VIDEO=1 node hybridDocument.e2e.cjs chromium; node hybridDocument.e2e.cjs webkit; fi
+            if test -f ladderPagination.e2e.cjs; then node ladderPagination.e2e.cjs chromium; node ladderPagination.e2e.cjs webkit; fi
             if test -f academicFrame.e2e.cjs; then
               node academicFrame.e2e.cjs chromium
               node academicFrame.e2e.cjs webkit

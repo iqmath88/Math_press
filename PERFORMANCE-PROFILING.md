@@ -316,3 +316,7 @@ The seven-page mixed fixture checks page order, dimensions and successful output
 The twelve-page fixture confirms ordered publishing across three print modes. It has not established 10/50/100/200-page throughput or peak memory. Existing RC.7 benchmarks are not alpha.3 evidence.
 
 One cold Chromium 156 Linux run of the alpha.3 booklet (11 body sheets plus a front cover, 300 DPI) measured 0.414 s for preview and 3.495 s for generation, 3.909 s total, excluding download and verification. The file was 993,461 bytes. Sampled peak JS heap was 22.2 MB and aggregate browser-process RSS was 958 MB. RSS includes shared pages and is not unique memory. This fixture is not comparable to the earlier RC.7 workbook. Repeats and 50/100/200-page stress runs remain pending.
+
+### Alpha.4 ladder reference run
+
+One Chromium export per variant at the same 600 DPI and color mode. Alpha.3 exported one page in 3,347 ms and 1,269,242 bytes; the first alpha.4 verification exported one page in 3,148 ms and 1,343,067 bytes. Both use different mathematical content. These measurements are not an isolated benchmark of pagination, encoding, or throughput. No file-size or memory improvement is established.

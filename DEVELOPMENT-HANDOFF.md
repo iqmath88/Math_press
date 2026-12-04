@@ -574,3 +574,7 @@ Base remains PR #21 at 98c84d9, stacked under PR #22. Baseline CI passed for bot
 ### Hybrid Page Designer alpha.3
 
 Continues PR #22 on top of da40a7d. New fixed page metadata requires MathDoc 13 to avoid older readers losing cover and numbering semantics. Keep earlier backups available for rollback. Add or edit a fixed page in the existing designer, and choose its type and name. Reorder explicit page slots in the Pages panel. The older editable front cover continues to work through Cover Studio. See PUBLISHING-ACCEPTANCE.md for remaining gates.
+
+### Alpha.4 educational pagination
+
+PR #22 continues from a539cba. Box pagination and continuation controls now use MathDoc 14 only when explicitly selected. The default paginator keeps a fitting solution step together and prints a continuation label where the example spans pages. See PRINT-ENGINE.md for the template comparison, limits of the missing reference attachment, and test coverage. The original and corrected editable fixtures are in experiments/fixtures.

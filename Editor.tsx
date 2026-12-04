@@ -1,3 +1,4 @@
+import { boxPaginationModes, continuationModes } from "./boxPagination";
 import { fixedPageRoles, isFixedPageRole, type FixedPageRole } from "./fixedPageRoles";
 import { lazy, Suspense } from "react";
 import { readFreeLayout, type FreeLayout } from "./freeLayout";
@@ -934,6 +935,16 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
           </details>}
           {selected && <fieldset className="selected-box-properties">
             <legend>خصائص الصندوق</legend>
+            <label>تقسيم الصندوق في الطباعة <select value={selected.node.attrs.boxPagination ?? ""}
+              onChange={event => editBlock({ boxPagination: event.target.value || null })}>
+              <option value="">تقسيم تلقائي</option>
+              {Object.entries(boxPaginationModes).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+            </select></label>
+            <label>عنوان المتابعة <select value={selected.node.attrs.boxContinuation ?? ""}
+              onChange={event => editBlock({ boxContinuation: event.target.value || null })}>
+              <option value="">تابع + عنوان الصندوق</option>
+              {Object.entries(continuationModes).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+            </select></label>
             <label>التصميم <select value={selected.node.attrs.appearance==="premium"?"premium":"legacy"} onChange={e=>editBlock(e.target.value==="premium"?premiumBox(selected.node.attrs.kind,"royal",selected.node.attrs.frame):{appearance:null})}><option value="legacy">التصميم السابق</option><option value="premium">Box Studio 2.1</option></select></label>
             <label>تطبيق هوية <select aria-label="تطبيق هوية الصندوق" value="" onChange={e=>{if(e.target.value)editBlock(premiumBox(selected.node.attrs.kind,e.target.value,selected.node.attrs.frame));}}><option value="">اختر هوية</option>{boxPalettes.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
             <label>النوع <select value={selected.node.attrs.kind} onChange={event=>editBlock({kind:event.target.value})}>

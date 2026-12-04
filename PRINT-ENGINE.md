@@ -415,3 +415,9 @@ RC.3 telemetry includes stylesheet setup, staging FontFaceSet and image-decode w
 ## Covered PDF assembly
 
 The stored A4 cover PNG is embedded as the first page of the same pdf-lib document used for the body. The exporter serializes the PDF once. Body page range, numbering, resolution and tile choices are unchanged. The cover is still the 300-DPI attachment rendition in its original colors. Standalone cover export uses the independent DPI selection.
+
+## Educational box pagination · alpha.4
+
+The automatic rule tries the full box in the current space. When it does not fit, nested sections are placed with their label and content together. A solution step that cannot fit in the remaining space is tried whole on a fresh sheet. If the probe also fails, the paginator discards the probe and resumes splitting in the original room. This avoids leaving a blank page merely because a large nested step cannot fit whole. Continuations reuse the title and numbering identity, with an Arabic continuation prefix by default. Explicit pagination and continuation settings require MathDoc 14; default behavior does not change the file's version.
+
+The named reference PDF was unavailable in the workspace. The independently generated alpha.3 template did not reproduce its extra page. On local Chromium, at 600 DPI, the original occupied 921 of 971 measured screen pixels and produced one page. The updated angle-based template occupied 876 of 971 and also produced one page. The fixture preserves both the old distance-based variant (for which −1.5 m/s is correct) and the new angle-based variant (−2 m/s). A 15-step stress case verifies that splitting does not lose, duplicate or reorder solution step titles. PDF metadata records build and export settings off-page.

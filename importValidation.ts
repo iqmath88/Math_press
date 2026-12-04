@@ -1,3 +1,4 @@
+import { isBoxPaginationMode, isContinuationMode } from "./boxPagination";
 import { isFixedPageRole } from "./fixedPageRoles";
 import { readFreeLayout } from "./freeLayout";
 import { boxGeometryFields, readBoxGeometry, readBoxWidth } from "./boxStudio";
@@ -69,6 +70,8 @@ export function validateImportedContent(input: unknown, preserve = false): JSONC
         if (!placement || !preservesSuppliedContent(attrs.illustrationStyle,placement)) throw new Error("Invalid illustration placement");
       }
       if (node.type === "columns" && attrs?.widths != null && !readColumnWidths(attrs.widths,node.content?.length)) throw new Error("Invalid column widths");
+      if (node.type === "educationBlock" && ((attrs?.boxPagination != null && !isBoxPaginationMode(attrs.boxPagination)) ||
+        (attrs?.boxContinuation != null && !isContinuationMode(attrs.boxContinuation)))) throw new Error("Invalid box pagination policy");
       if (node.type === "educationBlock" && attrs?.widthPct != null && readBoxWidth(attrs.widthPct) === null)
         throw new Error("Invalid educational box width");
       if (node.type === "educationBlock" && boxGeometryFields.some(field => attrs?.[field] != null &&

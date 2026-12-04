@@ -41,3 +41,8 @@ PR #20 stays in draft pending physical iPad approval.
 - Page roles and names require MathDoc 13. MathDoc 12 remains valid for designs without role metadata. Fixed page management swaps explicit page slots, leaving flowing blocks at their original positions. Chapter covers are typed pages; they are not linked to independently movable chapter content.
 - The common fixed-page designer provides layer ordering, duplication and redo for covers made in that designer. Legacy MathCover attachments retain their separate authoring interface and resources.
 - Mixed A4 portrait remains the only verified paper geometry. Layer locks, grouping, chapter-level numbering policy, cross-size publishing and physical iPad tests are pending.
+
+### Alpha.4 educational example gates
+
+- Chromium: passed corrected one-page A4/600 DPI output and a multi-page, nested 15-step case. Original reference-device PDF comparison remains pending because the named PDF was unavailable.
+- WebKit and physical Safari: verify on the alpha.4 SHA and the owner's iPad. Full paper-size and DPI sweep, image direction arrows, and geometric clipping/overlap detection are open.
