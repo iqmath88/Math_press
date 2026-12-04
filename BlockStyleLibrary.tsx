@@ -1,4 +1,4 @@
-import {boxPalettes,premiumBox} from "./boxStudio";
+import {boxPalettes,premiumBox,readBoxWidth,boxGeometry,boxGeometryFields,readBoxGeometry} from "./boxStudio";
 import { createPortal } from "react-dom";
 import { useState, type CSSProperties } from "react";
 import { blockMark, blockLabel, blockTypes, blockFonts, blockFrames } from "./creativeDesign";
@@ -10,6 +10,7 @@ function styleAttributes(attrs: Record<string, unknown>) {
   const color = (value: unknown) => typeof value === "string" && /^#[\da-f]{6}$/i.test(value) ? value : null;
   const length = (value: unknown, max: number) => typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= max ? value : null;
   return {
+    ...Object.fromEntries(boxGeometryFields.map(field => [field, readBoxGeometry(field, attrs[field])])),
     headingColor:color(attrs.headingColor),
     headingFinish:attrs.headingFinish==="gradient"?"gradient":null,
     appearance: attrs.appearance==="premium"?"premium":null,
@@ -20,7 +21,7 @@ function styleAttributes(attrs: Record<string, unknown>) {
     size: typeof attrs.size==="number" && attrs.size>=10 ? length(attrs.size,30) : null,
     kind: blockTypes.some(([kind]) => kind === attrs.kind) ? attrs.kind : "custom",
     accent: color(attrs.accent), background: color(attrs.background),
-    padding: length(attrs.padding, 48), radius: length(attrs.radius, 30), hideTitle: attrs.hideTitle === true
+    widthPct: readBoxWidth(attrs.widthPct), padding: length(attrs.padding, 48), radius: length(attrs.radius, 30), hideTitle: attrs.hideTitle === true
   };
 }
 
@@ -174,6 +175,7 @@ export default function BlockStyleLibrary({ open, setOpen, dock, selected, inser
         {styles.map(style => <li key={style.id}>
           <span className="creative-block" data-education-block={String(style.attrs.kind)} data-box-appearance={style.attrs.appearance==="premium"?"premium":undefined}
             data-block-background={style.attrs.background ?? undefined}
+            data-box-width={style.attrs.widthPct ?? undefined}
             data-block-padding={style.attrs.padding ?? undefined}
             data-block-frame={style.attrs.frame ? String(style.attrs.frame) : undefined}
             data-block-surface={style.attrs.surface ?? undefined}
@@ -183,6 +185,12 @@ export default function BlockStyleLibrary({ open, setOpen, dock, selected, inser
               "--block-accent": style.attrs.accent ?? undefined,
               "--box-heading":style.attrs.headingColor??undefined,
               "--block-background": style.attrs.background ?? undefined,
+              ...Object.fromEntries(boxGeometryFields.flatMap(field => {
+                const value = style.attrs[field];
+                const { property, unit } = boxGeometry[field];
+                return value == null ? [] : [[property, `${value}${unit}`]];
+              })),
+              "--box-width": style.attrs.widthPct != null ? `${style.attrs.widthPct}%` : undefined,
               "--block-padding": style.attrs.padding != null ? `${style.attrs.padding}px` : undefined,
               "--block-radius": style.attrs.radius != null ? `${style.attrs.radius}px` : undefined
             } as CSSProperties}>

@@ -1,3 +1,44 @@
+## Editable covers and covered PDF export
+
+- Previous RC.7 SHA 3fd9095 failed the WebKit visual box check after padding. The update explicitly preserves NodeSelection on geometry commits. Keep the original acceptance test and check its result on the latest SHA.
+- Cover assets and layer state are now portable in standalone .mathcover and attached MathDoc 11 files. Older PNG-only covers still render. Chromium verifies import and reopening in an isolated browser context plus a two-page covered PDF.
+- Print Edition embeds the cover before body pages in one pdf-lib instance. See PERFORMANCE-PROFILING.md for the 10-page run and its limits. The binding to an editable cover does not yet add chapter covers or other physical sizes.
+- PR #20 stays independent. Do not merge or publish before approval and actual iPad Pro testing.
+
+## Visual box geometry and print preflight
+
+- Baseline caeddc3 passed CI 47295789523. This follow-up preserves width-only MathDoc 9 and adds MathDoc 10 only for the new minimum-height, title-size, numbering-size and stripe-width properties.
+- Adjacent boxes in the same container can be moved with pointer or keyboard. Chromium automated coverage includes dragging, undo, import and print. The 23-kind catalogue renders in three A4 modes using boxCatalog.e2e.cjs.
+- The first new print advisories cover blank page bodies, estimated low image DPI and cover/body size differences. They do not block export. Full Preflight, editable project covers, PDF benchmarks, and physical iPad remain open.
+
+## Creative & Publishing Engine — Visual Box Studio
+
+- The accepted baseline was b36c791 with full CI 47291819580. Keep RC.6 independent at c19700c and PR #21 in draft.
+- Width and padding now have contextual handles. Custom width is saved as 40–100% of the containing block and requires MathDoc 9. Past documents keep their existing version rules. The renderer and saved-style gallery use the persisted values.
+- Run visualBox.e2e.cjs in Chromium and WebKit, then keep the full workflow gate. See PRODUCT-AUDIT.md for open phases.
+
+## Professional 1.0 — compact ribbon and command follow-up
+
+- Keep RC.6 at c19700c. On RC.7, CI run 47284343342 stopped at compactStudio WebKit with 111 CSS px in landscape. The follow-up scopes scrollbar-gutter suppression and select box normalization to coarse-pointer compact landscape. Diagnostics include the tab list client height, scroll extent and control dimensions. The 110 px assertion remains, and tab controls are checked for a 44 px minimum in both axes.
+- The command registry now covers equation, table, image, graph and page-break insertion and Undo/Redo. The quick-command test exercises Undo from search and Redo from the toolbar against the same edit.
+- PRODUCT-AUDIT.md tracks pending Professional 1.0 work. Check the latest PR #21 CI before the device gate.
+
+## Professional 1.0 checkpoint — RC.7
+
+- RC.6 remains independent in PR #20. RC.7 recovery commit 38292e3 changes the future-import fixture from the now-supported MathDoc 8 to the shared maximum + 1. The previous WebKit run reached that fixture after passing frame resize and continuous-column PDF checks.
+- RC.7 introduces workspace entry points in the existing ribbon and a shared registry for six file, page and PDF commands. The editor and document are shared across workspaces. See PRODUCT-AUDIT.md for the acceptance matrix.
+- Device acceptance, full command consolidation, measured iPad layout limits and the remaining visual editing scope stay open. Monitor the latest PR #21 checks and verify the Vercel build for that SHA before requesting device acceptance.
+
+## Visual Studio WebKit recovery
+
+Both reference CI runs failed the same height check after the south-handle drag. Their logs do not include pointer or hit-test telemetry. The recovery removes CSS zoom from the gesture surface, uses a physical viewport footprint plus a top-left scale transform, and processes final pointer-up coordinates before committing. The original height threshold remains. An explicit browser hit test now verifies the requested grip before sending pointer events.
+
+RC.7 adds a divider for selected, side-by-side, two-column layouts. The drag and arrow keys choose the closest of the five existing printable ratios. Cancel clears the guide without changing the document; accepted movement is an undoable transaction.
+
+## Visual Design Studio 3.0 — staged rollout
+
+RC.6 interface cleanup remains in PR #20. RC.7 adds visual controls for existing four page margins in a separate development branch. See [the workspace acceptance matrix](VISUAL-WORKSPACE-ACCEPTANCE.md).
+
 ## Visual Page Frame Designer — RC.6 (PR #20)
 
 - Select page furniture directly in the zoomable sheet and move or resize it with Pointer Events. A complete gesture is one undo step, and pointer cancellation discards the preview update. Placement is relative to the reserved page band and shared by editing, print and PDF.
@@ -515,3 +556,7 @@ Release gates remain the complete Chromium/WebKit workflows and iPad Pro hardwar
 The illustrated ladder exposed a raster-only issue in html2canvas 1.4. The cloned educational box styles now convert computed `color(srgb …)` values to compatible RGBA before capture. The original editor and vector print styles are unchanged. Keep an illustrated reference export in the release E2E checks.
 
 WebKit draft CI previously placed a freehand drawing outside the tapped step. The editor now explicitly resolves a newly tapped educational paragraph to its own text selection before opening contextual dialogs. Follow the new full PR run before release.
+
+### Publishing gate follow-up
+
+Print Preflight now attaches missing image and page overflow errors to the affected page, with a jump to that page. Existing print resource blockers are preserved and low-DPI/cover-size notices remain advisory. Further contrast, numbering and overlap checks remain open.

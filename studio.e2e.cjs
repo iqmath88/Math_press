@@ -1,3 +1,4 @@
+const { MAX_MATHDOC_VERSION } = require("./mathDocVersion.ts");
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const { execFileSync } = require("node:child_process");
@@ -82,6 +83,20 @@ const samples = [
     await page.keyboard.press("Alt+ArrowDown");
     await page.keyboard.insertText("نص الفرع");
     await source.locator('[data-educational-list="branches"] p').first().filter({ hasText: "نص الفرع" }).waitFor();
+    const branch = source.locator('[data-educational-list="branches"] p').first();
+    await branch.evaluate(node => {
+      const selection = window.getSelection();
+      selection.setBaseAndExtent(node.firstChild, 0, node.firstChild, 3);
+    });
+    const editorBefore = await source.elementHandle();
+    const workspace = page.getByLabel("مساحة العمل");
+    for (const [id, label] of [["publishing", "عرض"], ["design", "تصميم"], ["authoring", "الرئيسية"]]) {
+      await workspace.selectOption(id);
+      assert.equal(await tab(label).getAttribute("aria-selected"), "true");
+      assert.equal(await source.evaluate((node, original) => node === original, editorBefore), true);
+    }
+    await editorBefore.dispose();
+    assert.equal(await page.evaluate(() => window.getSelection().toString()), "نص ");
     await button("خصائص المستند").click();
     await page.getByLabel("حدود مساحة الكتابة").check();
     assert.equal(await page.locator(".studio-margins").count(), 1);
@@ -100,7 +115,7 @@ const samples = [
     const currentTitle = await page.getByLabel("عنوان المستند").inputValue();
     await page.locator('input[accept^=".mathdoc"]').setInputFiles({
       name: "future.mathdoc", mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify({ ...exported, schemaVersion: 8, title: "عنوان مستقبلي" }))
+      buffer: Buffer.from(JSON.stringify({ ...exported, schemaVersion: MAX_MATHDOC_VERSION + 1, title: "عنوان مستقبلي" }))
     });
     await page.getByText(/يتطلب هذا المستند إصدارًا أحدث/).waitFor();
     assert.equal(await page.getByLabel("عنوان المستند").inputValue(), currentTitle);

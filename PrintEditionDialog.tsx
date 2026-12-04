@@ -52,12 +52,12 @@ export default function PrintEditionDialog({ paper, pages, widthMm, heightMm, pa
     setResult(undefined);
     try {
       const { renderPrintEdition } = await import("./printEditionRaster");
-      let blob = await renderPrintEdition(paper, {
+      const blob = await renderPrintEdition(paper, {
         widthMm, heightMm, first, last, dpi, grayscale: !!options.grayscale, signal: controller.signal, onProgress: setProgress,
+        coverImage: includeCover ? coverImage : undefined,
         onTimings: timings => window.dispatchEvent(new CustomEvent("mathpress-pdf-timings", { detail: timings })),
       });
       controller.signal.throwIfAborted();
-      if(coverImage&&includeCover){const {PDFDocument}=await import("pdf-lib");const pdf=await PDFDocument.load(await blob.arrayBuffer());const image=await pdf.embedPng(coverImage);const page=pdf.insertPage(0,[210/25.4*72,297/25.4*72]);page.drawImage(image,{x:0,y:0,width:page.getWidth(),height:page.getHeight()});blob=new Blob([new Uint8Array(await pdf.save()).buffer],{type:"application/pdf"});controller.signal.throwIfAborted();}
       const name = filename.trim().replace(/[\\/:*?"<>|]/g, "-").replace(/\.pdf$/i, "") || "MathPress";
       const file = new File([blob], name + ".pdf", { type: blob.type });
       setResult({ file, url: URL.createObjectURL(file), count: last - first + 1 + (coverImage&&includeCover?1:0) });

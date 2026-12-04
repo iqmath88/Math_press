@@ -1,3 +1,4 @@
+import { MAX_MATHDOC_VERSION } from "./mathDocVersion";
 import { normalizeNewContent, westernDigits } from "./numerals";
 import { localizeImages, portableImages } from "./imageAssets";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -301,7 +302,7 @@ export default function App() {
     try {
       if (file.size > MAX_IMPORT_BYTES) throw new Error("ملف المستند أكبر من 32 ميغابايت.");
       const raw = JSON.parse(await file.text());
-      if (raw?.format === "mathpress" && Number.isInteger(raw.schemaVersion) && raw.schemaVersion > 7)
+      if (raw?.format === "mathpress" && Number.isInteger(raw.schemaVersion) && raw.schemaVersion > MAX_MATHDOC_VERSION)
         throw new Error("يتطلب هذا المستند إصدارًا أحدث من MathPress. لم يُستبدل المستند الحالي.");
       const parsed = parseDocument(raw);
       const protectedFormat = parsed != null && parsed.schemaVersion >= 4;
@@ -401,7 +402,7 @@ export default function App() {
 
       {showTemplates && <section className="creative-gallery library-panel no-print" aria-label="مكتبة القوالب">
         <div className="panel-heading"><strong>مكتبة القوالب</strong><button type="button" onClick={()=>setShowTemplates(false)}>إغلاق</button></div>
-        <button type="button" className="primary-action" onClick={()=>setShowCoverStudio(true)}>استوديو الأغلفة الاحترافية</button>{doc.coverImage&&<div className="grow-row"><img src={doc.coverImage} alt="الغلاف المعتمد" style={{width:65,height:"auto"}}/><button type="button" onClick={()=>{if(confirm("إزالة الغلاف من المستند الحالي؟"))setDoc(old=>{const next={...old};delete next.coverImage;return next;});}}>إزالة غلاف المستند</button></div>}
+        <button type="button" className="primary-action" onClick={()=>setShowCoverStudio(true)}>استوديو الأغلفة الاحترافية</button>{doc.coverImage&&<div className="grow-row"><img src={doc.coverImage} alt="الغلاف المعتمد" style={{width:65,height:"auto"}}/><button type="button" onClick={()=>{if(confirm("إزالة الغلاف من المستند الحالي؟"))setDoc(old=>{const next={...old};delete next.coverImage;delete next.coverDesign;return next;});}}>إزالة غلاف المستند</button></div>}
         <label>البحث <input type="search" value={templateQuery} onChange={event=>setTemplateQuery(event.target.value)}/></label>
         <div className="creative-gallery-grid">
           {creativeTemplates.filter(item=>`${item.name} ${item.category}`.includes(templateQuery)).map(item=>
@@ -509,7 +510,7 @@ export default function App() {
         />
       </main>
 
-      {showCoverStudio && <Suspense fallback={<div className="modal-backdrop no-print"><div className="modal" role="status">جارٍ تحميل استوديو الأغلفة…</div></div>}><CoverStudio onClose={()=>setShowCoverStudio(false)} onAttach={image=>{setDoc(old=>({...old,schemaVersion:old.schemaVersion===7?7:6,coverImage:image}));setNotice("أضيف الغلاف إلى المستند الحالي.");}}/></Suspense>}
+      {showCoverStudio && <Suspense fallback={<div className="modal-backdrop no-print"><div className="modal" role="status">جارٍ تحميل استوديو الأغلفة…</div></div>}><CoverStudio design={doc.coverDesign} onClose={()=>setShowCoverStudio(false)} onAttach={(image,coverDesign)=>{setDoc(old=>({...old,schemaVersion:11,coverImage:image,coverDesign}));setNotice("أضيف الغلاف إلى المستند الحالي.");}}/></Suspense>}
 
       {showPageSettings && (
         <PageSettingsDialog

@@ -1,3 +1,4 @@
+import { printAdvisories, type PrintAdvisory } from "./printPreflight";
 import { updateFurnitureFields } from "./furnitureFields";
 import PrintEditionDialog from "./PrintEditionDialog";
 import {pageNumber, type PageFurniture} from "./pageFurniture";
@@ -62,6 +63,7 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
   const [exportOpen, setExportOpen] = useState(false);
   const [pages, setPages] = useState(1);
   const [issues, setIssues] = useState<string[]>([]);
+  const [advisories, setAdvisories] = useState<PrintAdvisory[]>([]);
   const [layoutPending, setLayoutPending] = useState(true);
   const printWatermark = options.watermark === false || options.economical ? undefined : watermark;
   useEffect(() => {
@@ -120,21 +122,23 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
       if (!active) return;
       setPages(result.pages);
       const warnings = findPrintIssues(element, usableHeightMm);
-      if (result.overflow) warnings.push("توجد كتلة يتعذر تقسيمها ضمن مساحة صفحة واحدة.");
+      if (result.overflow && !target.querySelector(".print-sheet-overflow")) warnings.push("توجد كتلة يتعذر تقسيمها ضمن مساحة صفحة واحدة.");
       if (resourceResults.some(result => result.status === "rejected")) warnings.push("تعذر تحميل بعض موارد الطباعة.");
       if ([...document.fonts].some(font => font.status === "error")) warnings.push("تعذر تحميل بعض خطوط الطباعة.");
       else if (document.fonts.status !== "loaded") warnings.push("تحميل الخطوط مستمر.");
       if (graph && [...element.querySelectorAll(".graph-node .graph-box")].some(box => !box.querySelector("svg")))
         warnings.push("لم يكتمل عرض بعض الرسوم.");
-      if (printedImages.some(result => result.status === "rejected"))
+      if (printedImages.some(result => result.status === "rejected") &&
+        ![...target.querySelectorAll("img")].some(image => !image.complete || !image.naturalWidth))
         warnings.push("تعذر تجهيز صورة داخل صفحات الطباعة.");
       setIssues(warnings);
+      setAdvisories(printAdvisories(target, width, height, !!coverImage));
       setLayoutPending(false);
       if (selectedBlock) target.querySelector("[data-studio-print-anchor]")?.closest(".print-sheet")?.scrollIntoView({ block: "nearest" });
     };
     void prepare();
     return () => { active = false; };
-  }, [editor, paper, usableHeightMm, selectedBlock, selectedOffset, printWatermark, options.furniture, documentName]);
+  }, [editor, paper, usableHeightMm, selectedBlock, selectedOffset, printWatermark, options.furniture, documentName, width, height, coverImage]);
 
   useLayoutEffect(() => {
     if (layoutPending) return;
@@ -185,8 +189,16 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
         options={options} onOptions={onChange} hasWatermark={!!watermark} coverImage={coverImage}
         currentPage={Math.max(1, [...paper.current.querySelectorAll(".print-sheet")].findIndex(sheet =>
           sheet.querySelector("[data-studio-print-anchor]")) + 1)}
-        blocked={layoutPending || issues.length > 0} onClose={() => setExportOpen(false)} />}
-      {issues.length > 0 && <ul className="print-issues" aria-live="polite">{issues.map(issue => <li key={issue}>{issue}</li>)}</ul>}
+        blocked={layoutPending || issues.length > 0 || advisories.some(issue => issue.severity === "error")} onClose={() => setExportOpen(false)} />}
+      {!layoutPending && (issues.length > 0 || advisories.length > 0) && <ul className="print-issues" aria-live="polite">
+        {issues.map(issue => <li key={issue}>مانع لتصدير PDF: {issue}</li>)}
+        {advisories.map(({ message, severity, page }) => <li key={`${page}-${message}`}>
+          {severity === "error" ? "مانع لتصدير PDF: " : severity === "warning" ? "تحذير: " : "معلومة: "}{message}
+          {page && <button type="button" onClick={() => paper.current?.querySelectorAll(".print-sheet")[page - 1]?.scrollIntoView({ block: "start" })}>
+            الانتقال إلى الصفحة {page}
+          </button>}
+        </li>)}
+      </ul>}
     </section>
   );
 }

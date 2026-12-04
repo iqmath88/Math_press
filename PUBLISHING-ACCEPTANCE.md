@@ -16,3 +16,11 @@ PR #20 stays in draft pending physical iPad approval.
 | Samples | CI print-compatibility artifact contains 12-page frame catalog, editable lesson examples, DPI outputs, and list proofs. | Check the artifact for each run |
 | iPad | Browser automation exercises iPad emulation. | Physical Safari, Files export/import, touch, and Magic Keyboard require approval session |
 | Deployment | Vercel preview tied to PR; official deployment gated on approval. | Verify commit status. Cloud 403 occurs at the outbound Envoy CONNECT tunnel before an HTTP response from Vercel. |
+
+## Portable cover and PDF assembly
+
+| Requirement | Evidence | State |
+| --- | --- | --- |
+| Re-open a project cover | Chromium exports MathDoc 11 and imports it in an isolated browser context, then updates the Arabic text using the restored layer selection. The standalone file uses the same cover schema and includes original artwork. | Chromium verified. WebKit and physical iPad pending. |
+| Covered PDF | Cover Studio E2E checks standalone 300/600 DPI A4 exports and a combined two-page PDF. The ten-page benchmark independently checks the eleven-page A4 result and effective DPI on body raster images. | Chromium verified. Independent body/cover paper sizes remain open. |
+| Speed and memory | PERFORMANCE-PROFILING.md records the covered baseline and candidate using one identical fixture. | Four-second target, repeated measurements, longer fixtures and physical-device memory pending. |

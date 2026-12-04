@@ -1,3 +1,7 @@
+import { readCoverDesign } from "./coverDesign";
+import { boxGeometryFields, readBoxGeometry, readBoxWidth } from "./boxStudio";
+import { MAX_MATHDOC_VERSION } from "./mathDocVersion";
+import {readColumnWidths} from "./layoutStudio";
 import { readPageFrame } from "./pageFrame";
 import {readPageFurniture} from "./pageFurniture";
 import {readWatermark} from "./watermark";
@@ -100,12 +104,14 @@ export function parseDocument(raw: unknown): MathPressDocument | null {
   const d = raw as Record<string, unknown>;
   if (d.format !== "mathpress" || typeof d.id !== "string" || typeof d.title !== "string") return null;
   if (d.schemaVersion === 1) return migrateV1(d);
-  if ((d.schemaVersion !== 2 && d.schemaVersion !== 3 && d.schemaVersion !== 4 && d.schemaVersion !== 5 && d.schemaVersion !== 6 && d.schemaVersion !== 7) || !isDocJson(d.content)) return null;
+  if ((typeof d.schemaVersion !== "number" || !Number.isInteger(d.schemaVersion) || d.schemaVersion < 2 || d.schemaVersion > MAX_MATHDOC_VERSION) || !isDocJson(d.content)) return null;
   const page = d.page as Partial<PageSettings> | undefined;
   const m = page?.marginsMm;
   const margins = m && [m.top, m.right, m.bottom, m.left].every(n => typeof n === "number" && n >= 0 && n < 60)
     ? m : DEFAULT_PAGE.marginsMm;
   if (d.coverImage !== undefined && (d.schemaVersion < 6 || typeof d.coverImage !== "string" || d.coverImage.length > 12_000_000 || !/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(d.coverImage))) return null;
+  const coverDesign = readCoverDesign(d.coverDesign);
+  if (d.coverDesign !== undefined && (d.schemaVersion < 11 || !coverDesign || !d.coverImage)) return null;
   const pageFrame = readPageFrame(d.pageFrame);
   if (d.pageFrame !== undefined && (!pageFrame || d.schemaVersion < 6)) return null;
   const furniture = readPageFurniture(d.pageFurniture);
@@ -116,7 +122,7 @@ export function parseDocument(raw: unknown): MathPressDocument | null {
   if (d.publishingIdentity !== undefined && !identity) return null;
   return {
     format: "mathpress",
-    schemaVersion: d.schemaVersion === 7 ? 7 : d.schemaVersion === 6 ? 6 : d.schemaVersion === 5 ? 5 : d.schemaVersion === 4 ? 4 : 3,
+    schemaVersion: d.schemaVersion === 11 ? 11 : d.schemaVersion === 10 ? 10 : d.schemaVersion === 9 ? 9 : d.schemaVersion === 8 ? 8 : d.schemaVersion === 7 ? 7 : d.schemaVersion === 6 ? 6 : d.schemaVersion === 5 ? 5 : d.schemaVersion === 4 ? 4 : 3,
     id: d.id,
     title: d.title,
     language: "ar",
@@ -133,6 +139,7 @@ export function parseDocument(raw: unknown): MathPressDocument | null {
     ...(typeof d.numberingStart === "number" && Number.isInteger(d.numberingStart) && d.numberingStart >= 1 && d.numberingStart <= 9999
       ? { numberingStart: d.numberingStart } : {}),
     ...(typeof d.creativeDesign === "string" && designs.some(([id])=>id===d.creativeDesign) ? {creativeDesign:d.creativeDesign} : {}),
+    ...(coverDesign ? { coverDesign } : {}),
     ...(typeof d.coverImage === "string" ? {coverImage:d.coverImage} : {}),
     ...(furniture ? {pageFurniture:furniture} : {}),
     ...(watermark ? {watermark} : {}),
@@ -150,6 +157,27 @@ export const publishingBoxFields = ["frame","font","size","exampleNumber",...adv
 
 /** Protect additions from readers that cannot preserve their attributes. */
 export function protectEducationalDocument(doc: MathPressDocument): MathPressDocument {
+  if (doc.schemaVersion === 11) return doc;
+  if (doc.coverDesign) return { ...doc, schemaVersion: 11 };
+  if (doc.schemaVersion === 10) return doc;
+  const layoutNodes = [doc.content];
+  let hasCustomColumns = false;
+  let hasBoxWidth = false;
+  while (layoutNodes.length) {
+    const node = layoutNodes.pop()!;
+    if (node.type === "educationBlock") {
+      if (boxGeometryFields.some(field => readBoxGeometry(field, node.attrs?.[field]) !== null))
+        return { ...doc, schemaVersion: 10 };
+      if (readBoxWidth(node.attrs?.widthPct) !== null) hasBoxWidth = true;
+    }
+    if (node.type === "columns" && readColumnWidths(node.attrs?.widths, node.content?.length))
+      hasCustomColumns = true;
+    if (node.content) for (const child of node.content) layoutNodes.push(child);
+  }
+  if (doc.schemaVersion === 9) return doc;
+  if (hasBoxWidth) return { ...doc, schemaVersion: 9 };
+  if (doc.schemaVersion === 8) return doc;
+  if (hasCustomColumns) return { ...doc, schemaVersion: 8 };
   if (doc.schemaVersion === 7) return doc;
   const illustrated = [doc.content];
   while (illustrated.length) {

@@ -113,6 +113,12 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
     } else await drag(badge, -24, 0, .3);
     assert.ok((await measure()).x < movedFrom.x - 12);
     assert.ok(await line.evaluate(el=>el.getBoundingClientRect().width) < initialLineWidth - 10);
+    await button("تحريك الهوامش").click();
+    const margin = canvas.getByRole("button",{name:"الهامش أيمن",exact:true});
+    const beforeMargin = parseFloat(await margin.getAttribute("title"));
+    await drag(margin,-18,0);
+    const afterMargin = parseFloat(await margin.getAttribute("title"));
+    assert.ok(afterMargin > beforeMargin);
     if (output) await page.screenshot({path:join(output,`visual-frame-${engine.name()}.png`)});
 
     await button("تطبيق").tap();
@@ -130,6 +136,7 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
     const bytes = await readFile(await mathdoc.path());
     const saved = JSON.parse(bytes.toString());
     assert.equal(saved.pageFurniture.preset,"academic-frame-visual");
+    assert.equal(saved.page.marginsMm.right,afterMargin);
     assert.ok(saved.pageFurniture.academic.header.placement.lead.w > 0);
     // A later move at a different zoom must preserve the document height within one layout pixel.
     assert.ok(Math.abs(saved.pageFurniture.academic.header.placement.lead.h-expected)<.00001);

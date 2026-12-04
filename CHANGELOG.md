@@ -1,5 +1,22 @@
 # سجل تغييرات MathPress
 
+## v0.8.0-rc.7 — Visual Design Studio (development)
+- تحديد صفحة الصور المفقودة والكتل المتجاوزة وإتاحة الانتقال إليها من فحص الطباعة.
+
+- أغلفة قابلة لإعادة التحرير في MathDoc 11، مع ملفات غلاف مستقلة ودمج الغلاف والمتن في تصدير PDF واحد.
+
+- تحجيم أدنى ارتفاع للصندوق وترتيب الصناديق المتجاورة، وخصائص دقيقة للشارات والشريط الجانبي. تُحفظ الخصائص الجديدة في MathDoc 10.
+- تنبيهات معاينة للصفحات الفارغة ودقة الصور واختلاف مقاس الغلاف.
+
+- مقابض سياقية لعرض الصندوق التعليمي وحشوته مع التراجع والإعادة. يحفظ MathDoc 9 العرض المخصص ويظل فتح الإصدارات القديمة مدعوماً.
+
+- توحيد حد قبول MathDoc واختبار رفض الإصدار التالي مع إبقاء المستند الحالي.
+- مداخل للتأليف والتصميم والنشر في الشريط الحالي، وسجل مشترك لأوامر الحفظ والتصدير وتصميم الصفحة.
+- Preserve frame geometry across zoom and add continuous, bounded resizing for two- and three-column layouts. Custom ratios are stored in MathDoc 8.
+
+- Add a draggable divider for two-column layouts using the existing ratios and MathDoc model.
+- Add four draggable page margins in the visual designer. Commit to the existing page settings and pagination model.
+
 ## v0.8.0-rc.6 — Illustrated Example Studio 1.0 (development)
 
 - Consolidate page design commands into one workspace and add full-page fitting with separate detailed controls.

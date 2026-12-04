@@ -8,6 +8,7 @@ const [url, fixture, pageCount, file] = process.argv.slice(2);
 const pages = Number(pageCount);
 const dpi=Number(process.env.MATHPRESS_PDF_DPI||300);
 assert.ok([150,216,300,450,600].includes(dpi),'Invalid DPI');
+const includeCover=process.env.MATHPRESS_PDF_WITH_COVER==="1";
 const timeout=Number(process.env.MATHPRESS_PDF_TIMEOUT_MS||900000);
 assert.ok(url && fixture && Number.isInteger(pages) && pages > 0 && file,
   "Usage: node experiments/benchmarkPdf.cjs URL FIXTURE PAGES OUTPUT.pdf");
@@ -29,7 +30,11 @@ assert.ok(url && fixture && Number.isInteger(pages) && pages > 0 && file,
       event => { window.benchmarkPdfTimings = event.detail; }, { once: true }));
     await preview.getByRole("button",{name:"تصدير PDF تجريبي"}).click();
     const dialog=page.getByRole("dialog",{name:"تصدير PDF نقطي تجريبي"});
-    await dialog.getByLabel("الدقة",{exact:true}).selectOption(String(dpi));
+    await dialog.getByLabel("الدقة").selectOption(String(dpi));
+    const coverOption=dialog.getByRole("checkbox",{name:/إضافة الغلاف/});
+    if(includeCover) await coverOption.check();
+    else if(await coverOption.count()) await coverOption.uncheck();
+    const outputPages=pages+Number(includeCover);
     const client=await page.context().newCDPSession(page); const base=(await client.send("Runtime.getHeapUsage")).usedSize;
     let peak=base;
     const sampler=setInterval(()=>{void client.send("Runtime.getHeapUsage").then(data=>{peak=Math.max(peak,data.usedSize);}).catch(()=>{}); },200);
@@ -44,15 +49,16 @@ assert.ok(url && fixture && Number.isInteger(pages) && pages > 0 && file,
       const link=dialog.getByRole("link",{name:"تنزيل PDF"});
       await link.or(dialog.getByRole("alert")).first().waitFor({timeout});
       assert.deepEqual(await dialog.getByRole("alert").allTextContents(),[]);
+      const renderMs=Date.now()-start;
       const download=page.waitForEvent("download");await link.click();
       await (await download).saveAs(file);
-      assert.match(execFileSync("pdfinfo",[file],{encoding:"utf8"}),new RegExp("^Pages:\\s+" + pages + "$", "m"));
+      assert.match(execFileSync("pdfinfo",[file],{encoding:"utf8"}),new RegExp("^Pages:\\s+" + outputPages + "$", "m"));
       const pdf=await PDFDocument.load(require("node:fs").readFileSync(file));
-      assert.equal(pdf.getPageCount(),pages);
+      assert.equal(pdf.getPageCount(),outputPages);
       for(const p of pdf.getPages()){assert.ok(Math.abs(p.getWidth()-210/25.4*72)<.5);assert.ok(Math.abs(p.getHeight()-297/25.4*72)<.5);}
       const rows=execFileSync("pdfimages",["-list",file],{encoding:"utf8"}).split("\n").map(l=>l.trim().split(/\s+/)).filter(r=>/^\d+$/.test(r[0])&&r[2]==="image");
       const w=Math.round(210/25.4*dpi),h=Math.round(297/25.4*dpi);
-      for(let p=1;p<=pages;p++){
+      for(let p=1+Number(includeCover);p<=outputPages;p++){
         const images=rows.filter(r=>Number(r[0])===p);
         assert.ok(images.length>0,"missing raster data on page "+p);
         for(const row of images){assert.ok(Math.abs(Number(row[12])-dpi)<=2&&Math.abs(Number(row[13])-dpi)<=2,"wrong effective DPI on page "+p);}
@@ -60,7 +66,7 @@ assert.ok(url && fixture && Number.isInteger(pages) && pages > 0 && file,
         assert.ok(area>=w*h*.999,"insufficient image area on page "+p);
         assert.ok(area<=w*h*1.15,"unexpected raster overlap on page "+p);
       }
-      const report={pages,dpi,previewMs,totalMs:Date.now()-start,timings:await page.evaluate(()=>window.benchmarkPdfTimings),bytes:statSync(file).size,sampledJsHeapBytes:{base,peak},sampledBrowserTreeRssBytes:platform()==="linux"?peakTreeRss:null,host:{platform:platform(),arch:arch(),ramBytes:totalmem(),cpu:cpus()[0]?.model},browser:browser.version(),validation:"page dimensions, image count, effective DPI, aggregate image area; not positional coverage or visual seam proof"};
+      const report={pages,outputPages,includeCover,dpi,previewMs,renderMs,totalReadyMs:previewMs+renderMs,timings:await page.evaluate(()=>window.benchmarkPdfTimings),bytes:statSync(file).size,sampledJsHeapBytes:{base,peak},sampledBrowserTreeRssBytes:platform()==="linux"?peakTreeRss:null,host:{platform:platform(),arch:arch(),ramBytes:totalmem(),cpu:cpus()[0]?.model},browser:browser.version(),validation:"page dimensions, image count, effective DPI, aggregate image area; not positional coverage or visual seam proof"};
       console.log(JSON.stringify(report));
       require("node:fs").writeFileSync(file+".json",JSON.stringify(report,null,2));
     } finally {clearInterval(sampler);clearInterval(rssSampler);}

@@ -1,3 +1,4 @@
+import VisualPageMargins, { type PageMargins } from "./VisualPageMargins";
 import VisualFrameCanvas, { type FrameSelection } from "./VisualFrameCanvas";
 import { furnitureFonts, type FurnitureTextFormat, type FurnitureZone } from "./pageFurnitureTypography";
 import { fileToDataUrl } from "./imageUtil";
@@ -7,7 +8,7 @@ import AcademicBandView from "./AcademicBandView";
 import { academicColors, academicFrameTemplates, academicMeasures, academicPalettes, defaultAcademicFrame, paletteColors, type AcademicBand, type AcademicFrame } from "./academicFrame";
 import type { PageFurniture } from "./pageFurniture";
 
-type Props = { dimensions: [number, number]; margins: [number, number, number, number]; editText: (zone: Exclude<FurnitureZone,"pageNumber">, value: string) => void; textFormat: (zone: FurnitureZone, change: FurnitureTextFormat) => void; title: string; furniture: PageFurniture; teacher: string; setTeacher: (value: string) => void; footer: string; update: (frame: AcademicFrame) => void };
+type Props = { dimensions: [number, number]; margins: PageMargins; applyMargins:(value:PageMargins)=>void; editText: (zone: Exclude<FurnitureZone,"pageNumber">, value: string) => void; textFormat: (zone: FurnitureZone, change: FurnitureTextFormat) => void; title: string; furniture: PageFurniture; teacher: string; setTeacher: (value: string) => void; footer: string; update: (frame: AcademicFrame) => void };
 
 function colorValue(input: string) {
   const value = input.trim();
@@ -17,7 +18,7 @@ function colorValue(input: string) {
   if (bytes?.every(byte => byte <= 255)) return "#" + bytes.map(byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-export default function AcademicFrameStudio({ furniture, title, teacher, setTeacher, footer, update: applyFrame, dimensions, margins, textFormat, editText }: Props) {
+export default function AcademicFrameStudio({ furniture, title, teacher, setTeacher, footer, update: applyFrame, dimensions, margins, textFormat, editText, applyMargins }: Props) {
   const frame = furniture.academic ?? defaultAcademicFrame();
   const latestFrame = useRef(frame);
   useLayoutEffect(() => { latestFrame.current = frame; }, [frame]);
@@ -51,6 +52,7 @@ export default function AcademicFrameStudio({ furniture, title, teacher, setTeac
     setFuture(items => items.slice(1));
     applyFrame(next);
   };
+  const [editMargins, setEditMargins] = useState(false);
   const [view, setView] = useState("full");
   const [history, setHistory] = useState(readAcademicColors);
   const [colorSlot, setColorSlot] = useState<keyof AcademicBand["colors"]>("line");
@@ -80,6 +82,7 @@ export default function AcademicFrameStudio({ furniture, title, teacher, setTeac
       <button type="button" disabled={!past.length} onClick={undo}>تراجع عن التصميم</button>
       <button type="button" disabled={!future.length} onClick={redo}>إعادة التصميم</button>
       <button type="button" aria-pressed={zoom === undefined && view === "full"} onClick={() => { setView("full"); setZoom(undefined); }}>ملاءمة الصفحة</button>
+      <button type="button" aria-pressed={editMargins} onClick={() => {setView("full"); setEditMargins(value=>!value);}}>تحريك الهوامش</button>
       <label>تكبير المعاينة <input type="range" min=".35" max="1" step=".01" value={zoom ?? .52} onChange={event => setZoom(event.target.valueAsNumber)}/></label>
       <label><input type="checkbox" checked={snap} onChange={event => setSnap(event.target.checked)}/> محاذاة تلقائية</label>
       <label><input type="checkbox" checked={connect} onChange={event => setConnect(event.target.checked)}/> وصل الخط بالشارة</label>
@@ -110,6 +113,7 @@ export default function AcademicFrameStudio({ furniture, title, teacher, setTeac
                 <path d="M100 6 V53 H14 Z M91 53 V44 H100" fill="none" stroke="currentColor" strokeWidth="2"/>
               </svg></aside></div>}
           {view !== "header" && <AcademicBandView group="footer" text={footer || "السادس العلمي"} furniture={live} title={title} number page={1} total={4}/>}
+            {view === "full" && editMargins && <VisualPageMargins margins={margins} dimensions={dimensions} apply={applyMargins}/> }
             </article>;
           }}/>
       </div>

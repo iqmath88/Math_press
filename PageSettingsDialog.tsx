@@ -121,6 +121,9 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
         {section === "academic" && <div data-page-design="academic">
           <Suspense fallback={<p role="status">جارٍ تحميل الاستوديو…</p>}>
             <AcademicFrameStudio furniture={designFurniture} title={doc.title} dimensions={[previewWidth,previewHeight]} margins={[t??m.top,r??m.right,b??m.bottom,l??m.left]}
+              applyMargins={([top,right,bottom,left]) => {
+                setTop(String(top)); setRight(String(right)); setBottom(String(bottom)); setLeft(String(left));
+              }}
               editText={(zone, value) => {
                 const text = westernDigits(value);
                 if (zone === "headerLead") setHeader(text);

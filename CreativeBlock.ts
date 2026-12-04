@@ -1,3 +1,4 @@
+import { boxGeometry, boxGeometryFields, readBoxGeometry, readBoxWidth } from "./boxStudio";
 import { Node, mergeAttributes } from "@tiptap/core";
 import { blockMark, blockLabel, blockFonts, blockFrames } from "./creativeDesign";
 
@@ -21,6 +22,22 @@ export const CreativeBlock = Node.create({
       background: {default:null,parseHTML:el=>el.dataset.blockBackground ?? null,renderHTML:attrs=>
         typeof attrs.background==="string" && /^#[\da-f]{6}$/i.test(attrs.background)
           ? {"data-block-background":attrs.background,style:`--block-background:${attrs.background}`} : {}},
+      ...Object.fromEntries(boxGeometryFields.map(field => {
+        const { property, unit } = boxGeometry[field];
+        return [field, {
+          default: null,
+          parseHTML: (element: HTMLElement) => {
+            const raw = element.getAttribute(`data-box-${field.toLowerCase()}`);
+            return raw === null ? null : readBoxGeometry(field, Number(raw));
+          },
+          renderHTML: (attrs: Record<string, unknown>) => {
+            const value = readBoxGeometry(field, attrs[field]);
+            return value === null ? {} : { [`data-box-${field.toLowerCase()}`]: value, style: `${property}:${value}${unit}` };
+          }
+        }];
+      })),
+      widthPct: {default:null,parseHTML:el=>readBoxWidth(Number(el.dataset.boxWidth)),renderHTML:attrs=>
+        readBoxWidth(attrs.widthPct) === null ? {} : {"data-box-width":attrs.widthPct,style:`--box-width:${attrs.widthPct}%`}},
       padding: {default:null,parseHTML:el=>el.dataset.blockPadding ? Number(el.dataset.blockPadding) : null,renderHTML:attrs=>
         Number.isInteger(attrs.padding) && attrs.padding >= 0 && attrs.padding <= 48
           ? {"data-block-padding":attrs.padding,style:`--block-padding:${attrs.padding}px`} : {}},
