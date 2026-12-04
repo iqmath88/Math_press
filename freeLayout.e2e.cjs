@@ -20,6 +20,7 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
     await button("إضافة معادلة").click();
     await page.getByLabel("مصدر LaTeX").fill("\\frac{1}{2}");
     const grip = button("تحريك معادلة");
+    await grip.scrollIntoViewIfNeeded();
     const box = await grip.boundingBox();
     assert.ok(box);
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);

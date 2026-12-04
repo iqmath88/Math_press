@@ -1,5 +1,5 @@
 const {chromium}=require('playwright-core');
-const {statSync}=require('node:fs');
+const {statSync,readFileSync}=require('node:fs');
 const {PDFDocument}=require('pdf-lib');
 const {platform,arch,totalmem,cpus}=require('node:os');
 const assert=require('node:assert/strict');
@@ -20,7 +20,8 @@ assert.ok(url && fixture && Number.isInteger(pages) && pages > 0 && file,
     await page.goto(url);
     await page.getByRole('tab',{name:'ملف',exact:true}).click();
     await page.locator('input[accept^=".mathdoc"]').setInputFiles(fixture);
-    await page.waitForFunction(() => document.querySelector(".document-title-input")?.value.includes("ملزمة"));
+    const importedTitle = JSON.parse(readFileSync(fixture, "utf8")).title;
+    await page.waitForFunction(title => document.querySelector(".document-title-input")?.value === title, importedTitle);
     const prepareStart = performance.now();
     await page.getByRole("button", { name: "طباعة / PDF", exact: true }).click();
     const preview = page.getByRole("region", { name: "معاينة الطباعة" });

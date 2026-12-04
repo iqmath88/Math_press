@@ -34,3 +34,10 @@ PR #20 stays in draft pending physical iPad approval.
 | Other paper sizes and cover types | Not implemented. A4 portrait is required for the mixed pipeline. The fixture has one front cover and no back cover. |
 | WebKit on alpha.2 and physical iPad | Pending verification. The alpha.1 run is a historical comparison only. |
 | PDF performance and memory | Pending verification for hybrid documents. Existing RC.7 measurements used a different fixture and cannot be reused as hybrid performance evidence. |
+
+## Hybrid Page Designer alpha.3
+
+- Check the mixed booklet fixture in Chromium and WebKit. It includes an editable legacy-style front cover, fixed introduction, three fixed chapter covers, intervening flow, a worked example, a closing divider and an editable back cover.
+- Page roles and names require MathDoc 13. MathDoc 12 remains valid for designs without role metadata. Fixed page management swaps explicit page slots, leaving flowing blocks at their original positions. Chapter covers are typed pages; they are not linked to independently movable chapter content.
+- The common fixed-page designer provides layer ordering, duplication and redo for covers made in that designer. Legacy MathCover attachments retain their separate authoring interface and resources.
+- Mixed A4 portrait remains the only verified paper geometry. Layer locks, grouping, chapter-level numbering policy, cross-size publishing and physical iPad tests are pending.

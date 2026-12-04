@@ -10,7 +10,7 @@ const url = process.env.MATHPRESS_QA_URL || "http://127.0.0.1:4174/";
 const output = process.env.MATHPRESS_QA_OUTPUT;
 
 const paragraph = text => ({ type: "paragraph", content: [{ type: "text", text }] });
-const fixedPage = (id, text) => ({ type: "fixedPage", attrs: { id, design: {
+const fixedPage = (id, text, role = null) => ({ type: "fixedPage", attrs: { id, role, design: {
   format: "mathpress-free-layout", version: 1, frames: [
     { id: "background", kind: "shape", value: "", x: 18, y: 22, width: 174, height: 46 },
     { id: "title", kind: "text", value: text, x: 28, y: 33, width: 153, height: 24 },
@@ -22,7 +22,8 @@ const fixedPage = (id, text) => ({ type: "fixedPage", attrs: { id, design: {
   const browser = await engine.launch(engine === chromium && process.env.MATHPRESS_CHROMIUM ?
     { executablePath: process.env.MATHPRESS_CHROMIUM } : {});
   try {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
+    const page = await browser.newPage({ viewport: { width: 1280, height: 1000 },
+      ...(process.env.MATHPRESS_HYBRID_VIDEO === "1" && output ? { recordVideo: { dir: output, size: { width: 960, height: 750 } } } : {}) });
     await page.goto(url);
     const button = name => page.getByRole("button", { name, exact: true });
     const tab = name => page.getByRole("tab", { name, exact: true });
@@ -37,7 +38,7 @@ const fixedPage = (id, text) => ({ type: "fixedPage", attrs: { id, design: {
       return canvas.toDataURL();
     });
     const doc = {
-      format: "mathpress", schemaVersion: 12, id: randomUUID(), title: "ملزمة المعدلات المرتبطة", language: "ar", direction: "rtl",
+      format: "mathpress", schemaVersion: 13, id: randomUUID(), title: "الرياضيات للصف السادس العلمي — الجزء الثاني", language: "ar", direction: "rtl",
       page: { size: "A4", orientation: "portrait", marginsMm: { top: 16, right: 16, bottom: 16, left: 16 } },
       showPageNumbers: true, coverImage, coverDesign: { dpi: 300, draft: {
         template: "royal", title: "تطبيقات التفاضل", subtitle: "المعدلات المرتبطة", grade: "", teacher: "", school: "",
@@ -45,16 +46,20 @@ const fixedPage = (id, text) => ({ type: "fixedPage", attrs: { id, design: {
         logoX: 50, logoY: 8, motif: false, font: "Amiri"
       } }, updatedAt: new Date().toISOString(),
       content: { type: "doc", content: [
-        fixedPage("chapter", "الفصل الأول · تطبيقات التفاضل"),
+        fixedPage("intro", "مقدمة · كيف تستخدم هذه الملزمة", "introduction"),
+        fixedPage("chapter", "الفصل الأول · تطبيقات التفاضل", "chapter"),
         paragraph("صفحة التدفق الأولى · المعدل اللحظي والعلاقات بين الكميات"),
         { type: "mathBlock", attrs: { latex: "A=x^2" } },
-        { type: "pageBreak" },
-        paragraph("صفحة التدفق الثانية · نشتق طرفي المعادلة بالنسبة إلى الزمن"),
-        { type: "mathBlock", attrs: { latex: "\\frac{dA}{dt}=2x\\frac{dx}{dt}" } },
-        { type: "pageBreak" },
-        paragraph("صفحة التدفق الثالثة · التعويض بعد الاشتقاق"),
+        fixedPage("integration", "الفصل الثاني · التكامل", "chapter"),
+        paragraph("نستخدم التكامل المحدد لحساب المساحة تحت المنحنى."),
+        { type: "mathBlock", attrs: { latex: "\\int_0^1 x^2\\,dx=\\frac{1}{3}" } },
+        fixedPage("differential", "الفصل الثالث · المعادلات التفاضلية", "chapter"),
+        paragraph("نفصل المتغيرات لحل المعادلة التفاضلية البسيطة."),
+        { type: "mathBlock", attrs: { latex: "\\frac{dy}{dx}=2y" } },
         fixedPage("worked-example", "مثال تطبيقي · مساحة المربع"),
-        paragraph("تمرين · احسب معدل تغير المساحة عندما يكون طول الضلع خمسة أمتار.")
+        paragraph("تمرين · احسب معدل تغير المساحة عندما يكون طول الضلع خمسة أمتار."),
+        fixedPage("closing", "خاتمة · مراجعة الأفكار الأساسية", "divider"),
+        fixedPage("back", "الرياضيات · الجزء الثاني", "back")
       ] }
     };
     await tab("ملف").click();
@@ -66,23 +71,51 @@ const fixedPage = (id, text) => ({ type: "fixedPage", attrs: { id, design: {
     const dialog = page.getByRole("dialog", { name: "مصمم صفحة المستند", exact: true });
     const grip = dialog.getByRole("button", { name: "تحريك نص", exact: true });
     await grip.focus();
+    await dialog.getByLabel("اسم الصفحة").fill("غلاف تطبيقات التفاضل");
     await dialog.getByLabel("نص الإطار").fill("الفصل الأول · المعدلات المرتبطة");
     await dialog.getByRole("button", { name: "تطبيق الصفحة في المستند", exact: true }).click();
     await fixed.getByText("الفصل الأول · المعدلات المرتبطة", { exact: true }).waitFor();
     await dialog.waitFor({ state: "hidden" });
+    await tab("عرض").click();
+    await button("لوحة الصفحات").click();
+    const ordered = () => page.locator(".editor-source [data-fixed-page]").evaluateAll(items => items.map(item => item.getAttribute("data-fixed-page")));
+    const originalOrder = await ordered();
+    await button("تأخير صفحة التصميم 2").click();
+    assert.deepEqual((await ordered()).slice(0, 3), ["intro", "integration", "chapter"]);
+    await button("تقديم صفحة التصميم 3").click();
+    assert.deepEqual(await ordered(), originalOrder);
+    if (engine === chromium) {
+      await button("سحب صفحة التصميم 1").scrollIntoViewIfNeeded();
+      await button("سحب صفحة التصميم 2").scrollIntoViewIfNeeded();
+      const a = await button("سحب صفحة التصميم 2").boundingBox();
+      const b = await button("سحب صفحة التصميم 1").boundingBox();
+      assert.ok(a && b);
+      const hits = await page.evaluate(({ a, b }) => [a, b].map(p => document.elementFromPoint(p.x + p.width / 2, p.y + p.height / 2)?.outerHTML.slice(0, 170)), { a, b });
+      assert.ok(hits.every(html => html?.includes("explicit-page-grip")), JSON.stringify(hits));
+      await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 });
+      await page.mouse.up();
+      assert.deepEqual((await ordered()).slice(0, 3), ["chapter", "intro", "integration"]);
+      await button("تقديم صفحة التصميم 2").click();
+      assert.deepEqual(await ordered(), originalOrder);
+    }
     const exportMathDoc = button("تصدير المستند كملف قابل للتحرير");
     if (!await exportMathDoc.isVisible()) await tab("ملف").click();
     const [editable] = await Promise.all([page.waitForEvent("download"), exportMathDoc.click()]);
     const exported = JSON.parse(await readFile(await editable.path(), "utf8"));
-    assert.equal(exported.schemaVersion, 12);
-    assert.equal(exported.content.content[0].attrs.design.frames[1].value, "الفصل الأول · المعدلات المرتبطة");
+    assert.equal(exported.schemaVersion, 13);
+    assert.equal(exported.content.content[1].attrs.design.frames[1].value, "الفصل الأول · المعدلات المرتبطة");
 
     await button("طباعة / PDF").click();
     const preview = page.getByRole("region", { name: "معاينة الطباعة" });
-    await preview.getByText("6 صفحة A4", { exact: true }).waitFor();
+    await preview.getByText("11 صفحة A4", { exact: true }).waitFor();
     assert.deepEqual(await page.locator(".print-sheet").evaluateAll(sheets =>
       sheets.map(sheet => sheet.querySelector("[data-fixed-page]")?.getAttribute("data-fixed-page") ?? "flow")),
-      ["chapter", "flow", "flow", "flow", "worked-example", "flow"]);
+      ["intro", "chapter", "flow", "integration", "flow", "differential", "flow", "worked-example", "flow", "closing", "back"]);
+    const numbers = await page.locator(".print-sheet .pg-footer-num").allTextContents();
+    assert.deepEqual([numbers[1], numbers[3], numbers[5], numbers[10]], ["", "", "", ""]);
+    assert.match(numbers[2], /2/);
     if (output) {
       await mkdir(output, { recursive: true });
       await editable.saveAs(join(output, `hybrid-document-${engine.name()}.mathdoc`));
@@ -102,7 +135,7 @@ const fixedPage = (id, text) => ({ type: "fixedPage", attrs: { id, design: {
       await link.click();
       const pdf = await download;
       const data = await PDFDocument.load(await readFile(await pdf.path()));
-      assert.equal(data.getPageCount(), 7);
+      assert.equal(data.getPageCount(), 12);
       for (const sheet of data.getPages()) {
         assert.ok(Math.abs(sheet.getWidth() - 210 * 72 / 25.4) < .2);
         assert.ok(Math.abs(sheet.getHeight() - 297 * 72 / 25.4) < .2);
@@ -117,13 +150,16 @@ const fixedPage = (id, text) => ({ type: "fixedPage", attrs: { id, design: {
       name: "restored-hybrid.mathdoc", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(exported))
     });
     await fresh.locator('.editor-source [data-fixed-page="chapter"]').getByText("الفصل الأول · المعدلات المرتبطة", { exact: true }).waitFor();
-    assert.equal(await fresh.locator('.editor-source [data-fixed-page]').count(), 2);
+    assert.equal(await fresh.locator('.editor-source [data-fixed-page]').count(), 7);
     const gallery = fresh.getByRole("button", { name: "القوالب", exact: true });
     if (await gallery.getAttribute("aria-expanded") !== "true") await gallery.click();
     await fresh.getByRole("button", { name: "استوديو الأغلفة الاحترافية", exact: true }).click();
     await fresh.getByRole("dialog", { name: "استوديو الأغلفة", exact: true }).locator(".cover-art svg text")
       .filter({ hasText: "تطبيقات التفاضل" }).waitFor({ state: "attached" });
     await fresh.close();
+    const recording = page.video();
+    await page.close();
+    if (recording && output) await recording.saveAs(join(output, "hybrid-page-order.webm"));
     console.log(engine.name(), "mixed document round-trip, editable cover and physical A4 PDF passed");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

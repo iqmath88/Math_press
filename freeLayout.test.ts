@@ -26,7 +26,19 @@ it("protects ordered fixed pages with MathDoc 12 while leaving old flowing conte
   const saved = protectEducationalDocument(source);
   expect(saved.schemaVersion).toBe(12);
   expect(parseDocument(saved)?.content).toEqual(source.content);
-  expect(validateImportedContent(source.content, true)?.content?.[1]).toEqual(fixed);
+  expect(validateImportedContent(source.content, true)?.content?.[1]).toMatchObject(fixed);
   expect(validateImportedContent({ type: "doc", content: [fixed, fixed] }, true)).toBeNull();
   expect(protectEducationalDocument({ ...source, content: { type: "doc", content: [flow] } }).schemaVersion).toBe(11);
+});
+
+it("requires MathDoc 13 for explicit page roles and names", async () => {
+  const { createDocument, parseDocument, protectEducationalDocument } = await import("./document");
+  const { validateImportedContent } = await import("./importValidation");
+  const node = { type: "fixedPage", attrs: { id: "back", design, role: "back", title: "الغلاف الخلفي" } };
+  const source = { ...createDocument("book"), schemaVersion: 12 as const, content: { type: "doc", content: [node] } };
+  expect(parseDocument(source)).toBeNull();
+  const protectedDoc = protectEducationalDocument(source);
+  expect(protectedDoc.schemaVersion).toBe(13);
+  expect(validateImportedContent(protectedDoc.content, true)?.content?.[0]).toMatchObject(node);
+  expect(validateImportedContent({ type: "doc", content: [{ ...node, attrs: { ...node.attrs, role: "unsupported" } }] }, true)).toBeNull();
 });

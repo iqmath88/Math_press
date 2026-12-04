@@ -310,3 +310,9 @@ On the uncovered baseline, preview plus export took 6.306 s. Export instrumentat
 ## Hybrid alpha.2
 
 The seven-page mixed fixture checks page order, dimensions and successful output in three print modes. It is not a benchmark of PDF throughput or memory. Existing RC.7 time and memory measurements remain historical, pending a controlled hybrid benchmark.
+
+### Alpha.3 validation scope
+
+The twelve-page fixture confirms ordered publishing across three print modes. It has not established 10/50/100/200-page throughput or peak memory. Existing RC.7 benchmarks are not alpha.3 evidence.
+
+One cold Chromium 156 Linux run of the alpha.3 booklet (11 body sheets plus a front cover, 300 DPI) measured 0.414 s for preview and 3.495 s for generation, 3.909 s total, excluding download and verification. The file was 993,461 bytes. Sampled peak JS heap was 22.2 MB and aggregate browser-process RSS was 958 MB. RSS includes shared pages and is not unique memory. This fixture is not comparable to the earlier RC.7 workbook. Repeats and 50/100/200-page stress runs remain pending.

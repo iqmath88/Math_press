@@ -11,7 +11,7 @@ export function printAdvisories(target: HTMLElement, widthMm: number, heightMm: 
     const body = sheet.querySelector(".print-sheet-content");
     if (!body) return;
     const page = index + 1;
-    if (!body.textContent?.trim() && !body.querySelector("img, svg, canvas, math-field, table, hr, .graph-node"))
+    if (!body.querySelector('[data-fixed-role="blank"]') && !body.textContent?.trim() && !body.querySelector("img, svg, canvas, math-field, table, hr, .graph-node"))
       findings.push({ page, severity: "warning", message: "لا يظهر محتوى في متن هذه الصفحة. تحقق من فواصل الصفحات." });
 
     if ([...sheet.querySelectorAll("img")].some(image => !image.complete || !image.naturalWidth))
@@ -31,6 +31,13 @@ export function printAdvisories(target: HTMLElement, widthMm: number, heightMm: 
     if (minimumDpi < 150)
       findings.push({ page, severity: "warning", message: `قد تظهر صورة بدقة منخفضة. الدقة المقدرة: ${Math.round(minimumDpi)} DPI.` });
   });
+
+  for (const role of ["front", "back"] as const) {
+    const covers = sheets.flatMap((sheet, index) => sheet.querySelector(`[data-fixed-role="${role}"]`) ? [index + 1] : []);
+    const duplicate = covers.slice(role === "front" && hasCover ? 0 : 1);
+    for (const page of duplicate) findings.push({ page, severity: "warning",
+      message: role === "front" ? "يوجد أكثر من غلاف أمامي في مشروع الطباعة." : "يوجد أكثر من غلاف خلفي في مشروع الطباعة." });
+  }
 
   if (hasCover && (Math.abs(widthMm - 210) > .1 || Math.abs(heightMm - 297) > .1))
     findings.push({ severity: "info", message: "الغلاف A4 عمودي. يختلف مقاسه أو اتجاهه عن صفحات المتن عند إرفاقه في PDF." });

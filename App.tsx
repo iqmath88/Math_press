@@ -510,7 +510,7 @@ export default function App() {
         />
       </main>
 
-      {showCoverStudio && <Suspense fallback={<div className="modal-backdrop no-print"><div className="modal" role="status">جارٍ تحميل استوديو الأغلفة…</div></div>}><CoverStudio design={doc.coverDesign} onClose={()=>setShowCoverStudio(false)} onAttach={(image,coverDesign)=>{setDoc(old=>({...old,schemaVersion:old.schemaVersion===12?12:11,coverImage:image,coverDesign}));setNotice("أضيف الغلاف إلى المستند الحالي.");}}/></Suspense>}
+      {showCoverStudio && <Suspense fallback={<div className="modal-backdrop no-print"><div className="modal" role="status">جارٍ تحميل استوديو الأغلفة…</div></div>}><CoverStudio design={doc.coverDesign} onClose={()=>setShowCoverStudio(false)} onAttach={(image,coverDesign)=>{setDoc(old=>({...old,schemaVersion:old.schemaVersion===13||old.schemaVersion===12?old.schemaVersion:11,coverImage:image,coverDesign}));setNotice("أضيف الغلاف إلى المستند الحالي.");}}/></Suspense>}
 
       {showPageSettings && (
         <PageSettingsDialog

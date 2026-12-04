@@ -1,3 +1,4 @@
+import { isFixedPageRole } from "./fixedPageRoles";
 import { readFreeLayout } from "./freeLayout";
 import { boxGeometryFields, readBoxGeometry, readBoxWidth } from "./boxStudio";
 import {readColumnWidths} from "./layoutStudio";
@@ -53,7 +54,9 @@ export function validateImportedContent(input: unknown, preserve = false): JSONC
       const attrs = node.attrs;
       if (node.type === "fixedPage") {
         if (depth !== 1 || typeof attrs?.id !== "string" || !/^[a-z0-9-]{1,64}$/i.test(attrs.id) ||
-          sectionIds.has(attrs.id) || !readFreeLayout(attrs.design) || node.content?.length)
+          sectionIds.has(attrs.id) || !readFreeLayout(attrs.design) || node.content?.length ||
+          (attrs.role != null && !isFixedPageRole(attrs.role)) ||
+          (attrs.title != null && (typeof attrs.title !== "string" || attrs.title.length > 120)))
           throw new Error("Invalid fixed-layout page");
         sectionIds.add(attrs.id);
       }

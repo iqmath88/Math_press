@@ -16,3 +16,16 @@
 .print-sheet-fixed > :is(.paper-header,.pg-footer,.page-watermark) { display: none; }
 .fixed-page-studio { width: min(96vw, 1200px); max-height: 95dvh; overflow: auto; }
 .fixed-page-studio .free-layout { min-height: 0; }
+.fixed-page-metadata { display: flex; flex-wrap: wrap; gap: .6rem; padding: .6rem; }
+.fixed-page-metadata input, .fixed-page-metadata select, .explicit-page-list button { min-height: 44px; }
+.explicit-page-grip { touch-action: none; cursor: grab; }
+.explicit-page-list {
+  display: flex;
+  flex: 1 0 100%;
+  min-width: 0;
+  overflow-x: auto;
+  align-items: flex-start;
+}
+.explicit-page-list > div { display: flex; flex: 0 0 auto; align-items: center; gap: .2rem; }
+.page-navigation .explicit-page-list button { min-inline-size: 44px; min-block-size: 44px; }
+.explicit-page-list > div + div { border-inline-start: 1px solid var(--studio-rule); padding-inline-start: .4rem; }

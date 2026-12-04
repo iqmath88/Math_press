@@ -1,6 +1,7 @@
 import { Node } from "@tiptap/core";
 import type { DOMOutputSpec } from "@tiptap/pm/model";
 import { page, readFreeLayout } from "./freeLayout";
+import { fixedPageRoles, isFixedPageRole } from "./fixedPageRoles";
 import "./fixedPage.css";
 
 export const FixedPageNode = Node.create({
@@ -10,7 +11,7 @@ export const FixedPageNode = Node.create({
   selectable: true,
   isolating: true,
   addAttributes() {
-    return { id: { default: null }, design: { default: null } };
+    return { id: { default: null }, design: { default: null }, role: { default: null }, title: { default: null } };
   },
   renderHTML({ node }) {
     const design = readFreeLayout(node.attrs.design);
@@ -22,6 +23,7 @@ export const FixedPageNode = Node.create({
         : frame.kind === "text" ? frame.value : "";
       return ["div", { class: "fixed-frame", style, "data-frame-kind": frame.kind }, content];
     });
-    return ["section", { class: "fixed-page", dir: "rtl", "data-fixed-page": node.attrs.id, "aria-label": "صفحة تصميم ثابتة" }, ...frames];
+    const role = isFixedPageRole(node.attrs.role) ? node.attrs.role : "design";
+    return ["section", { class: "fixed-page", dir: "rtl", "data-fixed-page": node.attrs.id, "data-fixed-role": role, "aria-label": node.attrs.title || fixedPageRoles[role] }, ...frames];
   }
 });

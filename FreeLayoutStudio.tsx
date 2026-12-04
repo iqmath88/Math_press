@@ -11,6 +11,7 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
 }) {
   const [design, setDesign] = useState(initial);
   const [past, setPast] = useState<FreeLayout[]>([]);
+  const [future, setFuture] = useState<FreeLayout[]>([]);
   const [selected, setSelected] = useState<string>();
   const [zoom, setZoom] = useState(65);
   const [error, setError] = useState("");
@@ -20,6 +21,7 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
   const frame = design.frames.find(item => item.id === selected);
   const commit = (next: FreeLayout) => {
     setPast(history => [...history.slice(-49), design]);
+    setFuture([]);
     setDesign(next);
   };
   const update = (value: Frame) => commit({ ...design, frames: design.frames.map(item => item.id === value.id ? value : item) });
@@ -50,7 +52,10 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
           <button type="button" onClick={onClose}>إلغاء</button></>
         : <a href={import.meta.env.BASE_URL}>محرر المستندات</a>}
       {Object.entries(labels).map(([kind, label]) => <button key={kind} type="button" onClick={() => add(kind as Frame["kind"])}>إضافة {label}</button>)}
-      <button type="button" disabled={!past.length} onClick={() => { setDesign(past[past.length-1]); setPast(past.slice(0,-1)); }}>تراجع</button>
+      <button type="button" disabled={!past.length} onClick={() => { setFuture([design, ...future]); setDesign(past[past.length-1]); setPast(past.slice(0,-1)); }}>تراجع</button>
+      <button type="button" disabled={!future.length} onClick={() => {
+        setPast([...past, design]); setDesign(future[0]); setFuture(future.slice(1));
+      }}>إعادة</button>
       <label>تكبير <input type="range" min={30} max={100} value={zoom} onChange={event => setZoom(+event.target.value)}/></label>
       <button type="button" onClick={() => {
         const url = URL.createObjectURL(new Blob([JSON.stringify(design)], { type: "application/json" }));
@@ -102,6 +107,27 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
           </article>;
         })}
       </section>
+      {design.frames.length > 0 && <aside className="free-controls" aria-label="طبقات الصفحة">
+        <details open>
+          <summary>الطبقات</summary>
+          {[...design.frames].reverse().map((item, index) => <button key={item.id} type="button"
+            aria-pressed={item.id === selected} onClick={() => setSelected(item.id)}>
+            {labels[item.kind]} {design.frames.length - index}
+          </button>)}
+          {frame && <div>{([1, -1] as const).map(direction => {
+            const index = design.frames.indexOf(frame);
+            return <button key={direction} type="button" disabled={!design.frames[index + direction]} onClick={() => {
+              const frames = [...design.frames];
+              [frames[index], frames[index + direction]] = [frames[index + direction], frames[index]];
+              commit({ ...design, frames });
+            }}>{direction === 1 ? "تقديم الطبقة" : "تأخير الطبقة"}</button>;
+          })}<button type="button" disabled={design.frames.length >= 80} onClick={() => {
+            const copy = { ...frame, id: crypto.randomUUID() };
+            commit({ ...design, frames: [...design.frames, placeFrame(copy, copy.x + 4, copy.y + 4)] });
+            setSelected(copy.id);
+          }}>تكرار العنصر</button></div>}
+        </details>
+      </aside>}
       {frame && <aside className="free-controls" aria-label="خصائص العنصر">
         <h2>{labels[frame.kind]}</h2>
         {frame.kind !== "shape" && <label>{frame.kind === "math" ? "مصدر LaTeX" : "نص الإطار"}

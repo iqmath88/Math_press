@@ -1,3 +1,4 @@
+import { fixedPageRoles, isFixedPageRole, type FixedPageRole } from "./fixedPageRoles";
 import { lazy, Suspense } from "react";
 import { readFreeLayout, type FreeLayout } from "./freeLayout";
 import BoxDragControls from "./BoxDragControls";
@@ -150,7 +151,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
   const [, refreshCreativeSelection] = useState(0);
   const [properties, setProperties] = useState(false);
   const [showMargins, setShowMargins] = useState(false);
-  const [fixedPage, setFixedPage] = useState<{ design?: FreeLayout; source: DocumentNode; position: number; id?: string }>();
+  const [fixedPage, setFixedPage] = useState<{ design?: FreeLayout; source: DocumentNode; position: number; id?: string; role?: FixedPageRole; title?: string }>();
   const printOrigin = useRef<{ block: Element | null; offset: number; x: number; y: number; stageX: number; stageY: number } | null>(null);
 
   const editor = useEditor({
@@ -167,7 +168,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
           const node = view.state.doc.nodeAt(position);
           if (node?.type.name === "fixedPage") {
             const design = readFreeLayout(node.attrs.design);
-            if (design) setFixedPage({ design, position, id: node.attrs.id, source: view.state.doc });
+            if (design) setFixedPage({ design, position, id: node.attrs.id, role: node.attrs.role, title: node.attrs.title, source: view.state.doc });
             return true;
           }
         }
@@ -678,11 +679,40 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
     } catch { onNotice("تعذر تفعيل وضع ملء الشاشة."); }
   };
 
+  const explicitPages: { node: DocumentNode; position: number }[] = [];
+  if (showPages) editor.state.doc.forEach((node, position) => {
+    if (node.type.name === "fixedPage") explicitPages.push({ node, position });
+  });
+  const editExplicitPage = (node: DocumentNode, position: number) => {
+    const design = readFreeLayout(node.attrs.design);
+    if (design) setFixedPage({ design, position, id: node.attrs.id, role: node.attrs.role, title: node.attrs.title, source: editor.state.doc });
+  };
+  const moveExplicitPage = (index: number, target: number) => {
+    const left = explicitPages[index];
+    const right = explicitPages[target];
+    const { state, view } = editor;
+    if (!left || !right || index === target || state.doc.nodeAt(left.position) !== left.node || state.doc.nodeAt(right.position) !== right.node) return;
+    const tr = state.tr.replaceWith(left.position, left.position + 1, right.node)
+      .replaceWith(right.position, right.position + 1, left.node);
+    tr.setSelection(NodeSelection.create(tr.doc, right.position));
+    view.dispatch(closeHistory(tr));
+  };
+
   return (
     <>
       <style>{styleSheet}</style>
       {fixedPage && <div className="modal-backdrop no-print">
         <section className="modal fixed-page-studio" role="dialog" aria-modal="true" aria-label="مصمم صفحة المستند">
+          <div className="fixed-page-metadata">
+            <label>نوع الصفحة <select value={fixedPage.role ?? ""} onChange={event => {
+              const role = event.target.value;
+              setFixedPage({ ...fixedPage, role: isFixedPageRole(role) ? role : undefined });
+            }}>
+              <option value="">صفحة تصميم ثابتة</option>
+              {Object.entries(fixedPageRoles).filter(([key]) => key !== "design").map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+            </select></label>
+            <label>اسم الصفحة <input maxLength={120} value={fixedPage.title ?? ""} onChange={event => setFixedPage({ ...fixedPage, title: event.target.value })}/></label>
+          </div>
           <Suspense fallback={<p>جارٍ تحميل مصمم الصفحة…</p>}>
             <FreeLayoutStudio initial={fixedPage.design} onClose={() => setFixedPage(undefined)} onApply={design => {
               const state = editor.state;
@@ -691,8 +721,9 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
                 return;
               }
               const { position, id } = fixedPage;
-              const tr = id ? state.tr.setNodeAttribute(position, "design", design)
-                : state.tr.insert(position, state.schema.nodes.fixedPage.create({ id: crypto.randomUUID(), design }));
+              const attrs = { id: id ?? crypto.randomUUID(), design, role: fixedPage.role || null, title: fixedPage.title?.trim() || null };
+              const tr = id ? state.tr.setNodeMarkup(position, undefined, attrs)
+                : state.tr.insert(position, state.schema.nodes.fixedPage.create(attrs));
               editor.view.dispatch(closeHistory(tr));
               setFixedPage(undefined);
             }}/>
@@ -985,6 +1016,34 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
         </aside>}
       <div className={`page-stage${focusMode ? " document-focus" : ""}`} ref={stageRef}>
         {showPages && !focusMode && !printOptions && <nav className="page-navigation no-print" aria-label="التنقل بين الصفحات">
+          {explicitPages.length > 0 && <section aria-label="الصفحات الصريحة" className="explicit-page-list">
+            {explicitPages.map(({ node, position }, index) => <div key={node.attrs.id} data-explicit-page-index={index}>
+              <button type="button" className="explicit-page-grip" aria-label={`سحب صفحة التصميم ${index + 1}`}
+                onPointerDown={event => {
+                  if (event.button === 0) event.currentTarget.setPointerCapture(event.pointerId);
+                }}
+                onPointerUp={event => {
+                  if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+                  const row = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-explicit-page-index]");
+                  if (row) moveExplicitPage(index, Number(row.dataset.explicitPageIndex));
+                }}>⠿</button>
+              <button type="button" onClick={() => editExplicitPage(node, position)}>
+                {node.attrs.title || (isFixedPageRole(node.attrs.role) ? fixedPageRoles[node.attrs.role] : "صفحة تصميم")}
+              </button>
+              <button type="button" aria-label={`الانتقال إلى صفحة التصميم ${index + 1}`}
+                onClick={() => (editor.view.nodeDOM(position) as HTMLElement | null)?.scrollIntoView({ block: "center" })}>↪</button>
+              <button type="button" aria-label={`تقديم صفحة التصميم ${index + 1}`} disabled={index === 0} onClick={() => moveExplicitPage(index, index - 1)}>↑</button>
+              <button type="button" aria-label={`تأخير صفحة التصميم ${index + 1}`} disabled={index === explicitPages.length - 1} onClick={() => moveExplicitPage(index, index + 1)}>↓</button>
+              <button type="button" aria-label={`تكرار صفحة التصميم ${index + 1}`} onClick={() => {
+                if (editor.state.doc.nodeAt(position) !== node) return;
+                editor.view.dispatch(closeHistory(editor.state.tr.insert(position + 1, node.type.create({ ...node.attrs, id: crypto.randomUUID() }))));
+              }}>＋</button>
+              <button type="button" aria-label={`حذف صفحة التصميم ${index + 1}`} onClick={() => {
+                if (editor.state.doc.nodeAt(position) !== node) return;
+                editor.view.dispatch(closeHistory(editor.state.tr.delete(position, position + 1)));
+              }}>×</button>
+            </div>)}
+          </section>}
           {Array.from({ length: pageCount }, (_, index) => <button type="button" key={index}
             aria-label={`صفحة ${index + 1}`} aria-current={currentPage === index + 1 ? "page" : undefined}
             onClick={() => goToPage(index + 1)}>

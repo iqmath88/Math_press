@@ -1,3 +1,4 @@
+import { numberedPrintSheets } from "./fixedPageRoles";
 import { printAdvisories, type PrintAdvisory } from "./printPreflight";
 import { updateFurnitureFields } from "./furnitureFields";
 import PrintEditionDialog from "./PrintEditionDialog";
@@ -111,11 +112,9 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
       const result = paginateForPrint(source, target, {
         headerText, footerText: editor.storage.pagination.footerText, selectedBlock, selectedOffset, watermark:printWatermark, hideFurniture:options.furniture===false, furniture
       });
-      if (furniture?.academic) [...target.children].forEach((sheet, index) => {
-        if (sheet instanceof HTMLElement) updateFurnitureFields(sheet, { title: documentName, page: index + 1, total: result.pages });
-      });
-      target.querySelectorAll(".pg-footer-num").forEach((num, index) => {
-        num.textContent = options.numbers ? pageNumber(index + 1, result.pages, furniture) : "";
+      const numbered = numberedPrintSheets([...target.querySelectorAll<HTMLElement>(".print-sheet")]);
+      numbered.forEach((sheet, index) => {
+        if (furniture?.academic) updateFurnitureFields(sheet, { title: documentName, page: index + 1, total: numbered.length });
       });
       // Safari can defer decoding the actual print nodes even when the source
       // thumbnail and the separate original-image probe are already decoded.
@@ -147,8 +146,12 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
 
   useLayoutEffect(() => {
     if (layoutPending) return;
-    paper.current?.querySelectorAll(".print-pages .pg-footer-num").forEach((num, index) => {
-      num.textContent = options.numbers ? pageNumber(index+1,pages,editor.storage.pagination.layout.furniture) : "";
+    const sheets = [...(paper.current?.querySelectorAll<HTMLElement>(".print-pages .print-sheet") ?? [])];
+    for (const num of paper.current?.querySelectorAll(".print-pages .pg-footer-num") ?? []) num.textContent = "";
+    const numbered = numberedPrintSheets(sheets);
+    numbered.forEach((sheet, index) => {
+      const num = sheet.querySelector(".pg-footer-num");
+      if (num && options.numbers) num.textContent = pageNumber(index + 1, numbered.length, editor.storage.pagination.layout.furniture);
     });
   }, [layoutPending, options.numbers, pages, paper, editor]);
 

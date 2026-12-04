@@ -570,3 +570,7 @@ Print Preflight now attaches missing image and page overflow errors to the affec
 ## Unified Hybrid Publishing Engine · alpha.2
 
 Base remains PR #21 at 98c84d9, stacked under PR #22. Baseline CI passed for both branches (47309168302 and 47309526701). The new root-only fixedPage atom participates in ordinary storage, history and PDF ordering. The test artifact represents two fixed pages, four flow pages and one editable front cover. See the acceptance matrix for pending print and manual-device gates. Roll back to the verified alpha.1 preview if needed; keep any MathDoc 12 backups for reopening in alpha.2 because older readers intentionally reject them.
+
+### Hybrid Page Designer alpha.3
+
+Continues PR #22 on top of da40a7d. New fixed page metadata requires MathDoc 13 to avoid older readers losing cover and numbering semantics. Keep earlier backups available for rollback. Add or edit a fixed page in the existing designer, and choose its type and name. Reorder explicit page slots in the Pages panel. The older editable front cover continues to work through Cover Studio. See PUBLISHING-ACCEPTANCE.md for remaining gates.

@@ -1,5 +1,9 @@
 # سجل تغييرات MathPress
 
+## v0.9.0-alpha.3 — Hybrid Page Designer
+
+- Named fixed page roles, explicit page management, reusable layer controls and cover-aware numbering in MathDoc 13.
+
 ## v0.9.0-alpha.2 — Unified Hybrid Publishing Engine
 
 - MathDoc 12 adds ordered, editable A4 fixed pages alongside existing flow content. The shared PDF pipeline publishes the mixed sequence with its front cover.
