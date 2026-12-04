@@ -1,3 +1,10 @@
+## Editable covers and covered PDF export
+
+- Previous RC.7 SHA 3fd9095 failed the WebKit visual box check after padding. The update explicitly preserves NodeSelection on geometry commits. Keep the original acceptance test and check its result on the latest SHA.
+- Cover assets and layer state are now portable in standalone .mathcover and attached MathDoc 11 files. Older PNG-only covers still render. Chromium verifies import and reopening in an isolated browser context plus a two-page covered PDF.
+- Print Edition embeds the cover before body pages in one pdf-lib instance. See PERFORMANCE-PROFILING.md for the 10-page run and its limits. The binding to an editable cover does not yet add chapter covers or other physical sizes.
+- PR #20 stays independent. Do not merge or publish before approval and actual iPad Pro testing.
+
 ## Visual box geometry and print preflight
 
 - Baseline caeddc3 passed CI 47295789523. This follow-up preserves width-only MathDoc 9 and adds MathDoc 10 only for the new minimum-height, title-size, numbering-size and stripe-width properties.

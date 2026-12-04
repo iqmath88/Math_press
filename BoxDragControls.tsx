@@ -76,7 +76,8 @@ export default function BoxDragControls({ editor, position, node, zoom }: {
   const commit = (attribute: Attribute, value: number) => {
     const state = editor.state;
     if (state.doc.nodeAt(position) !== node || node.attrs[attribute] === value) return;
-    editor.view.dispatch(closeHistory(state.tr.setNodeAttribute(position, attribute, value)));
+    const transaction = state.tr.setNodeAttribute(position, attribute, value);
+    editor.view.dispatch(closeHistory(transaction.setSelection(NodeSelection.create(transaction.doc, position))));
   };
 
   const start = (event: PointerEvent<HTMLButtonElement>) => {

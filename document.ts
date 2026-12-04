@@ -1,3 +1,4 @@
+import { readCoverDesign } from "./coverDesign";
 import { boxGeometryFields, readBoxGeometry, readBoxWidth } from "./boxStudio";
 import { MAX_MATHDOC_VERSION } from "./mathDocVersion";
 import {readColumnWidths} from "./layoutStudio";
@@ -109,6 +110,8 @@ export function parseDocument(raw: unknown): MathPressDocument | null {
   const margins = m && [m.top, m.right, m.bottom, m.left].every(n => typeof n === "number" && n >= 0 && n < 60)
     ? m : DEFAULT_PAGE.marginsMm;
   if (d.coverImage !== undefined && (d.schemaVersion < 6 || typeof d.coverImage !== "string" || d.coverImage.length > 12_000_000 || !/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(d.coverImage))) return null;
+  const coverDesign = readCoverDesign(d.coverDesign);
+  if (d.coverDesign !== undefined && (d.schemaVersion < 11 || !coverDesign || !d.coverImage)) return null;
   const pageFrame = readPageFrame(d.pageFrame);
   if (d.pageFrame !== undefined && (!pageFrame || d.schemaVersion < 6)) return null;
   const furniture = readPageFurniture(d.pageFurniture);
@@ -119,7 +122,7 @@ export function parseDocument(raw: unknown): MathPressDocument | null {
   if (d.publishingIdentity !== undefined && !identity) return null;
   return {
     format: "mathpress",
-    schemaVersion: d.schemaVersion === 10 ? 10 : d.schemaVersion === 9 ? 9 : d.schemaVersion === 8 ? 8 : d.schemaVersion === 7 ? 7 : d.schemaVersion === 6 ? 6 : d.schemaVersion === 5 ? 5 : d.schemaVersion === 4 ? 4 : 3,
+    schemaVersion: d.schemaVersion === 11 ? 11 : d.schemaVersion === 10 ? 10 : d.schemaVersion === 9 ? 9 : d.schemaVersion === 8 ? 8 : d.schemaVersion === 7 ? 7 : d.schemaVersion === 6 ? 6 : d.schemaVersion === 5 ? 5 : d.schemaVersion === 4 ? 4 : 3,
     id: d.id,
     title: d.title,
     language: "ar",
@@ -136,6 +139,7 @@ export function parseDocument(raw: unknown): MathPressDocument | null {
     ...(typeof d.numberingStart === "number" && Number.isInteger(d.numberingStart) && d.numberingStart >= 1 && d.numberingStart <= 9999
       ? { numberingStart: d.numberingStart } : {}),
     ...(typeof d.creativeDesign === "string" && designs.some(([id])=>id===d.creativeDesign) ? {creativeDesign:d.creativeDesign} : {}),
+    ...(coverDesign ? { coverDesign } : {}),
     ...(typeof d.coverImage === "string" ? {coverImage:d.coverImage} : {}),
     ...(furniture ? {pageFurniture:furniture} : {}),
     ...(watermark ? {watermark} : {}),
@@ -153,6 +157,8 @@ export const publishingBoxFields = ["frame","font","size","exampleNumber",...adv
 
 /** Protect additions from readers that cannot preserve their attributes. */
 export function protectEducationalDocument(doc: MathPressDocument): MathPressDocument {
+  if (doc.schemaVersion === 11) return doc;
+  if (doc.coverDesign) return { ...doc, schemaVersion: 11 };
   if (doc.schemaVersion === 10) return doc;
   const layoutNodes = [doc.content];
   let hasCustomColumns = false;

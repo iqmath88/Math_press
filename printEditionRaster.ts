@@ -86,6 +86,7 @@ type ExportOptions = {
   last: number;
   dpi: number;
   grayscale: boolean;
+  coverImage?: string;
   signal: AbortSignal;
   onProgress: (done: number) => void;
   onTimings?: (timings: ExportTimings) => void;
@@ -119,6 +120,15 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
   }
   const document = await PDFDocument.create();
   document.setProducer("MathPress Print Edition (raster preview)");
+  if (options.coverImage) {
+    signal.throwIfAborted();
+    const coverStart = performance.now();
+    const cover = await document.embedPng(options.coverImage);
+    signal.throwIfAborted();
+    const page = document.addPage([210 * 72 / 25.4, 297 * 72 / 25.4]);
+    page.drawImage(cover, { x: 0, y: 0, width: page.getWidth(), height: page.getHeight() });
+    timings.embedMs += performance.now() - coverStart;
+  }
   const widthPt = widthMm * 72 / 25.4;
   const heightPt = heightMm * 72 / 25.4;
   const owner = paper.ownerDocument;

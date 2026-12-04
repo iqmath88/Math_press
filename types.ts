@@ -1,3 +1,4 @@
+import type { CoverDesign } from "./coverDesign";
 import type { PageFrame } from "./pageFrame";
 import type {PageFurniture} from "./pageFurniture";
 import type { Watermark } from "./watermark";
@@ -14,7 +15,7 @@ export type PageSettings = {
 
 export type MathPressDocument = {
   format: "mathpress";
-  schemaVersion: 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+  schemaVersion: 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11;
   id: string;
   title: string;
   language: "ar";
@@ -27,6 +28,7 @@ export type MathPressDocument = {
   background: string | null;
   /** Optional independent A4 cover, stored as a portable PNG. */
   coverImage?: string;
+  coverDesign?: CoverDesign;
   numberingStart?: number;
   watermark?: Watermark;
   pageFrame?: PageFrame;

@@ -295,3 +295,14 @@ RC.1 spent a median 59.25 s cloning and preparing fonts for the 200-page 300 DPI
 ## RC.3 persistence batch
 
 This batch changes when IndexedDB writes occur. It coalesces queued work and reads the MathLive draft only when preparing a checkpoint. Use fresh, serial runs against RC.2 and the original performance reference before making a performance claim.
+
+## RC.7 editable cover checkpoint
+
+Chromium 156 on Linux, the same A4 workbook with ten body pages, rasterized at 300 DPI. One observation per build, sequential. Time includes the wait for preview plus the wait for a downloadable PDF. It excludes downloading and validating the output. Both covered files contained eleven A4 pages and passed the body DPI and raster coverage checks.
+
+| Build | Preview | Export until file ready | Combined | Sampled peak JS heap | Sampled browser process-tree RSS |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 3fd9095, with cover | 2.254 s | 4.711 s | 6.965 s | 35.2 MB | 1,139 MB |
+| Single PDF assembly, with cover | 2.188 s | 4.097 s | 6.285 s | 41.2 MB | 1,108 MB |
+
+On the uncovered baseline, preview plus export took 6.306 s. Export instrumentation recorded 1.552 s of HTML cloning, 0.774 s of raster work after cloning and 0.546 s of encoding. On the covered baseline, the old second read/write pass occurs outside the raster timing callback. On the candidate its replacement is included in embed and serialize timing, so those two stage values are not directly comparable. Process-tree RSS includes shared pages and is not unique memory. These samples do not establish a repeatable gain, a memory reduction, or compliance with the four-second target. The 50/100/200-page and device gates remain open.

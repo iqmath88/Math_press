@@ -53,3 +53,11 @@
 - Box geometry gains minimum height, two badge font sizes and side stripe width. The MathDoc 10 boundary prevents a 9-reader from silently dropping these fields. The selected-box interface still uses the existing title selection entry.
 - Smart Print Preflight now reports blank bodies and estimated low image DPI per page, and flags cover/body size differences. These findings are advisory. The existing export blockers still apply. Navigation is to the affected print page. Complete overlap, numbering and offline-resource checks remain open.
 - Cover Studio currently rasterizes attachments at 300 DPI and App stores them as coverImage. Editable cover data linked to a document, expanded paper sizes, cover catalogue and PDF performance benchmarks remain open. No cover migration was introduced in this checkpoint.
+
+## Cover Studio and PDF attachment checkpoint
+
+- The 12 existing cover templates span title bands, editorial layouts, chapter graphics and the grade register. The studio already supports an editable layer stack, photo effects, mathematical geometry and tiled 600-DPI cover export. Its previous attachment boundary reduced these resources to a 300-DPI A4 PNG. A portable editable attachment now preserves those resources in MathDoc 11 alongside the print image. Legacy PNG-only covers remain readable. Standalone .mathcover files share validation with attached designs.
+- Attached designs reopen from the document rather than another document's active cover draft. Cross-context Chromium automation verifies the Arabic text, original image, stored export DPI and editing after portable import.
+- The body exporter inserts the cover into its existing PDF instance. This removes the second PDF load/serialize cycle on covers while retaining tiling and the established A4 cover dimensions. The preview still identifies mismatched cover and body sizes.
+- The nine existing catalogue pages were reviewed visually. In economy mode, some floating-title text crossed the frame border when the background became transparent. The floating title now paints a white knockout over the rule.
+- Open: cover layout redesign and full template audit, larger template library, variable cover sizes, multiple covers, full Preflight, 50–200-page performance and measured peak-memory improvement, WebKit on the final SHA and physical iPad acceptance.

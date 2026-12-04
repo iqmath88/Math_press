@@ -411,3 +411,7 @@ The raster exporter stages one prepared sheet at a time in a same-origin iframe.
 The RC.2 PDF rendering and pagination paths are retained in this batch. RC.2 performance figures and the native Safari printing gate remain open.
 
 RC.3 telemetry includes stylesheet setup, staging FontFaceSet and image-decode waits, html2canvas clone completion, post-clone capture, encoding, embedding and Blob creation. Clone completion includes html2canvas's own font and iframe readiness. Post-clone capture includes style resolution, layout and drawing. `paintMs` and `encodeMs` retain their original inclusive meanings for comparison, so their nested timings are not additive.
+
+## Covered PDF assembly
+
+The stored A4 cover PNG is embedded as the first page of the same pdf-lib document used for the body. The exporter serializes the PDF once. Body page range, numbering, resolution and tile choices are unchanged. The cover is still the 300-DPI attachment rendition in its original colors. Standalone cover export uses the independent DPI selection.

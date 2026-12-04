@@ -2751,3 +2751,7 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
   border-block-start: 2px solid var(--accent);
   pointer-events: none;
 }
+
+.economical-paper .print-sheet .creative-block[data-box-appearance="premium"][data-block-frame="floating"] > .creative-block-label {
+  background: white !important;
+}
