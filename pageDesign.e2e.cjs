@@ -22,6 +22,13 @@ async function run() {
     await commands.getByLabel("ابحث عن أمر").fill("definition");
     await commands.getByLabel("ابحث عن أمر").press("Enter");
     await root.locator('[data-education-block="definition"]').waitFor();
+    await page.keyboard.press("Control+Shift+K");
+    await commands.getByLabel("ابحث عن أمر").fill("undo");
+    await commands.getByLabel("ابحث عن أمر").press("Enter");
+    await root.locator('[data-education-block="definition"]').waitFor({ state: "detached" });
+    await button("إعادة").click();
+    await root.locator('[data-education-block="definition"]').waitFor();
+
     await root.locator("p").first().click();
     await page.keyboard.insertText("درس النشر والطباعة");
     const configure = async () => {

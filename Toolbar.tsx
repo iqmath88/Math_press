@@ -1,6 +1,6 @@
 import { insertIllustration } from "./illustratedPlacement";
 import {layoutPresets} from "./layoutStudio";
-import { studioCommands } from "./studioCommands";
+import { studioCommands, studioEditorCommands } from "./studioCommands";
 import QuickCommands, { type QuickCommand } from "./QuickCommands";
 import { educationBlock, solvedExample } from "./creativeDesign";
 import type {Transaction} from "@tiptap/pm/state";
@@ -8,10 +8,10 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import type { ReactNode, RefObject } from "react";
 import type { Editor } from "@tiptap/react";
 import {
-  Undo2, Redo2, Bold, Italic, Underline, Subscript, Superscript, List, ListOrdered,
-  AlignRight, AlignCenter, AlignLeft, AlignJustify, Table as TableIcon, ImagePlus, Sigma,
-  Highlighter, Palette, SeparatorHorizontal, Quote, Minus, Code2, Eraser, RemoveFormatting,
-  LineChart, Columns2, FilePlus2, FolderOpen, SlidersHorizontal,
+  Bold, Italic, Underline, Subscript, Superscript, List, ListOrdered,
+  AlignRight, AlignCenter, AlignLeft, AlignJustify,
+  Highlighter, Palette, Quote, Minus, Code2, Eraser, RemoveFormatting,
+  Columns2, FilePlus2, FolderOpen, SlidersHorizontal,
   RectangleHorizontal, RectangleVertical, ChevronUp, ChevronDown, FileUp, FileText
 } from "lucide-react";
 import type { PageSettings } from "./types";
@@ -228,24 +228,34 @@ export default function Toolbar({ imagePicker, editor, page, actions, onOpenLate
     setCollapsed(false);
   };
 
-  const studio = studioCommands(actions);
+  const editorCommands = studioEditorCommands({
+    inlineMath: () => {
+      const field = document.activeElement;
+      if (field?.matches("math-field") && editor.view.dom.contains(field)) returnFromMath(field as MathfieldElement);
+      chain().insertMathInline().run();
+    },
+    blockMath: () => chain().insertMathBlock().run(),
+    table: () => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
+    image: () => fileRef.current?.click(),
+    graph: () => onGraph(),
+    pageBreak: () => chain().insertPageBreak().run(),
+    undo: () => chain().undo().run(),
+    redo: () => chain().redo().run(),
+    canUndo: editor.can().undo(),
+    canRedo: editor.can().redo()
+  });
+  const studio = { ...studioCommands(actions), ...editorCommands };
   const commandIcon = (id: keyof typeof studio, size = 24) => {
     const Icon = studio[id].icon;
     return <Icon size={size} />;
   };
   const commands: QuickCommand[] = commandsOpen ? [
-    { label: "معادلة سطرية", keywords: "equation inline math", run: () => { chain().insertMathInline().run(); } },
-    { label: "معادلة مستقلة", keywords: "equation display math", run: () => { chain().insertMathBlock().run(); } },
-    { label: "إدراج جدول", keywords: "table grid", run: () => { chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(); } },
-    { label: "إدراج صورة", keywords: "image photo", run: () => fileRef.current?.click() },
     { label: "إدراج مثلث هندسي", keywords: "shape geometry triangle شكل", run: () => { chain().insertContent({ type: "studioShape", attrs: { kind: "triangle", trianglePreset:"scalene" } }).run(); } },
-    { label: "إدراج رسم بياني", keywords: "graph plot", run: () => onGraph() },
     { label: "إدراج مثال محلول", keywords: "worked solved example", run: () => { chain().insertContent(solvedExample()).run(); } },
     ...([["definition", "تعريف", "definition"], ["law", "قانون", "law formula"], ["exercise", "تمرين", "exercise practice"]] as const)
       .map(([kind, label, keywords]) => ({ label: "إدراج " + label, keywords, run: () => { chain().insertContent(educationBlock(kind)).run(); } })),
-    { label: "إدراج فاصل صفحة", keywords: "page break", run: () => { chain().insertPageBreak().run(); } },
     ...Object.entries(studio).filter(([, command]) => command.available)
-      .map(([id, command]) => ({ label: command.label, keywords: id, run: () => command.run() })),
+      .map(([id, command]) => ({ label: command.label, keywords: "keywords" in command ? command.keywords : id, run: () => command.run() })),
   ] : [];
   return (
     <div className="ribbon no-print">
@@ -284,14 +294,12 @@ export default function Toolbar({ imagePicker, editor, page, actions, onOpenLate
           {designToggle}
           {studio["file.newBlank"].available && <Btn label={studio["file.newBlank"].label} onClick={studio["file.newBlank"].run}>{commandIcon("file.newBlank", 18)}</Btn>}
           {mathTools && <>
-            <Btn label="معادلة سطرية" wide onClick={() => {
-              const field = document.activeElement;
-              if (field?.matches("math-field") && editor.view.dom.contains(field)) returnFromMath(field as MathfieldElement);
-              chain().insertMathInline().run();
-            }}><Sigma size={18} /><span>معادلة</span></Btn>
+            <Btn label={studio["insert.mathInline"].label} wide onClick={studio["insert.mathInline"].run}>
+              {commandIcon("insert.mathInline", 18)}<span>معادلة</span>
+            </Btn>
           </>}
-          <Btn label="تراجع" disabled={!editor.can().undo()} onClick={() => chain().undo().run()}><Undo2 size={18} /></Btn>
-          <Btn label="إعادة" disabled={!editor.can().redo()} onClick={() => chain().redo().run()}><Redo2 size={18} /></Btn>
+          <Btn label="تراجع" disabled={!studio["edit.undo"].available} onClick={studio["edit.undo"].run}>{commandIcon("edit.undo", 18)}</Btn>
+          <Btn label="إعادة" disabled={!studio["edit.redo"].available} onClick={studio["edit.redo"].run}>{commandIcon("edit.redo", 18)}</Btn>
           <Btn label={studio["publish.pdf"].label} wide primary onClick={studio["publish.pdf"].run}>{commandIcon("publish.pdf", 17)}<span>{studio["publish.pdf"].label}</span></Btn>
           {onProperties && <Btn label="خصائص المستند" active={propertiesOpen} onClick={onProperties}>
             <span>خصائص</span>
@@ -419,16 +427,16 @@ export default function Toolbar({ imagePicker, editor, page, actions, onOpenLate
 
           {tab === "insert" && (<>
             {!mathTools && <Group title="معادلات">
-              <Big label="معادلة داخل السطر" text="سطرية" onClick={() => chain().insertMathInline().run()}><Sigma size={24} /></Big>
-              <Big label="معادلة في سطر مستقل" text="كتلة" onClick={() => chain().insertMathBlock().run()}><Sigma size={24} /></Big>
+              <Big label="معادلة داخل السطر" text="سطرية" onClick={studio["insert.mathInline"].run}>{commandIcon("insert.mathInline")}</Big>
+              <Big label="معادلة في سطر مستقل" text="كتلة" onClick={studio["insert.mathBlock"].run}>{commandIcon("insert.mathBlock")}</Big>
               <Big label="إدراج معادلة من مصدر LaTeX" text="من LaTeX" onClick={onOpenLatex}><Code2 size={24} /></Big>
             </Group>}
             <Group title="رسوم">
-              <Big label="رسم بياني أو هندسي" text="رسم" onClick={() => onGraph()}><LineChart size={24} /></Big>
+              <Big label="رسم بياني أو هندسي" text="رسم" onClick={studio["insert.graph"].run}>{commandIcon("insert.graph")}</Big>
             </Group>
             <Group title="جداول وصور">
-              <Big label="إدراج جدول 3×3" text="جدول" onClick={() => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><TableIcon size={24} /></Big>
-              <Big label="إدراج صورة" text="صورة" onClick={() => fileRef.current?.click()}><ImagePlus size={24} /></Big>
+              <Big label="إدراج جدول 3×3" text="جدول" onClick={studio["insert.table"].run}>{commandIcon("insert.table")}</Big>
+              <Big label="إدراج صورة" text="صورة" onClick={studio["insert.image"].run}>{commandIcon("insert.image")}</Big>
 
             </Group>
             <Group title="تخطيط">
@@ -436,7 +444,7 @@ export default function Toolbar({ imagePicker, editor, page, actions, onOpenLate
               <select aria-label="قوالب Layout Studio" value="" onChange={e=>{if(e.target.value)chain().insertColumns(e.target.value).run();}}><option value="">Layout Studio · توزيع المحتوى</option>{layoutPresets.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select>
               {editor.isActive("columns")&&<button type="button" onClick={()=>chain().unwrapColumns().run()}>فك الأعمدة مع حفظ المحتوى</button>}
               <Big label="خط فاصل" text="خط فاصل" onClick={() => chain().setHorizontalRule().run()}><Minus size={24} /></Big>
-              <Big label="فاصل صفحة" text="فاصل صفحة" onClick={() => chain().insertPageBreak().run()}><SeparatorHorizontal size={24} /></Big>
+              <Big label="فاصل صفحة" text="فاصل صفحة" onClick={studio["insert.pageBreak"].run}>{commandIcon("insert.pageBreak")}</Big>
             </Group>
           </>)}
 

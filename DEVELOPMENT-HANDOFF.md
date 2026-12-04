@@ -1,3 +1,9 @@
+## Professional 1.0 — compact ribbon and command follow-up
+
+- Keep RC.6 at c19700c. On RC.7, CI run 47284343342 stopped at compactStudio WebKit with 111 CSS px in landscape. The follow-up scopes scrollbar-gutter suppression and select box normalization to coarse-pointer compact landscape. Diagnostics include the tab list client height, scroll extent and control dimensions. The 110 px assertion remains, and tab controls are checked for a 44 px minimum in both axes.
+- The command registry now covers equation, table, image, graph and page-break insertion and Undo/Redo. The quick-command test exercises Undo from search and Redo from the toolbar against the same edit.
+- PRODUCT-AUDIT.md tracks pending Professional 1.0 work. Check the latest PR #21 CI before the device gate.
+
 ## Professional 1.0 checkpoint — RC.7
 
 - RC.6 remains independent in PR #20. RC.7 recovery commit 38292e3 changes the future-import fixture from the now-supported MathDoc 8 to the shared maximum + 1. The previous WebKit run reached that fixture after passing frame resize and continuous-column PDF checks.
