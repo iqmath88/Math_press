@@ -24,3 +24,13 @@ PR #20 stays in draft pending physical iPad approval.
 | Re-open a project cover | Chromium exports MathDoc 11 and imports it in an isolated browser context, then updates the Arabic text using the restored layer selection. The standalone file uses the same cover schema and includes original artwork. | Chromium verified. WebKit and physical iPad pending. |
 | Covered PDF | Cover Studio E2E checks standalone 300/600 DPI A4 exports and a combined two-page PDF. The ten-page benchmark independently checks the eleven-page A4 result and effective DPI on body raster images. | Chromium verified. Independent body/cover paper sizes remain open. |
 | Speed and memory | PERFORMANCE-PROFILING.md records the covered baseline and candidate using one identical fixture. | Four-second target, repeated measurements, longer fixtures and physical-device memory pending. |
+
+## Hybrid publishing alpha.2 checkpoint
+
+| Gate | Status and scope |
+| --- | --- |
+| Ordered mixed MathDoc and PDF | Passed locally in Chromium for two fixed pages interleaved with four flow sheets and the front cover. Three 150-DPI editions have seven A4 pages each. |
+| Fixed page edit and compatibility | Chromium checks editing a previously imported fixed page, preservation in exported MathDoc 12 and opening in a clean context. MathDoc 11 remains valid without fixed pages. |
+| Other paper sizes and cover types | Not implemented. A4 portrait is required for the mixed pipeline. The fixture has one front cover and no back cover. |
+| WebKit on alpha.2 and physical iPad | Pending verification. The alpha.1 run is a historical comparison only. |
+| PDF performance and memory | Pending verification for hybrid documents. Existing RC.7 measurements used a different fixture and cannot be reused as hybrid performance evidence. |

@@ -1,0 +1,129 @@
+const assert = require("node:assert/strict");
+const { mkdir, readFile } = require("node:fs/promises");
+const { join } = require("node:path");
+const { randomUUID } = require("node:crypto");
+const { chromium, webkit } = require("playwright-core");
+const { PDFDocument } = require("pdf-lib");
+
+const engine = process.argv[2] === "webkit" ? webkit : chromium;
+const url = process.env.MATHPRESS_QA_URL || "http://127.0.0.1:4174/";
+const output = process.env.MATHPRESS_QA_OUTPUT;
+
+const paragraph = text => ({ type: "paragraph", content: [{ type: "text", text }] });
+const fixedPage = (id, text) => ({ type: "fixedPage", attrs: { id, design: {
+  format: "mathpress-free-layout", version: 1, frames: [
+    { id: "background", kind: "shape", value: "", x: 18, y: 22, width: 174, height: 46 },
+    { id: "title", kind: "text", value: text, x: 28, y: 33, width: 153, height: 24 },
+    { id: "equation", kind: "math", value: "2x\\frac{dx}{dt}=\\frac{dA}{dt}", x: 25, y: 90, width: 100, height: 29 }
+  ]
+} } });
+
+(async () => {
+  const browser = await engine.launch(engine === chromium && process.env.MATHPRESS_CHROMIUM ?
+    { executablePath: process.env.MATHPRESS_CHROMIUM } : {});
+  try {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
+    await page.goto(url);
+    const button = name => page.getByRole("button", { name, exact: true });
+    const tab = name => page.getByRole("tab", { name, exact: true });
+    const coverImage = await page.evaluate(() => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 420; canvas.height = 594;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#f3f5fa"; ctx.fillRect(0, 0, 420, 594);
+      ctx.fillStyle = "#193767"; ctx.fillRect(0, 90, 420, 120);
+      ctx.fillStyle = "#ffffff"; ctx.font = "30px serif"; ctx.textAlign = "center";
+      ctx.fillText("تطبيقات التفاضل", 210, 158);
+      return canvas.toDataURL();
+    });
+    const doc = {
+      format: "mathpress", schemaVersion: 12, id: randomUUID(), title: "ملزمة المعدلات المرتبطة", language: "ar", direction: "rtl",
+      page: { size: "A4", orientation: "portrait", marginsMm: { top: 16, right: 16, bottom: 16, left: 16 } },
+      showPageNumbers: true, coverImage, coverDesign: { dpi: 300, draft: {
+        template: "royal", title: "تطبيقات التفاضل", subtitle: "المعدلات المرتبطة", grade: "", teacher: "", school: "",
+        year: "", phone: "", bg: "#f3f5fa", accent: "#193767", ink: "#193767", logo: "", logoSize: 12,
+        logoX: 50, logoY: 8, motif: false, font: "Amiri"
+      } }, updatedAt: new Date().toISOString(),
+      content: { type: "doc", content: [
+        fixedPage("chapter", "الفصل الأول · تطبيقات التفاضل"),
+        paragraph("صفحة التدفق الأولى · المعدل اللحظي والعلاقات بين الكميات"),
+        { type: "mathBlock", attrs: { latex: "A=x^2" } },
+        { type: "pageBreak" },
+        paragraph("صفحة التدفق الثانية · نشتق طرفي المعادلة بالنسبة إلى الزمن"),
+        { type: "mathBlock", attrs: { latex: "\\frac{dA}{dt}=2x\\frac{dx}{dt}" } },
+        { type: "pageBreak" },
+        paragraph("صفحة التدفق الثالثة · التعويض بعد الاشتقاق"),
+        fixedPage("worked-example", "مثال تطبيقي · مساحة المربع"),
+        paragraph("تمرين · احسب معدل تغير المساحة عندما يكون طول الضلع خمسة أمتار.")
+      ] }
+    };
+    await tab("ملف").click();
+    const picker = page.locator('input[accept^=".mathdoc"]');
+    await picker.setInputFiles({ name: "hybrid.mathdoc", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(doc)) });
+    const fixed = page.locator('.editor-source [data-fixed-page="chapter"]');
+    await fixed.getByText("الفصل الأول · تطبيقات التفاضل", { exact: true }).waitFor();
+    await fixed.click();
+    const dialog = page.getByRole("dialog", { name: "مصمم صفحة المستند", exact: true });
+    const grip = dialog.getByRole("button", { name: "تحريك نص", exact: true });
+    await grip.focus();
+    await dialog.getByLabel("نص الإطار").fill("الفصل الأول · المعدلات المرتبطة");
+    await dialog.getByRole("button", { name: "تطبيق الصفحة في المستند", exact: true }).click();
+    await fixed.getByText("الفصل الأول · المعدلات المرتبطة", { exact: true }).waitFor();
+    await dialog.waitFor({ state: "hidden" });
+    const exportMathDoc = button("تصدير المستند كملف قابل للتحرير");
+    if (!await exportMathDoc.isVisible()) await tab("ملف").click();
+    const [editable] = await Promise.all([page.waitForEvent("download"), exportMathDoc.click()]);
+    const exported = JSON.parse(await readFile(await editable.path(), "utf8"));
+    assert.equal(exported.schemaVersion, 12);
+    assert.equal(exported.content.content[0].attrs.design.frames[1].value, "الفصل الأول · المعدلات المرتبطة");
+
+    await button("طباعة / PDF").click();
+    const preview = page.getByRole("region", { name: "معاينة الطباعة" });
+    await preview.getByText("6 صفحة A4", { exact: true }).waitFor();
+    assert.deepEqual(await page.locator(".print-sheet").evaluateAll(sheets =>
+      sheets.map(sheet => sheet.querySelector("[data-fixed-page]")?.getAttribute("data-fixed-page") ?? "flow")),
+      ["chapter", "flow", "flow", "flow", "worked-example", "flow"]);
+    if (output) {
+      await mkdir(output, { recursive: true });
+      await editable.saveAs(join(output, `hybrid-document-${engine.name()}.mathdoc`));
+      await page.screenshot({ path: join(output, `hybrid-preview-${engine.name()}.png`) });
+    }
+    for (const [id, mode] of [["color", "color"], ["gray", "gray"], ["economy", "economy"]]) {
+      if (!output && id !== "color") break;
+      await preview.getByRole("button", { name: "تصدير PDF تجريبي", exact: true }).click();
+      const exportDialog = page.getByRole("dialog", { name: "تصدير PDF نقطي تجريبي" });
+      await exportDialog.getByLabel("الدقة").selectOption("150");
+      await exportDialog.getByLabel("مظهر").selectOption(mode);
+      await exportDialog.getByRole("button", { name: "إنشاء PDF", exact: true }).click();
+      const link = exportDialog.getByRole("link", { name: "تنزيل PDF", exact: true });
+      await link.or(exportDialog.getByRole("alert")).first().waitFor({ timeout: 90000 });
+      assert.deepEqual(await exportDialog.getByRole("alert").allTextContents(), []);
+      const download = page.waitForEvent("download");
+      await link.click();
+      const pdf = await download;
+      const data = await PDFDocument.load(await readFile(await pdf.path()));
+      assert.equal(data.getPageCount(), 7);
+      for (const sheet of data.getPages()) {
+        assert.ok(Math.abs(sheet.getWidth() - 210 * 72 / 25.4) < .2);
+        assert.ok(Math.abs(sheet.getHeight() - 297 * 72 / 25.4) < .2);
+      }
+      if (output) await pdf.saveAs(join(output, `hybrid-${id}-${engine.name()}.pdf`));
+      await exportDialog.getByRole("button", { name: "إغلاق", exact: true }).click();
+    }
+    const fresh = await browser.newPage({ viewport: { width: 1280, height: 950 } });
+    await fresh.goto(url);
+    await fresh.getByRole("tab", { name: "ملف", exact: true }).click();
+    await fresh.locator('input[accept^=".mathdoc"]').setInputFiles({
+      name: "restored-hybrid.mathdoc", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(exported))
+    });
+    await fresh.locator('.editor-source [data-fixed-page="chapter"]').getByText("الفصل الأول · المعدلات المرتبطة", { exact: true }).waitFor();
+    assert.equal(await fresh.locator('.editor-source [data-fixed-page]').count(), 2);
+    const gallery = fresh.getByRole("button", { name: "القوالب", exact: true });
+    if (await gallery.getAttribute("aria-expanded") !== "true") await gallery.click();
+    await fresh.getByRole("button", { name: "استوديو الأغلفة الاحترافية", exact: true }).click();
+    await fresh.getByRole("dialog", { name: "استوديو الأغلفة", exact: true }).locator(".cover-art svg text")
+      .filter({ hasText: "تطبيقات التفاضل" }).waitFor({ state: "attached" });
+    await fresh.close();
+    console.log(engine.name(), "mixed document round-trip, editable cover and physical A4 PDF passed");
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

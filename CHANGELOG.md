@@ -1,5 +1,9 @@
 # سجل تغييرات MathPress
 
+## v0.9.0-alpha.2 — Unified Hybrid Publishing Engine
+
+- MathDoc 12 adds ordered, editable A4 fixed pages alongside existing flow content. The shared PDF pipeline publishes the mixed sequence with its front cover.
+
 ## v0.9.0-alpha.1 — Hybrid Educational Publishing Studio
 
 - Experimental A4 design surface with editable text and equation frames and portable .mathpage files.

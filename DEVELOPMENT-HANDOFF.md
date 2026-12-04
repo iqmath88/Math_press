@@ -566,3 +566,7 @@ WebKit draft CI previously placed a freehand drawing outside the tapped step. Th
 ### Publishing gate follow-up
 
 Print Preflight now attaches missing image and page overflow errors to the affected page, with a jump to that page. Existing print resource blockers are preserved and low-DPI/cover-size notices remain advisory. Further contrast, numbering and overlap checks remain open.
+
+## Unified Hybrid Publishing Engine · alpha.2
+
+Base remains PR #21 at 98c84d9, stacked under PR #22. Baseline CI passed for both branches (47309168302 and 47309526701). The new root-only fixedPage atom participates in ordinary storage, history and PDF ordering. The test artifact represents two fixed pages, four flow pages and one editable front cover. See the acceptance matrix for pending print and manual-device gates. Roll back to the verified alpha.1 preview if needed; keep any MathDoc 12 backups for reopening in alpha.2 because older readers intentionally reject them.

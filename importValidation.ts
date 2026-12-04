@@ -1,3 +1,4 @@
+import { readFreeLayout } from "./freeLayout";
 import { boxGeometryFields, readBoxGeometry, readBoxWidth } from "./boxStudio";
 import {readColumnWidths} from "./layoutStudio";
 import { readIllustrationStyle } from "./illustrationStyle";
@@ -47,8 +48,15 @@ export function validateImportedContent(input: unknown, preserve = false): JSONC
   try {
     const raw = clean(input) as JSONContent;
     if (!raw || raw.type !== "doc" || !Array.isArray(raw.content)) return null;
-    const check = (node: JSONContent) => {
+    const sectionIds = new Set<string>();
+    const check = (node: JSONContent, depth = 0) => {
       const attrs = node.attrs;
+      if (node.type === "fixedPage") {
+        if (depth !== 1 || typeof attrs?.id !== "string" || !/^[a-z0-9-]{1,64}$/i.test(attrs.id) ||
+          sectionIds.has(attrs.id) || !readFreeLayout(attrs.design) || node.content?.length)
+          throw new Error("Invalid fixed-layout page");
+        sectionIds.add(attrs.id);
+      }
       if (node.type === "inkDrawing" && (!attrs || !validInk(attrs.strokes) ||
           typeof attrs.caption !== "string" || attrs.caption.length > 120 ||
           typeof attrs.widthMm !== "number" || !Number.isFinite(attrs.widthMm) || attrs.widthMm < 20 || attrs.widthMm > 190))
@@ -82,7 +90,7 @@ export function validateImportedContent(input: unknown, preserve = false): JSONC
         if (mark.attrs.fontFamily && !/^[\p{L}\p{N}\s,'"-]{1,100}$/u.test(String(mark.attrs.fontFamily))) mark.attrs.fontFamily = null;
         if (mark.attrs.fontSize && !/^\d{1,3}(?:\.\d{1,2})?$/.test(String(mark.attrs.fontSize))) mark.attrs.fontSize = null;
       }
-      node.content?.forEach(check);
+      node.content?.forEach(child => check(child, depth + 1));
     };
     check(raw);
     schema ??= getSchema(buildExtensions());

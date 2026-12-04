@@ -25,6 +25,7 @@ export function findPrintIssues(paper: HTMLElement, usableHeightMm: number): str
   const right = box.right - parseFloat(css.paddingRight);
   const maxHeight = usableHeightMm * 96 / 25.4;
   const tooWide = (element: Element) => {
+    if (element.closest(".fixed-page")) return false;
     const rect = element.getBoundingClientRect();
     return rect.left < left - 2 || rect.right > right + 2 || element.scrollWidth > element.clientWidth + 2;
   };
@@ -122,6 +123,10 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
       if (!active) return;
       setPages(result.pages);
       const warnings = findPrintIssues(element, usableHeightMm);
+      if (target.querySelector(".print-sheet-fixed") && (width !== 210 || height !== 297))
+        warnings.push("تتطلب صفحات التصميم الثابتة ورق A4 عمودياً. أعد مقاس الورق قبل تصدير PDF.");
+      if ([...target.querySelectorAll(".fixed-frame")].some(frame => frame.scrollWidth > frame.clientWidth + 2 ||
+        frame.scrollHeight > frame.clientHeight + 2)) warnings.push("يتجاوز محتوى إطار حدود صفحة التصميم. وسّع الإطار قبل تصدير PDF.");
       if (result.overflow && !target.querySelector(".print-sheet-overflow")) warnings.push("توجد كتلة يتعذر تقسيمها ضمن مساحة صفحة واحدة.");
       if (resourceResults.some(result => result.status === "rejected")) warnings.push("تعذر تحميل بعض موارد الطباعة.");
       if ([...document.fonts].some(font => font.status === "error")) warnings.push("تعذر تحميل بعض خطوط الطباعة.");

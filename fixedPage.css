@@ -1,0 +1,18 @@
+.fixed-page {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 210 / 297;
+  container-type: inline-size;
+  background: #fff;
+  color: #14243a;
+}
+.editor-source .fixed-page { width: min(100%, 420px); margin: 1rem auto; outline: 1px solid #859ab6; cursor: pointer; }
+.editor-source .fixed-page.ProseMirror-selectednode { outline: 2px solid #375f9d; }
+.fixed-frame { position: absolute; box-sizing: border-box; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 2.15cqw; line-height: 1.45; }
+.fixed-frame[data-frame-kind=shape] { background: #e7f0fb; border: 1px solid #375f9d; }
+.fixed-frame math-field { border: 0; background: transparent; pointer-events: none; }
+.economical-paper .fixed-frame[data-frame-kind=shape] { background: white; border-color: #333; }
+.print-sheet-fixed .fixed-page { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
+.print-sheet-fixed > :is(.paper-header,.pg-footer,.page-watermark) { display: none; }
+.fixed-page-studio { width: min(96vw, 1200px); max-height: 95dvh; overflow: auto; }
+.fixed-page-studio .free-layout { min-height: 0; }

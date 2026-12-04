@@ -6,8 +6,10 @@ const empty: FreeLayout = { format: "mathpress-free-layout", version: 1, frames:
 const labels = { text: "نص", math: "معادلة", shape: "مستطيل" };
 type Gesture = { id: number; frame: Frame; x: number; y: number; scale: number };
 
-export default function FreeLayoutStudio() {
-  const [design, setDesign] = useState(empty);
+export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: {
+  initial?: FreeLayout; onApply?: (design: FreeLayout) => void; onClose?: () => void;
+}) {
+  const [design, setDesign] = useState(initial);
   const [past, setPast] = useState<FreeLayout[]>([]);
   const [selected, setSelected] = useState<string>();
   const [zoom, setZoom] = useState(65);
@@ -43,7 +45,10 @@ export default function FreeLayoutStudio() {
     <header className="free-controls">
       <h1>مصمم الصفحة</h1>
       <bdi>MathPress {import.meta.env.VITE_APP_VERSION} · {import.meta.env.VITE_APP_BUILD}</bdi>
-      <a href={import.meta.env.BASE_URL}>محرر المستندات</a>
+      {onApply
+        ? <><button type="button" onClick={() => onApply(design)}>تطبيق الصفحة في المستند</button>
+          <button type="button" onClick={onClose}>إلغاء</button></>
+        : <a href={import.meta.env.BASE_URL}>محرر المستندات</a>}
       {Object.entries(labels).map(([kind, label]) => <button key={kind} type="button" onClick={() => add(kind as Frame["kind"])}>إضافة {label}</button>)}
       <button type="button" disabled={!past.length} onClick={() => { setDesign(past[past.length-1]); setPast(past.slice(0,-1)); }}>تراجع</button>
       <label>تكبير <input type="range" min={30} max={100} value={zoom} onChange={event => setZoom(+event.target.value)}/></label>
@@ -63,7 +68,7 @@ export default function FreeLayoutStudio() {
           commit(next); setSelected(undefined); setError("");
         } catch { setError("تعذر فتح تصميم الصفحة. احتُفظ بالصفحة الحالية."); }
       }}/></label>
-      <button type="button" onClick={() => window.print()}>طباعة الصفحة</button>
+      {!onApply && <button type="button" onClick={() => window.print()}>طباعة الصفحة</button>}
       {error && <p role="alert">{error}</p>}
     </header>
     <div className="free-workspace">

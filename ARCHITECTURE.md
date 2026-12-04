@@ -66,3 +66,9 @@ The editor mounts after IndexedDB bootstrap. Revision checks and active-document
 ## Experimental fixed-page surface
 
 The development entry at `?studio=free-layout` mounts independently from TipTap. Version 1 of the `.mathpage` format stores stable frame IDs, editable Arabic text or LaTeX, and integer millimeter geometry within an A4 safe area. Pointer gestures preview locally and commit once. The editor and browser printing use the same page and frame tree. The route is limited to the 0.9 alpha branch and does not change MathDoc 11 or load or write the document database. Cross-document placement, anchoring, wrapping, layers and grouping still require verified integration.
+
+## Hybrid document boundary (alpha.2)
+
+A `fixedPage` atom in the root TipTap content sequence is the authoritative order boundary. Existing flow blocks stay in TipTap; the atom stores a stable section ID and a validated MathPage payload. MathDoc 12 is required for the atom, and ordinary MathDoc 11 documents retain their existing format. The editor opens the same Free Layout surface in a temporary draft and commits an insertion or update in one transaction.
+
+The existing print paginator starts and ends a dedicated sheet at each fixed-page atom. The print edition consumes the same sheets and embeds any existing front cover in the same PDF. Fixed pages are restricted to A4 portrait. They count in the document sequence but use no flowing furniture or separate watermark. Other sizes, additional covers, explicit numbering policies, asset frames, shared layering and anchors remain future integration work.

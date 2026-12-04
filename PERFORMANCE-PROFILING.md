@@ -306,3 +306,7 @@ Chromium 156 on Linux, the same A4 workbook with ten body pages, rasterized at 3
 | Single PDF assembly, with cover | 2.188 s | 4.097 s | 6.285 s | 41.2 MB | 1,108 MB |
 
 On the uncovered baseline, preview plus export took 6.306 s. Export instrumentation recorded 1.552 s of HTML cloning, 0.774 s of raster work after cloning and 0.546 s of encoding. On the covered baseline, the old second read/write pass occurs outside the raster timing callback. On the candidate its replacement is included in embed and serialize timing, so those two stage values are not directly comparable. Process-tree RSS includes shared pages and is not unique memory. These samples do not establish a repeatable gain, a memory reduction, or compliance with the four-second target. The 50/100/200-page and device gates remain open.
+
+## Hybrid alpha.2
+
+The seven-page mixed fixture checks page order, dimensions and successful output in three print modes. It is not a benchmark of PDF throughput or memory. Existing RC.7 time and memory measurements remain historical, pending a controlled hybrid benchmark.

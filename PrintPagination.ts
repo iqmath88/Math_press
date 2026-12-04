@@ -466,7 +466,13 @@ export function paginateForPrint(
       const needed = child.getBoundingClientRect().height + next.getBoundingClientRect().height;
       if (needed <= body!.clientHeight * zoom && body!.lastElementChild!.getBoundingClientRect().bottom + needed > limit) newSheet();
     }
-    if (block.matches(".creative-block")) placeCreativeBlock(block);
+    if (block.matches("[data-fixed-page]")) {
+      if (body!.childElementCount) newSheet();
+      body!.closest(".print-sheet")?.classList.add("print-sheet-fixed");
+      body!.append(block);
+      pendingBreak = true;
+    }
+    else if (block.matches(".creative-block")) placeCreativeBlock(block);
     else if (block.tagName === "P") placeParagraph(block);
     else if (block instanceof HTMLTableElement) placeTable(block);
     else if (block instanceof HTMLOListElement || block instanceof HTMLUListElement) placeList(block);

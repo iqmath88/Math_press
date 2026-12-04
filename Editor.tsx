@@ -1,3 +1,5 @@
+import { lazy, Suspense } from "react";
+import { readFreeLayout, type FreeLayout } from "./freeLayout";
 import BoxDragControls from "./BoxDragControls";
 import ColumnDivider from "./ColumnDivider";
 import AcademicBandView from "./AcademicBandView";
@@ -78,6 +80,8 @@ function isMediaSelection(selection: Selection) {
   return selection instanceof NodeSelection && ["image", "studioShape", "graph", "inkDrawing"].includes(selection.node.type.name);
 }
 
+const FreeLayoutStudio = lazy(() => import("./FreeLayoutStudio"));
+
 export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIdentity, onStyles, onNumberStart, onNotice, actions }: Props) {
   const m = doc.page.marginsMm;
   const landscape = doc.page.orientation === "landscape";
@@ -146,6 +150,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
   const [, refreshCreativeSelection] = useState(0);
   const [properties, setProperties] = useState(false);
   const [showMargins, setShowMargins] = useState(false);
+  const [fixedPage, setFixedPage] = useState<{ design?: FreeLayout; source: DocumentNode; position: number; id?: string }>();
   const printOrigin = useRef<{ block: Element | null; offset: number; x: number; y: number; stageX: number; stageY: number } | null>(null);
 
   const editor = useEditor({
@@ -156,6 +161,16 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
       handleClick: (view,_pos,event) => {
         const target = event.target instanceof Element ? event.target : null;
         if (!target || !view.dom.contains(target)) return false;
+        const fixed = target.closest("[data-fixed-page]");
+        if (fixed instanceof HTMLElement) {
+          const position = view.posAtDOM(fixed, 0);
+          const node = view.state.doc.nodeAt(position);
+          if (node?.type.name === "fixedPage") {
+            const design = readFreeLayout(node.attrs.design);
+            if (design) setFixedPage({ design, position, id: node.attrs.id, source: view.state.doc });
+            return true;
+          }
+        }
         const label = target.closest(".creative-block-label");
         const box = label?.parentElement;
         if (box?.matches("section[data-education-block]")) {
@@ -666,6 +681,24 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
   return (
     <>
       <style>{styleSheet}</style>
+      {fixedPage && <div className="modal-backdrop no-print">
+        <section className="modal fixed-page-studio" role="dialog" aria-modal="true" aria-label="مصمم صفحة المستند">
+          <Suspense fallback={<p>جارٍ تحميل مصمم الصفحة…</p>}>
+            <FreeLayoutStudio initial={fixedPage.design} onClose={() => setFixedPage(undefined)} onApply={design => {
+              const state = editor.state;
+              if (state.doc !== fixedPage.source) {
+                onNotice("تغيّر المستند أثناء التصميم. احفظ الصفحة كملف MathPage قبل إعادة المحاولة.");
+                return;
+              }
+              const { position, id } = fixedPage;
+              const tr = id ? state.tr.setNodeAttribute(position, "design", design)
+                : state.tr.insert(position, state.schema.nodes.fixedPage.create({ id: crypto.randomUUID(), design }));
+              editor.view.dispatch(closeHistory(tr));
+              setFixedPage(undefined);
+            }}/>
+          </Suspense>
+        </section>
+      </div>}
       {printOptions && <PrintPreview paper={paperRef} editor={editor} options={printOptions}
         onChange={setPrintOptions} documentName={doc.title} paperSize={doc.page.size} paperGeometry={{ width: paperWidth, height: paperHeight, ...m }}
         watermark={doc.watermark} coverImage={doc.coverImage}
@@ -732,6 +765,14 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
               <option value="width">ملاءمة العرض</option><option value="page">صفحة كاملة</option>
               {[.5, .75, 1, 1.25, 1.5, 2].map(value => <option key={value} value={value}>{value * 100}%</option>)}
             </select></label>
+            <button type="button" onClick={() => {
+              if (doc.page.size !== "A4" || doc.page.orientation !== "portrait") {
+                onNotice("يتطلب إدراج صفحة التصميم مستند A4 عمودياً.");
+                return;
+              }
+              const { doc: source, selection: { $from } } = editor.state;
+              setFixedPage({ source, position: $from.depth ? $from.after(1) : $from.pos });
+            }}>إدراج صفحة تصميم ثابتة</button>
             <button type="button" onClick={() => setShowPages(v => !v)} aria-pressed={showPages}>لوحة الصفحات</button>
             <button type="button" onClick={() => setFocusMode(true)}>وضع التركيز</button>
             <button type="button" onClick={() => { void toggleFullscreen(); }}>ملء الشاشة</button>

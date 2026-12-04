@@ -14,3 +14,19 @@ it("rejects incompatible versions, duplicate IDs and outside-page frames", () =>
   expect(readFreeLayout({ ...design, frames: [item, item] })).toBeNull();
   expect(readFreeLayout({ ...design, frames: [{ ...item, x: 160 }] })).toBeNull();
 });
+
+it("protects ordered fixed pages with MathDoc 12 while leaving old flowing content intact", async () => {
+  const { createDocument, parseDocument, protectEducationalDocument } = await import("./document");
+  const { validateImportedContent } = await import("./importValidation");
+  const flow = { type: "paragraph" };
+  const fixed = { type: "fixedPage", attrs: { id: "opener", design } };
+  const source = { ...createDocument("mixed"), schemaVersion: 11 as const,
+    content: { type: "doc", content: [flow, fixed, flow] } };
+  expect(parseDocument(source)).toBeNull();
+  const saved = protectEducationalDocument(source);
+  expect(saved.schemaVersion).toBe(12);
+  expect(parseDocument(saved)?.content).toEqual(source.content);
+  expect(validateImportedContent(source.content, true)?.content?.[1]).toEqual(fixed);
+  expect(validateImportedContent({ type: "doc", content: [fixed, fixed] }, true)).toBeNull();
+  expect(protectEducationalDocument({ ...source, content: { type: "doc", content: [flow] } }).schemaVersion).toBe(11);
+});
