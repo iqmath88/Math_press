@@ -1,3 +1,4 @@
+import {MAX_MATHDOC_VERSION} from "./mathDocVersion";
 import { describe, expect, it } from "vitest";
 import { createDocument, protectEducationalDocument, parseDocument } from "./document";
 
@@ -16,7 +17,7 @@ describe("MathPress document model", () => {
     expect(parseDocument({ format: "other", schemaVersion: 2 })).toBeNull();
     expect(parseDocument({ format: "mathpress", schemaVersion: 2, id: "a", title: "t", content: [] })).toBeNull();
     expect(parseDocument(null)).toBeNull();
-    expect(parseDocument({ format: "mathpress", schemaVersion: 9, id: "a", title: "t", content: {} })).toBeNull();
+    expect(parseDocument({ format: "mathpress", schemaVersion: MAX_MATHDOC_VERSION + 1, id: "a", title: "t", content: {} })).toBeNull();
   });
 
   it("migrates v1 documents to the current format without losing text or LaTeX", () => {

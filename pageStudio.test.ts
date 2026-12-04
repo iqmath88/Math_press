@@ -1,3 +1,4 @@
+import {MAX_MATHDOC_VERSION} from "./mathDocVersion";
 import {paperDimensions} from "./types";
 import {describe,expect,it} from "vitest";
 import {createDocument,parseDocument,protectEducationalDocument} from "./document";
@@ -29,6 +30,6 @@ describe("page studio MathDoc compatibility",()=>{
     expect(parseDocument(original)).toEqual(original);
     expect(parseDocument({...original,watermark:{...defaultWatermark,value:"مراجعة"}})).toBeNull();
     expect(parseDocument({...original,schemaVersion:6,watermark:{...defaultWatermark,kind:"image",value:"https://other.invalid/logo.png"}})).toBeNull();
-    expect(parseDocument({...original,schemaVersion: 9})).toBeNull();
+    expect(parseDocument({...original,schemaVersion: MAX_MATHDOC_VERSION + 1})).toBeNull();
   });
 });

@@ -41,3 +41,9 @@
 | الرياضيات وأدوات المدرس | تبقى اختبارات MathLive الحالية ضمن CI. | قبول مسارات المدرس وبنك المحتوى على عينات استخدام فعلية. |
 | الطباعة وPreflight | يحافظ التغيير على إعدادات PDF وتجزئة الرسم الحالية. | فاحص الموارد والهندسة، قياسات زمن وذاكرة PDF وجودته، مضاهـاة PDF مع المعاينة وكتالوج الأغلفة. |
 | التوافق وسهولة الاستخدام | قياس Chromium للشريط في وضعَي محاكاة الجهاز. | إمكانية الوصول على الجهاز، قياسات المستخدمين وSUS، بيانات الأداء، وتسلسل اعتماد RC.6 ثم RC.7. |
+
+## Creative & Publishing Engine continuation
+
+- CI 47291819580 passed on b36c791. RC.6 stays at c19700c.
+- Phase A delivers the first width and padding controls, history, portable layout and saved styles. The visualBox E2E covers editing, preview and MathDoc. The control moves during the gesture, and the box reflows on release.
+- Phase A still needs reordering, the remaining geometry controls, and the 23-box color/grayscale/economy catalogue. Phase B advanced media/layout, C editable covers, D preflight and PDF performance, E projects, F remaining commands, G chapters, and H–J usability, device and release acceptance remain open.

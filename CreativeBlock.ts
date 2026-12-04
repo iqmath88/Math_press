@@ -1,3 +1,4 @@
+import { readBoxWidth } from "./boxStudio";
 import { Node, mergeAttributes } from "@tiptap/core";
 import { blockMark, blockLabel, blockFonts, blockFrames } from "./creativeDesign";
 
@@ -21,6 +22,8 @@ export const CreativeBlock = Node.create({
       background: {default:null,parseHTML:el=>el.dataset.blockBackground ?? null,renderHTML:attrs=>
         typeof attrs.background==="string" && /^#[\da-f]{6}$/i.test(attrs.background)
           ? {"data-block-background":attrs.background,style:`--block-background:${attrs.background}`} : {}},
+      widthPct: {default:null,parseHTML:el=>readBoxWidth(Number(el.dataset.boxWidth)),renderHTML:attrs=>
+        readBoxWidth(attrs.widthPct) === null ? {} : {"data-box-width":attrs.widthPct,style:`--box-width:${attrs.widthPct}%`}},
       padding: {default:null,parseHTML:el=>el.dataset.blockPadding ? Number(el.dataset.blockPadding) : null,renderHTML:attrs=>
         Number.isInteger(attrs.padding) && attrs.padding >= 0 && attrs.padding <= 48
           ? {"data-block-padding":attrs.padding,style:`--block-padding:${attrs.padding}px`} : {}},

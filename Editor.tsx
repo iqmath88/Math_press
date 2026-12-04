@@ -1,3 +1,4 @@
+import BoxDragControls from "./BoxDragControls";
 import ColumnDivider from "./ColumnDivider";
 import AcademicBandView from "./AcademicBandView";
 import { furnitureTextStyle } from "./pageFurnitureTypography";
@@ -952,6 +953,9 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
               {doc.pageFurniture?.headerEnd && <span className="furniture-trail" style={furnitureTextStyle(doc.pageFurniture.typography?.headerEnd)}>{doc.pageFurniture.headerEnd}</span>}
             </div>}
             <EditorContent editor={editor} />
+            {!focusMode && !printOptions && selected && editor.state.selection instanceof NodeSelection &&
+              editor.state.selection.node.type.name === "educationBlock" &&
+              <BoxDragControls key={selected.pos} editor={editor} position={selected.pos} node={selected.node} zoom={zoom}/>}
             {!focusMode && !printOptions && currentLayout && Array.from({length:currentLayout.node.childCount-1},(_,index)=>
               <ColumnDivider key={index} index={index} editor={editor} node={currentLayout.node} position={currentLayout.pos} zoom={zoom}/>)}
           </div>

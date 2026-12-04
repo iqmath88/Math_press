@@ -2705,3 +2705,21 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
     line-height: normal;
   }
 }
+
+.creative-block[data-box-width] {
+  inline-size: var(--box-width);
+  max-inline-size: 100%;
+}
+.box-drag-overlay { display: contents; }
+.box-drag-grip {
+  position: absolute;
+  z-index: 5;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+  background: var(--studio-glass, white);
+  border: 1px solid var(--accent);
+  color: var(--studio-text, #193c6b);
+  cursor: ew-resize;
+}

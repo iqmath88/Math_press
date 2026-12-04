@@ -1,3 +1,9 @@
+## Creative & Publishing Engine — Visual Box Studio
+
+- The accepted baseline was b36c791 with full CI 47291819580. Keep RC.6 independent at c19700c and PR #21 in draft.
+- Width and padding now have contextual handles. Custom width is saved as 40–100% of the containing block and requires MathDoc 9. Past documents keep their existing version rules. The renderer and saved-style gallery use the persisted values.
+- Run visualBox.e2e.cjs in Chromium and WebKit, then keep the full workflow gate. See PRODUCT-AUDIT.md for open phases.
+
 ## Professional 1.0 — compact ribbon and command follow-up
 
 - Keep RC.6 at c19700c. On RC.7, CI run 47284343342 stopped at compactStudio WebKit with 111 CSS px in landscape. The follow-up scopes scrollbar-gutter suppression and select box normalization to coarse-pointer compact landscape. Diagnostics include the tab list client height, scroll extent and control dimensions. The 110 px assertion remains, and tab controls are checked for a 44 px minimum in both axes.

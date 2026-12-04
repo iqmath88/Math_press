@@ -14,3 +14,12 @@
 - Two- and three-column layouts use exact integer fractions on a 10,000-point scale with a 10% minimum per column. Only neighboring tracks change. Existing presets remain available; selecting one clears the custom widths.
 - Custom widths require MathDoc 8 so earlier readers reject rather than flatten them. Documents without custom widths keep the existing format rules.
 - Box editing, floating layout, multipage columns, layer and chapter work, full performance and device acceptance remain open.
+
+## Visual Box Studio 3.0 checkpoint
+
+| Requirement | Status |
+| --- | --- |
+| Width and padding | Contextual grips use pointer capture and keyboard arrows. A guide follows the drag. The document receives one transaction on release. |
+| Print and portable designs | The editor and print share the box renderer. Custom width requires MathDoc 9 so older readers reject the file before silently dropping geometry. Padding uses the existing field. Saved styles retain both values. |
+| Automatic height | Kept for all boxes. Badge, minimum-height and sidebar handles, drag reordering and snapping remain open. |
+| Physical acceptance | iPad Pro touch, Apple Pencil, VoiceOver and long Arabic documents still require device testing. |

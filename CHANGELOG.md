@@ -2,6 +2,8 @@
 
 ## v0.8.0-rc.7 — Visual Design Studio (development)
 
+- مقابض سياقية لعرض الصندوق التعليمي وحشوته مع التراجع والإعادة. يحفظ MathDoc 9 العرض المخصص ويظل فتح الإصدارات القديمة مدعوماً.
+
 - توحيد حد قبول MathDoc واختبار رفض الإصدار التالي مع إبقاء المستند الحالي.
 - مداخل للتأليف والتصميم والنشر في الشريط الحالي، وسجل مشترك لأوامر الحفظ والتصدير وتصميم الصفحة.
 - Preserve frame geometry across zoom and add continuous, bounded resizing for two- and three-column layouts. Custom ratios are stored in MathDoc 8.
