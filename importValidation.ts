@@ -1,4 +1,4 @@
-import { readBoxWidth } from "./boxStudio";
+import { boxGeometryFields, readBoxGeometry, readBoxWidth } from "./boxStudio";
 import {readColumnWidths} from "./layoutStudio";
 import { readIllustrationStyle } from "./illustrationStyle";
 import { validInk } from "./InkDrawing";
@@ -60,6 +60,8 @@ export function validateImportedContent(input: unknown, preserve = false): JSONC
       if (node.type === "columns" && attrs?.widths != null && !readColumnWidths(attrs.widths,node.content?.length)) throw new Error("Invalid column widths");
       if (node.type === "educationBlock" && attrs?.widthPct != null && readBoxWidth(attrs.widthPct) === null)
         throw new Error("Invalid educational box width");
+      if (node.type === "educationBlock" && boxGeometryFields.some(field => attrs?.[field] != null &&
+        readBoxGeometry(field, attrs[field]) === null)) throw new Error("Invalid educational box geometry");
       if (attrs) {
         if (["graph", "image", "studioShape"].includes(node.type ?? "")) {
           if (attrs.heightMm != null && (typeof attrs.heightMm !== "number" || !Number.isFinite(attrs.heightMm) || attrs.heightMm < 5 || attrs.heightMm > 400))

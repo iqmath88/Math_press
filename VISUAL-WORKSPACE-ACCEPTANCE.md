@@ -23,3 +23,9 @@
 | Print and portable designs | The editor and print share the box renderer. Custom width requires MathDoc 9 so older readers reject the file before silently dropping geometry. Padding uses the existing field. Saved styles retain both values. |
 | Automatic height | Kept for all boxes. Badge, minimum-height and sidebar handles, drag reordering and snapping remain open. |
 | Physical acceptance | iPad Pro touch, Apple Pencil, VoiceOver and long Arabic documents still require device testing. |
+
+## Geometry and ordering follow-up
+
+- The minimum-height grip and precision panel preserve automatic growth. The panel also stores title badge font size, number badge font size, and stripe width. Documents using these four fields require MathDoc 10. MathDoc 9 remains readable and width-only edits keep its existing version rule.
+- Dragging or pressing Up/Down on the move grip reorders adjacent boxes in the same parent. It stops at different node types and does not transfer content across columns or containers.
+- The Chromium visual box test covers width, padding, minimum height, reordering, undo and print round-trip. The catalogue script verifies all 23 kinds in three A4 exports. Cross-container dragging, dedicated badge resizing handles, smart alignment, and physical iPad acceptance remain open.

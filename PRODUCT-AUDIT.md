@@ -47,3 +47,9 @@
 - CI 47291819580 passed on b36c791. RC.6 stays at c19700c.
 - Phase A delivers the first width and padding controls, history, portable layout and saved styles. The visualBox E2E covers editing, preview and MathDoc. The control moves during the gesture, and the box reflows on release.
 - Phase A still needs reordering, the remaining geometry controls, and the 23-box color/grayscale/economy catalogue. Phase B advanced media/layout, C editable covers, D preflight and PDF performance, E projects, F remaining commands, G chapters, and H–J usability, device and release acceptance remain open.
+
+## Visual Box Completion and printing checkpoint
+
+- Box geometry gains minimum height, two badge font sizes and side stripe width. The MathDoc 10 boundary prevents a 9-reader from silently dropping these fields. The selected-box interface still uses the existing title selection entry.
+- Smart Print Preflight now reports blank bodies and estimated low image DPI per page, and flags cover/body size differences. These findings are advisory. The existing export blockers still apply. Navigation is to the affected print page. Complete overlap, numbering and offline-resource checks remain open.
+- Cover Studio currently rasterizes attachments at 300 DPI and App stores them as coverImage. Editable cover data linked to a document, expanded paper sizes, cover catalogue and PDF performance benchmarks remain open. No cover migration was introduced in this checkpoint.

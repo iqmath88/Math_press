@@ -1,4 +1,4 @@
-import {boxPalettes,premiumBox,readBoxWidth} from "./boxStudio";
+import {boxPalettes,premiumBox,readBoxWidth,boxGeometry,boxGeometryFields,readBoxGeometry} from "./boxStudio";
 import { createPortal } from "react-dom";
 import { useState, type CSSProperties } from "react";
 import { blockMark, blockLabel, blockTypes, blockFonts, blockFrames } from "./creativeDesign";
@@ -10,6 +10,7 @@ function styleAttributes(attrs: Record<string, unknown>) {
   const color = (value: unknown) => typeof value === "string" && /^#[\da-f]{6}$/i.test(value) ? value : null;
   const length = (value: unknown, max: number) => typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= max ? value : null;
   return {
+    ...Object.fromEntries(boxGeometryFields.map(field => [field, readBoxGeometry(field, attrs[field])])),
     headingColor:color(attrs.headingColor),
     headingFinish:attrs.headingFinish==="gradient"?"gradient":null,
     appearance: attrs.appearance==="premium"?"premium":null,
@@ -184,6 +185,11 @@ export default function BlockStyleLibrary({ open, setOpen, dock, selected, inser
               "--block-accent": style.attrs.accent ?? undefined,
               "--box-heading":style.attrs.headingColor??undefined,
               "--block-background": style.attrs.background ?? undefined,
+              ...Object.fromEntries(boxGeometryFields.flatMap(field => {
+                const value = style.attrs[field];
+                const { property, unit } = boxGeometry[field];
+                return value == null ? [] : [[property, `${value}${unit}`]];
+              })),
               "--box-width": style.attrs.widthPct != null ? `${style.attrs.widthPct}%` : undefined,
               "--block-padding": style.attrs.padding != null ? `${style.attrs.padding}px` : undefined,
               "--block-radius": style.attrs.radius != null ? `${style.attrs.radius}px` : undefined

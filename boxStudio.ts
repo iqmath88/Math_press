@@ -21,3 +21,17 @@ export function premiumBox(kind:string,paletteId:string,frame?:string|null){
 export function readBoxWidth(value: unknown): number | null {
   return typeof value === "number" && Number.isInteger(value) && value >= 40 && value <= 100 ? value : null;
 }
+
+export const boxGeometry = {
+  minHeightMm: { label: "أدنى ارتفاع (مم)", min: 0, max: 60, property: "--box-min-height", unit: "mm" },
+  titleSize: { label: "حجم شارة العنوان", min: 10, max: 36, property: "--box-title-size", unit: "px" },
+  numberSize: { label: "حجم شارة الترقيم", min: 8, max: 30, property: "--box-number-size", unit: "px" },
+  stripeWidth: { label: "عرض الشريط الجانبي", min: 1, max: 16, property: "--box-stripe-width", unit: "px" }
+} as const;
+export type BoxGeometryField = keyof typeof boxGeometry;
+export const boxGeometryFields = Object.keys(boxGeometry) as BoxGeometryField[];
+
+export function readBoxGeometry(field: BoxGeometryField, value: unknown): number | null {
+  const { min, max } = boxGeometry[field];
+  return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max ? value : null;
+}

@@ -11,7 +11,7 @@ import { insertIllustration, moveIllustrationToColumn, moveIllustrationToSection
 import { illustratedColumns, illustratedLayouts } from "./illustratedExamples";
 import type { Node as DocumentNode } from "@tiptap/pm/model";
 import {layoutPresets} from "./layoutStudio";
-import {premiumBox,boxPalettes} from "./boxStudio";
+import {premiumBox,boxPalettes,boxGeometry,boxGeometryFields,readBoxGeometry} from "./boxStudio";
 import { pageFrameUrl } from "./pageFrame";
 import { Palette } from "lucide-react";
 import {createWatermarkLayer,watermarkOnPage} from "./watermark";
@@ -884,6 +884,14 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
             {selected.node.attrs.appearance==="premium"&&<><label>لون العنوان <input type="color" value={selected.node.attrs.headingColor??selected.node.attrs.accent??"#17477d"} onChange={e=>editBlock({headingColor:e.target.value})}/></label><label>تعبئة العنوان <select value={selected.node.attrs.headingFinish??""} onChange={e=>editBlock({headingFinish:e.target.value||null})}><option value="">لون ثابت</option><option value="gradient">تدرج لوني</option></select></label><label>السنة والدور / الشارة <input maxLength={80} value={selected.node.attrs.sourceTag??""} onChange={e=>editBlock({sourceTag:e.target.value||null})} placeholder="2023 · التمهيدي"/></label></>}
             <label>اللون <input type="color" value={selected.node.attrs.accent ?? "#193c6b"} onChange={event=>editBlock({accent:event.target.value})}/></label>
             <label>الخلفية <input type="color" value={selected.node.attrs.background ?? "#eef4fa"} onChange={event=>editBlock({background:event.target.value})}/></label>
+            <details>
+              <summary>إعدادات دقيقة للصندوق</summary>
+              {boxGeometryFields.map(field => <label key={field}>{boxGeometry[field].label}
+                <input type="number" min={boxGeometry[field].min} max={boxGeometry[field].max}
+                  value={selected.node.attrs[field] ?? ""}
+                  onChange={event => editBlock({ [field]: readBoxGeometry(field, event.target.valueAsNumber) })}/>
+              </label>)}
+            </details>
             <label>الحشوة <input type="number" min={0} max={48} value={selected.node.attrs.padding ?? ""} onChange={event=> {
               const value = event.target.valueAsNumber;
               editBlock({padding:Number.isInteger(value) ? Math.max(0,Math.min(48,value)) : null});

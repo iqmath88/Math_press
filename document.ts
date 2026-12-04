@@ -1,4 +1,4 @@
-import { readBoxWidth } from "./boxStudio";
+import { boxGeometryFields, readBoxGeometry, readBoxWidth } from "./boxStudio";
 import { MAX_MATHDOC_VERSION } from "./mathDocVersion";
 import {readColumnWidths} from "./layoutStudio";
 import { readPageFrame } from "./pageFrame";
@@ -119,7 +119,7 @@ export function parseDocument(raw: unknown): MathPressDocument | null {
   if (d.publishingIdentity !== undefined && !identity) return null;
   return {
     format: "mathpress",
-    schemaVersion: d.schemaVersion === 9 ? 9 : d.schemaVersion === 8 ? 8 : d.schemaVersion === 7 ? 7 : d.schemaVersion === 6 ? 6 : d.schemaVersion === 5 ? 5 : d.schemaVersion === 4 ? 4 : 3,
+    schemaVersion: d.schemaVersion === 10 ? 10 : d.schemaVersion === 9 ? 9 : d.schemaVersion === 8 ? 8 : d.schemaVersion === 7 ? 7 : d.schemaVersion === 6 ? 6 : d.schemaVersion === 5 ? 5 : d.schemaVersion === 4 ? 4 : 3,
     id: d.id,
     title: d.title,
     language: "ar",
@@ -153,17 +153,23 @@ export const publishingBoxFields = ["frame","font","size","exampleNumber",...adv
 
 /** Protect additions from readers that cannot preserve their attributes. */
 export function protectEducationalDocument(doc: MathPressDocument): MathPressDocument {
-  if (doc.schemaVersion === 9) return doc;
+  if (doc.schemaVersion === 10) return doc;
   const layoutNodes = [doc.content];
   let hasCustomColumns = false;
+  let hasBoxWidth = false;
   while (layoutNodes.length) {
     const node = layoutNodes.pop()!;
-    if (node.type === "educationBlock" && readBoxWidth(node.attrs?.widthPct) !== null)
-      return { ...doc, schemaVersion: 9 };
+    if (node.type === "educationBlock") {
+      if (boxGeometryFields.some(field => readBoxGeometry(field, node.attrs?.[field]) !== null))
+        return { ...doc, schemaVersion: 10 };
+      if (readBoxWidth(node.attrs?.widthPct) !== null) hasBoxWidth = true;
+    }
     if (node.type === "columns" && readColumnWidths(node.attrs?.widths, node.content?.length))
       hasCustomColumns = true;
     if (node.content) for (const child of node.content) layoutNodes.push(child);
   }
+  if (doc.schemaVersion === 9) return doc;
+  if (hasBoxWidth) return { ...doc, schemaVersion: 9 };
   if (doc.schemaVersion === 8) return doc;
   if (hasCustomColumns) return { ...doc, schemaVersion: 8 };
   if (doc.schemaVersion === 7) return doc;

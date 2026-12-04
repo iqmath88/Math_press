@@ -89,6 +89,7 @@ jobs:
             node pageDesign.e2e.cjs chromium
             node pageDesign.e2e.cjs webkit
             if test -f visualBox.e2e.cjs; then node visualBox.e2e.cjs chromium; node visualBox.e2e.cjs webkit; fi
+            if test -f boxCatalog.e2e.cjs; then node boxCatalog.e2e.cjs; fi
             if test -f academicFrame.e2e.cjs; then
               node academicFrame.e2e.cjs chromium
               node academicFrame.e2e.cjs webkit

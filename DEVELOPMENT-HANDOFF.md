@@ -1,3 +1,9 @@
+## Visual box geometry and print preflight
+
+- Baseline caeddc3 passed CI 47295789523. This follow-up preserves width-only MathDoc 9 and adds MathDoc 10 only for the new minimum-height, title-size, numbering-size and stripe-width properties.
+- Adjacent boxes in the same container can be moved with pointer or keyboard. Chromium automated coverage includes dragging, undo, import and print. The 23-kind catalogue renders in three A4 modes using boxCatalog.e2e.cjs.
+- The first new print advisories cover blank page bodies, estimated low image DPI and cover/body size differences. They do not block export. Full Preflight, editable project covers, PDF benchmarks, and physical iPad remain open.
+
 ## Creative & Publishing Engine — Visual Box Studio
 
 - The accepted baseline was b36c791 with full CI 47291819580. Keep RC.6 independent at c19700c and PR #21 in draft.

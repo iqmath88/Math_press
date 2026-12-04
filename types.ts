@@ -14,7 +14,7 @@ export type PageSettings = {
 
 export type MathPressDocument = {
   format: "mathpress";
-  schemaVersion: 3 | 4 | 5 | 6 | 7 | 8 | 9;
+  schemaVersion: 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
   id: string;
   title: string;
   language: "ar";

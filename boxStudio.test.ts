@@ -1,3 +1,4 @@
+import { MAX_MATHDOC_VERSION } from "./mathDocVersion";
 import { createDocument, parseDocument, protectEducationalDocument } from "./document";
 import { validateImportedContent } from "./importValidation";
 import {describe,it,expect} from "vitest";
@@ -17,10 +18,22 @@ it("preserves box width behind a version boundary while keeping older documents 
   const saved = protectEducationalDocument({ ...base, content, schemaVersion: 8 });
   expect(saved.schemaVersion).toBe(9);
   expect(parseDocument(saved)?.content).toEqual(content);
-  expect(parseDocument({ ...saved, schemaVersion: 10 })).toBeNull();
+  expect(parseDocument({ ...saved, schemaVersion: MAX_MATHDOC_VERSION + 1 })).toBeNull();
   expect(parseDocument(base)?.content).toEqual(base.content);
   expect(validateImportedContent(content, true)).not.toBeNull();
   for (const value of [0, 101, 61.5, "86"]) {
     expect(validateImportedContent({ ...content, content: [{ ...box, attrs: { widthPct: value } }] }, true)).toBeNull();
   }
+});
+
+it("upgrades only documents using new box geometry and rejects invalid measurements", () => {
+  const base = createDocument("geometry");
+  const box = { type: "educationBlock", attrs: { minHeightMm: 32, titleSize: 18, numberSize: 14, stripeWidth: 6 },
+    content: [{ type: "paragraph" }] };
+  const content = { type: "doc", content: [box] };
+  const saved = protectEducationalDocument({ ...base, content, schemaVersion: 9 });
+  expect(saved.schemaVersion).toBe(10);
+  expect(parseDocument(saved)?.content).toEqual(content);
+  expect(validateImportedContent(content, true)).not.toBeNull();
+  expect(validateImportedContent({ ...content, content: [{ ...box, attrs: { ...box.attrs, minHeightMm: 61 } }] }, true)).toBeNull();
 });

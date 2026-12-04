@@ -2723,3 +2723,31 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
   color: var(--studio-text, #193c6b);
   cursor: ew-resize;
 }
+
+.creative-block {
+  min-block-size: var(--box-min-height, 0);
+}
+.creative-block > .creative-block-label .box-title-text {
+  font-size: var(--box-title-size, inherit);
+}
+.creative-block[data-box-appearance="premium"] > .creative-block-label .box-number-tag {
+  font-size: var(--box-number-size, .76em);
+}
+.creative-block[data-box-appearance="premium"][data-block-frame="side"] {
+  border-inline-start-width: var(--box-stripe-width, 5px);
+}
+.creative-block[data-box-appearance="premium"][data-block-frame="steps"] {
+  border-inline-start-width: var(--box-stripe-width, 3px);
+}
+.creative-block[data-box-appearance="premium"][data-block-frame="alert"] {
+  border-inline-start-width: var(--box-stripe-width, 4px);
+}
+
+.box-move-grip { cursor: ns-resize; }
+.box-drop-guide {
+  position: absolute;
+  z-index: 5;
+  inline-size: min(100px, 30%);
+  border-block-start: 2px solid var(--accent);
+  pointer-events: none;
+}
