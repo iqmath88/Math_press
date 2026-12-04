@@ -556,3 +556,7 @@ Release gates remain the complete Chromium/WebKit workflows and iPad Pro hardwar
 The illustrated ladder exposed a raster-only issue in html2canvas 1.4. The cloned educational box styles now convert computed `color(srgb …)` values to compatible RGBA before capture. The original editor and vector print styles are unchanged. Keep an illustrated reference export in the release E2E checks.
 
 WebKit draft CI previously placed a freehand drawing outside the tapped step. The editor now explicitly resolves a newly tapped educational paragraph to its own text selection before opening contextual dialogs. Follow the new full PR run before release.
+
+### Publishing gate follow-up
+
+Print Preflight now attaches missing image and page overflow errors to the affected page, with a jump to that page. Existing print resource blockers are preserved and low-DPI/cover-size notices remain advisory. Further contrast, numbering and overlap checks remain open.
