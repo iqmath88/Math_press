@@ -3,7 +3,7 @@ on:
   push:
     branches: [main, 'fix/pages-build', 'feature/v0.5.0-editing-engine', 'feature/v0.6.0-math-authoring-studio', 'feature/v0.6.0-educational-authoring', 'feature/v0.6.0-professional-studio', 'release/v0.6.0-rc.1', 'release/v0.6.0', 'feature/v0.6.1-smart-math-input', 'feature/v0.7.0-creative-studio', 'feature/v0.8.0-advanced-glass-document-studio', 'release/v0.8.0-rc.4']
   pull_request:
-    branches: [main, 'feature/rc6-illustrated-example-studio', 'feature/v0.6.0-math-authoring-studio', 'feature/v0.6.0-educational-authoring', 'feature/v0.6.0-professional-studio', 'feature/v0.6.1-smart-math-input', 'feature/v0.7.0-creative-studio']
+    branches: [main, 'feature/rc7-visual-design-studio', 'feature/rc6-illustrated-example-studio', 'feature/v0.6.0-math-authoring-studio', 'feature/v0.6.0-educational-authoring', 'feature/v0.6.0-professional-studio', 'feature/v0.6.1-smart-math-input', 'feature/v0.7.0-creative-studio']
   workflow_dispatch:
 permissions:
   contents: read

@@ -1,6 +1,6 @@
 export type PrintAdvisory = {
   page?: number;
-  severity: "warning" | "info";
+  severity: "error" | "warning" | "info";
   message: string;
 };
 
@@ -13,6 +13,11 @@ export function printAdvisories(target: HTMLElement, widthMm: number, heightMm: 
     const page = index + 1;
     if (!body.textContent?.trim() && !body.querySelector("img, svg, canvas, math-field, table, hr, .graph-node"))
       findings.push({ page, severity: "warning", message: "لا يظهر محتوى في متن هذه الصفحة. تحقق من فواصل الصفحات." });
+
+    if ([...sheet.querySelectorAll("img")].some(image => !image.complete || !image.naturalWidth))
+      findings.push({ page, severity: "error", message: "تعذر تحميل صورة في هذه الصفحة." });
+    if (sheet.classList.contains("print-sheet-overflow"))
+      findings.push({ page, severity: "error", message: "توجد كتلة تتجاوز المساحة الطباعية في هذه الصفحة." });
 
     const paperWidth = sheet.getBoundingClientRect().width;
     if (!paperWidth) return;

@@ -562,3 +562,7 @@ WebKit draft CI previously placed a freehand drawing outside the tapped step. Th
 - Isolated branch based on 052ae92, verified by full RC.7 CI 47306761956. Run the fixed-page proof at ?studio=free-layout.
 - A4 frames can be added, moved by pointer or keyboard, resized via accessible sliders, edited and exported or restored as .mathpage. MathLive renders the editable LaTeX source. Browser print is an experimental path.
 - Next gates: WebKit print parity, actual iPad, shared layers with Cover Studio, cross-page anchored behavior, an integrated publishing format and quality review for complex text or formulas.
+/^>>>>>>> feature/rc7-visual-design-studio$/d
+### Publishing gate follow-up
+
+Print Preflight now attaches missing image and page overflow errors to the affected page, with a jump to that page. Existing print resource blockers are preserved and low-DPI/cover-size notices remain advisory. Further contrast, numbering and overlap checks remain open.

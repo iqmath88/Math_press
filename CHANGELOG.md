@@ -5,6 +5,7 @@
 - Experimental A4 design surface with editable text and equation frames and portable .mathpage files.
 
 ## v0.8.0-rc.7 — Visual Design Studio (development)
+- تحديد صفحة الصور المفقودة والكتل المتجاوزة وإتاحة الانتقال إليها من فحص الطباعة.
 
 - أغلفة قابلة لإعادة التحرير في MathDoc 11، مع ملفات غلاف مستقلة ودمج الغلاف والمتن في تصدير PDF واحد.
 

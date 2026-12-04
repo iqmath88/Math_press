@@ -11,6 +11,14 @@ describe("print preflight advisories", () => {
     expect(findings.map(({ page, severity }) => [page, severity])).toEqual([[1, "warning"], [undefined, "info"]]);
   });
 
+  it("locates missing images and overflows on their own pages as blocking errors", () => {
+    const target = document.createElement("div");
+    target.innerHTML = '<div class="print-sheet"><div class="print-sheet-content"><img src="missing.png"></div></div>' +
+      '<div class="print-sheet print-sheet-overflow"><div class="print-sheet-content"><p>كتلة طويلة</p></div></div>';
+    expect(printAdvisories(target, 210, 297, false).map(({ page, severity }) => [page, severity]))
+      .toEqual([[1, "error"], [2, "error"]]);
+  });
+
   it("estimates image DPI from original pixels and physical page scale", () => {
     const target = document.createElement("div");
     target.innerHTML = '<div class="print-sheet"><div class="print-sheet-content"><img></div></div>';

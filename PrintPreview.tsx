@@ -122,13 +122,14 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
       if (!active) return;
       setPages(result.pages);
       const warnings = findPrintIssues(element, usableHeightMm);
-      if (result.overflow) warnings.push("توجد كتلة يتعذر تقسيمها ضمن مساحة صفحة واحدة.");
+      if (result.overflow && !target.querySelector(".print-sheet-overflow")) warnings.push("توجد كتلة يتعذر تقسيمها ضمن مساحة صفحة واحدة.");
       if (resourceResults.some(result => result.status === "rejected")) warnings.push("تعذر تحميل بعض موارد الطباعة.");
       if ([...document.fonts].some(font => font.status === "error")) warnings.push("تعذر تحميل بعض خطوط الطباعة.");
       else if (document.fonts.status !== "loaded") warnings.push("تحميل الخطوط مستمر.");
       if (graph && [...element.querySelectorAll(".graph-node .graph-box")].some(box => !box.querySelector("svg")))
         warnings.push("لم يكتمل عرض بعض الرسوم.");
-      if (printedImages.some(result => result.status === "rejected"))
+      if (printedImages.some(result => result.status === "rejected") &&
+        ![...target.querySelectorAll("img")].some(image => !image.complete || !image.naturalWidth))
         warnings.push("تعذر تجهيز صورة داخل صفحات الطباعة.");
       setIssues(warnings);
       setAdvisories(printAdvisories(target, width, height, !!coverImage));
@@ -188,11 +189,11 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
         options={options} onOptions={onChange} hasWatermark={!!watermark} coverImage={coverImage}
         currentPage={Math.max(1, [...paper.current.querySelectorAll(".print-sheet")].findIndex(sheet =>
           sheet.querySelector("[data-studio-print-anchor]")) + 1)}
-        blocked={layoutPending || issues.length > 0} onClose={() => setExportOpen(false)} />}
+        blocked={layoutPending || issues.length > 0 || advisories.some(issue => issue.severity === "error")} onClose={() => setExportOpen(false)} />}
       {!layoutPending && (issues.length > 0 || advisories.length > 0) && <ul className="print-issues" aria-live="polite">
         {issues.map(issue => <li key={issue}>مانع لتصدير PDF: {issue}</li>)}
         {advisories.map(({ message, severity, page }) => <li key={`${page}-${message}`}>
-          {severity === "warning" ? "تحذير: " : "معلومة: "}{message}
+          {severity === "error" ? "مانع لتصدير PDF: " : severity === "warning" ? "تحذير: " : "معلومة: "}{message}
           {page && <button type="button" onClick={() => paper.current?.querySelectorAll(".print-sheet")[page - 1]?.scrollIntoView({ block: "start" })}>
             الانتقال إلى الصفحة {page}
           </button>}
