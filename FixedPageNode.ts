@@ -24,6 +24,9 @@ export const FixedPageNode = Node.create({
       return ["div", { class: "fixed-frame", style, "data-frame-kind": frame.kind }, content];
     });
     const role = isFixedPageRole(node.attrs.role) ? node.attrs.role : "design";
-    return ["section", { class: "fixed-page", dir: "rtl", "data-fixed-page": node.attrs.id, "data-fixed-role": role, "aria-label": node.attrs.title || fixedPageRoles[role] }, ...frames];
+    const title = node.attrs.title || (role === "chapter"
+      ? design?.frames.find(frame => frame.kind === "text" && frame.value.trim())?.value.trim().split(/\r?\n/, 1)[0].slice(0, 120)
+      : undefined) || fixedPageRoles[role];
+    return ["section", { class: "fixed-page", dir: "rtl", "data-fixed-page": node.attrs.id, "data-fixed-role": role, "aria-label": title }, ...frames];
   }
 });
