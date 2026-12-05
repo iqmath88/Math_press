@@ -1,24 +1,26 @@
+import { pageDesignScene } from "./designScene";
+import { DesignCanvas } from "./DesignCanvas";
+import DesignInspector from "./DesignInspector";
+import { useDesignGesture } from "./useDesignGesture";
 import DesignLayerPicker from "./DesignLayerPicker";
-import { designHistory, initialDesignHistory, designPointerDelta, reorderDesignLayer } from "./designInteractions";
-import { createElement, useReducer, useRef, useState, type PointerEvent } from "react";
+import { designHistory, initialDesignHistory, reorderDesignLayer } from "./designInteractions";
+import { createElement, useReducer, useRef, useState } from "react";
 import { page, placeFrame, readFreeLayout, type Frame, type FreeLayout } from "./freeLayout";
 import "./freeLayout.css";
 
 const empty: FreeLayout = { format: "mathpress-free-layout", version: 1, frames: [] };
 const labels = { text: "نص", math: "معادلة", shape: "مستطيل" };
-type Gesture = { id: number; frame: Frame; x: number; y: number; scale: number };
 
 export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: {
   initial?: FreeLayout; onApply?: (design: FreeLayout) => void; onClose?: () => void;
 }) {
   const [history, dispatch] = useReducer(designHistory<FreeLayout>, initial, initialDesignHistory<FreeLayout>);
   const design = history.present;
+  const scene = pageDesignScene(design);
   const [selected, setSelected] = useState<string>();
   const [zoom, setZoom] = useState(65);
   const [error, setError] = useState("");
-  const [preview, setPreview] = useState<Frame>();
-  const surface = useRef<HTMLElement>(null);
-  const gesture = useRef<Gesture>();
+  const surface = useRef<HTMLDivElement>(null);
   const frame = design.frames.find(item => item.id === selected);
   const commit = (next: FreeLayout) => dispatch({ type: "set", update: next, group: null, at: Date.now() });
   const update = (value: Frame) => commit({ ...design, frames: design.frames.map(item => item.id === value.id ? value : item) });
@@ -28,19 +30,7 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
     commit({ ...design, frames: [...design.frames, item] });
     setSelected(item.id);
   };
-  const position = (event: PointerEvent<HTMLButtonElement>, drag: Gesture) => {
-    const { dx, dy } = designPointerDelta(event.clientX, event.clientY, drag, 1 / drag.scale);
-    return placeFrame(drag.frame, drag.frame.x + dx, drag.frame.y + dy);
-  };
-  const finish = (event: PointerEvent<HTMLButtonElement>, accept: boolean) => {
-    const drag = gesture.current;
-    if (drag?.id !== event.pointerId) return;
-    gesture.current = undefined;
-    setPreview(undefined);
-    if (!accept) return;
-    const next = position(event, drag);
-    if (next.x !== drag.frame.x || next.y !== drag.frame.y) update(next);
-  };
+  const gesture = useDesignGesture<Frame, Frame>((item, dx, dy) => placeFrame(item, item.x + dx, item.y + dy), update);
 
   return <main className="free-layout" dir="rtl">
     <header className="free-controls">
@@ -74,10 +64,10 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
       {error && <p role="alert">{error}</p>}
     </header>
     <div className="free-workspace">
-      <section className="free-sheet" ref={surface} aria-label="صفحة A4"
+      <DesignCanvas className="free-sheet" ref={surface} {...gesture.handlers} aria-label="صفحة A4"
         style={{ width: `${page.width * zoom / 100}mm`, aspectRatio: `${page.width} / ${page.height}` }}>
         {design.frames.map(item => {
-          const visual = preview?.id === item.id ? preview : item;
+          const visual = gesture.preview?.id === item.id ? gesture.preview : item;
           return <article key={item.id} data-kind={item.kind} className="free-frame" data-selected={selected === item.id}
             style={{ left: `${100 * visual.x / page.width}%`, top: `${100 * visual.y / page.height}%`,
               width: `${100 * item.width / page.width}%`, height: `${100 * item.height / page.height}%` }}>
@@ -85,14 +75,8 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
               onFocus={() => setSelected(item.id)}
               onPointerDown={event => {
                 const rect = surface.current?.getBoundingClientRect();
-                if (event.button !== 0 || !rect?.width) return;
-                event.currentTarget.setPointerCapture(event.pointerId);
-                gesture.current = { id: event.pointerId, frame: item, x: event.clientX, y: event.clientY, scale: rect.width / page.width };
-                setSelected(item.id);
+                if (rect?.width && gesture.begin(event, item, page.width / rect.width)) setSelected(item.id);
               }}
-              onPointerMove={event => { const drag = gesture.current; if (drag?.id === event.pointerId) setPreview(position(event, drag)); }}
-              onPointerUp={event => finish(event, true)} onPointerCancel={event => finish(event, false)}
-              onLostPointerCapture={event => finish(event, false)}
               onKeyDown={event => {
                 const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
                 if (!delta) return;
@@ -103,12 +87,12 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
             } }) : item.value}
           </article>;
         })}
-      </section>
+      </DesignCanvas>
       {design.frames.length > 0 && <aside className="free-controls" aria-label="طبقات الصفحة">
         <details open>
           <summary>الطبقات</summary>
           <DesignLayerPicker selected={selected} onSelect={setSelected}
-            layers={design.frames.map((item, index) => ({ id: item.id, label: `${labels[item.kind]} ${index + 1}` })).reverse()}/>
+            layers={scene.layers.map((item, index) => ({ id: item.id, label: `${labels[item.kind === "equation" ? "math" : item.kind === "shape" ? "shape" : "text"]} ${index + 1}` })).reverse()}/>
           {frame && <div>{([1, -1] as const).map(direction => {
             const index = design.frames.indexOf(frame);
             return <button key={direction} type="button" disabled={!design.frames[index + direction]} onClick={() => {
@@ -123,15 +107,17 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
         </details>
       </aside>}
       {frame && <aside className="free-controls" aria-label="خصائص العنصر">
-        <h2>{labels[frame.kind]}</h2>
+        <DesignInspector label={labels[frame.kind]} fields={([
+          ["width", "العرض (مم)", page.width], ["height", "الارتفاع (مم)", page.height]
+        ] as const).map(([axis, label, maximum]) => ({
+          id: axis, label, min: 10, max: maximum - 2 * page.margin, value: frame[axis],
+          onChange: value => update(placeFrame({ ...frame, [axis]: value }, frame.x, frame.y))
+        }))}>
         {frame.kind !== "shape" && <label>{frame.kind === "math" ? "مصدر LaTeX" : "نص الإطار"}
           <textarea maxLength={4000} value={frame.value} onChange={event => update({ ...frame, value: event.target.value })}/>
         </label>}
-        {(["width", "height"] as const).map(axis => <label key={axis}>{axis === "width" ? "العرض (مم)" : "الارتفاع (مم)"}
-          <input type="range" min={10} max={axis === "width" ? page.width - 2 * page.margin : page.height - 2 * page.margin}
-            value={frame[axis]} onChange={event => update(placeFrame({ ...frame, [axis]: +event.target.value }, frame.x, frame.y))}/>
-        </label>)}
         <button type="button" onClick={() => { commit({ ...design, frames: design.frames.filter(item => item.id !== frame.id) }); setSelected(undefined); }}>حذف العنصر</button>
+        </DesignInspector>
       </aside>}
     </div>
   </main>;

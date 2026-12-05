@@ -592,3 +592,7 @@ Diagnose a reproduced split using the table under Print Diagnostics. The diagnos
 ### Alpha.5 closure follow-up
 
 The common layer picker is now used by both cover and free layout. Preserve the remaining cover-specific inspectors until their options are migrated safely. Print-specific density and inclusion of a chapter index are opt-in preview settings; no MathDoc schema change was needed. The chapter index is generated from finished body sheets and inserted without a recursive pagination pass. See PUBLISHING-ACCEPTANCE.md for outstanding gates.
+
+### Design engine refactoring from 18b7c4d
+
+See DESIGN-ENGINE-AUDIT.md for the comparison matrix and remaining boundaries. DesignCanvas, DesignInspector, useDesignGesture and the typed design scene are shared by both authoring paths. MathCover/MathPage and MathDoc 14 storage and export formats are unchanged. Keep specialized controls and renderers until parity is established.

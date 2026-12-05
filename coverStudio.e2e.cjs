@@ -4,11 +4,13 @@ const {PDFDocument}=require("pdf-lib");
 const {readFileSync,mkdirSync}=require("node:fs");
 const {join}=require("node:path");
 const engine=process.argv[2]==="webkit"?webkit:chromium;
+const output=process.env.MATHPRESS_QA_OUTPUT||".";
+const record=process.env.MATHPRESS_DESIGN_VIDEO==="1";
 const url=process.env.MATHPRESS_QA_URL||"http://127.0.0.1:4174/";
 (async()=>{
  const browser=await engine.launch(engine===chromium&&process.env.MATHPRESS_CHROMIUM?{executablePath:process.env.MATHPRESS_CHROMIUM}:{});
  try{
- const context=await browser.newContext({viewport:{width:1194,height:834},hasTouch:true,acceptDownloads:true});
+ const context=await browser.newContext({viewport:{width:1194,height:834},hasTouch:true,acceptDownloads:true,...(record?{recordVideo:{dir:output,size:{width:960,height:680}}}:{})});
  const page=await context.newPage();page.setDefaultTimeout(30000);
  await page.goto(url);await page.getByRole("button",{name:"مستند فارغ",exact:true}).click();
  async function open(){
@@ -19,6 +21,10 @@ const url=process.env.MATHPRESS_QA_URL||"http://127.0.0.1:4174/";
   await studio.getByText("الغلاف محفوظ محلياً",{exact:true}).waitFor();return studio;
  }
  let studio=await open();
+ await studio.locator('[data-design-surface="shared"]').waitFor();
+ await studio.locator('[data-design-inspector="shared"]').getByText("القياسات الدقيقة", {exact:true}).click();
+ await studio.locator('[data-design-inspector="shared"]').getByLabel("الدوران", {exact:true}).waitFor();
+ await studio.locator('[data-design-inspector="shared"]').getByText("القياسات الدقيقة", {exact:true}).click();
  page.once("dialog",d=>d.accept());
  await studio.getByRole("button",{name:"صفحة فارغة",exact:true}).click();
  await studio.getByRole("button",{name:"إضافة نص حر",exact:true}).click();
@@ -33,7 +39,6 @@ const url=process.env.MATHPRESS_QA_URL||"http://127.0.0.1:4174/";
  await studio.getByRole("button",{name:"إرجاع الخلفية الأصلية",exact:true}).waitFor();
  await studio.getByRole("button",{name:"إرجاع الخلفية الأصلية",exact:true}).click();
  await studio.getByText("الغلاف محفوظ محلياً",{exact:true}).waitFor();
- const output=process.env.MATHPRESS_QA_OUTPUT||".";
  mkdirSync(output,{recursive:true});
  for(const dpi of [300,600]){
   await studio.getByLabel("الدقة",{exact:true}).selectOption(String(dpi));
@@ -99,6 +104,9 @@ const url=process.env.MATHPRESS_QA_URL||"http://127.0.0.1:4174/";
  assert.equal(combinedPdf.getPageCount(),2);
  assert.ok(Math.abs(combinedPdf.getPage(0).getWidth()-210/25.4*72)<.1);
  await isolated.close();
+ const video=page.video();
+ await context.close();
+ if(video)await video.saveAs(join(output,`cover-design-${engine.name()}.webm`));
  console.log(engine.name(),"cover design, undo/redo, image cleanup, PDF downloads, portable MathDoc and isolated re-edit passed");
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

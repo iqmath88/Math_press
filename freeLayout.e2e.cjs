@@ -12,11 +12,16 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
   try {
     const url = new URL(process.env.MATHPRESS_QA_URL || "http://127.0.0.1:4174/");
     url.searchParams.set("studio", "free-layout");
-    const page = await browser.newPage({ viewport: { width: 1024, height: 834 }, hasTouch: true });
+    const page = await browser.newPage({ viewport: { width: 1024, height: 834 }, hasTouch: true,
+      ...(output && process.env.MATHPRESS_DESIGN_VIDEO === "1" ? { recordVideo: { dir: output, size: { width: 920, height: 750 } } } : {}) });
     await page.goto(url.toString());
     const button = name => page.getByRole("button", { name, exact: true });
     await button("إضافة نص").click();
     await page.getByLabel("نص الإطار").fill("درس في التفاضل");
+    await page.locator('[data-design-surface="shared"]').waitFor();
+    await page.locator('[data-design-inspector="shared"]').getByText("القياسات الدقيقة", {exact:true}).click();
+    await page.locator('[data-design-inspector="shared"]').getByLabel("العرض (مم)", {exact:true}).waitFor();
+    await page.locator('[data-design-inspector="shared"]').getByText("القياسات الدقيقة", {exact:true}).click();
     await button("إضافة معادلة").click();
     await page.getByLabel("مصدر LaTeX").fill("\\frac{1}{2}");
     const grip = button("تحريك معادلة");
@@ -27,6 +32,21 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2 + 45, { steps: 6 });
     await page.mouse.up();
+    const mathFrame = page.locator('article[data-kind="math"]');
+    const placed = await mathFrame.getAttribute("style");
+    const captured = await grip.boundingBox();
+    assert.ok(captured);
+    await grip.evaluate(node => node.addEventListener("pointerdown", event => {
+      node.dataset.testPointerId = String(event.pointerId);
+    }, { once: true }));
+    await page.mouse.move(captured.x + captured.width / 2, captured.y + captured.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(captured.x + captured.width / 2 + 20, captured.y + captured.height / 2 + 15, { steps: 3 });
+    const pointerId = Number(await grip.getAttribute("data-test-pointer-id"));
+    assert.ok(pointerId > 0);
+    await grip.dispatchEvent("pointercancel", { pointerId, bubbles: true });
+    await page.mouse.up();
+    assert.equal(await mathFrame.getAttribute("style"), placed);
     const saved = page.waitForEvent("download");
     await button("حفظ تصميم الصفحة").click();
     const download = await saved;
@@ -48,6 +68,9 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
         assert.ok(Math.abs(document.getPage(0).getWidth() - 210 * 72 / 25.4) < 1);
       }
     }
+    const video = page.video();
+    await page.close();
+    if (video && output) await video.saveAs(join(output, `fixed-design-${engine.name()}.webm`));
     console.log(engine.name(), "free layout test passed");
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

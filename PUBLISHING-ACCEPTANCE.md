@@ -66,3 +66,9 @@ PR #20 stays in draft pending physical iPad approval.
 - Print Preview offers three spacing profiles without changing font sizes or persisted content. The active profile is carried into staged raster PDF rendering.
 - Optional chapter contents pages are included in the same PDF. Their fixed row budget allows computing the numbering offset once. The fixture verifies the added page. Lesson entries, persistent settings, and independent per-chapter formatting still remain open.
 - Keep the package at alpha.4 until all alpha.5 acceptance gates pass.
+
+### Unified design refactoring checkpoint
+
+- Both editors now mount the same canvas component, event lifecycle controller and precision inspector. The format adapters project legacy cover and fixed-page data into the same typed layer scene for selection.
+- The existing SVG / HTML artwork, specialized inspectors and source storage are preserved. Shared persisted document model, full multi-selection/grouping, format parity and a single complete editing workspace remain open. See DESIGN-ENGINE-AUDIT.md.
+- Keep the package at alpha.4 pending the remaining alpha.5 gates. Printing, pagination, chapters and TOC behavior are outside this refactoring.

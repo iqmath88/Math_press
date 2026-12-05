@@ -69,7 +69,7 @@ jobs:
             node recovery.e2e.cjs webkit
             node safariRecovery.e2e.cjs chromium
             node safariRecovery.e2e.cjs webkit
-            node coverStudio.e2e.cjs chromium
+            MATHPRESS_DESIGN_VIDEO=1 node coverStudio.e2e.cjs chromium
             node coverStudio.e2e.cjs webkit
             if test -f illustrated.e2e.cjs; then
               node illustrated.e2e.cjs chromium
@@ -90,7 +90,7 @@ jobs:
             node pageDesign.e2e.cjs webkit
             if test -f visualBox.e2e.cjs; then node visualBox.e2e.cjs chromium; node visualBox.e2e.cjs webkit; fi
             if test -f boxCatalog.e2e.cjs; then node boxCatalog.e2e.cjs; fi
-            if test -f freeLayout.e2e.cjs; then node freeLayout.e2e.cjs chromium; node freeLayout.e2e.cjs webkit; fi
+            if test -f freeLayout.e2e.cjs; then MATHPRESS_DESIGN_VIDEO=1 node freeLayout.e2e.cjs chromium; node freeLayout.e2e.cjs webkit; fi
             if test -f hybridDocument.e2e.cjs; then MATHPRESS_HYBRID_VIDEO=1 node hybridDocument.e2e.cjs chromium; node hybridDocument.e2e.cjs webkit; fi
             if test -f ladderPagination.e2e.cjs; then node ladderPagination.e2e.cjs chromium; node ladderPagination.e2e.cjs webkit; fi
             if test -f academicFrame.e2e.cjs; then
