@@ -61,3 +61,13 @@
 - The body exporter inserts the cover into its existing PDF instance. This removes the second PDF load/serialize cycle on covers while retaining tiling and the established A4 cover dimensions. The preview still identifies mismatched cover and body sizes.
 - The nine existing catalogue pages were reviewed visually. In economy mode, some floating-title text crossed the frame border when the background became transparent. The floating title now paints a white knockout over the rule.
 - Open: cover layout redesign and full template audit, larger template library, variable cover sizes, multiple covers, full Preflight, 50–200-page performance and measured peak-memory improvement, WebKit on the final SHA and physical iPad acceptance.
+
+### Alpha.3 page and cover audit
+
+The page panel distinguishes explicit editable pages from derived flow thumbnails. Explicit items can be edited, moved to another explicit slot, duplicated or deleted with TipTap history. Fixed front/back/chapter roles are excluded from the logical print count. Full chapter grouping and the legacy Cover Studio interface migration are still required.
+
+### Alpha.5 checkpoint
+
+- The section panel moves chapter cover plus subsequent flow and fixed pages together using explicit boundaries. It does not move derived print-page numbers.
+- The common design entry preserves legacy editable cover data. A shared editing model, visual inspector parity, template catalogue and independent chapter settings remain open.
+- The reference PDF split is confirmed visually. The reconstructed fixture does not match its page geometry exactly, and the same-fixture comparison did not reduce the page count.

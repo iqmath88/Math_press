@@ -1,3 +1,4 @@
+import { isBoxPaginationMode, isContinuationMode } from "./boxPagination";
 import { boxGeometry, boxGeometryFields, readBoxGeometry, readBoxWidth } from "./boxStudio";
 import { Node, mergeAttributes } from "@tiptap/core";
 import { blockMark, blockLabel, blockFonts, blockFrames } from "./creativeDesign";
@@ -36,6 +37,10 @@ export const CreativeBlock = Node.create({
           }
         }];
       })),
+      boxPagination: { default: null, parseHTML: el => isBoxPaginationMode(el.dataset.boxPagination) ? el.dataset.boxPagination : null,
+        renderHTML: attrs => isBoxPaginationMode(attrs.boxPagination) ? { "data-box-pagination": attrs.boxPagination } : {} },
+      boxContinuation: { default: null, parseHTML: el => isContinuationMode(el.dataset.boxContinuation) ? el.dataset.boxContinuation : null,
+        renderHTML: attrs => isContinuationMode(attrs.boxContinuation) ? { "data-box-continuation": attrs.boxContinuation } : {} },
       widthPct: {default:null,parseHTML:el=>readBoxWidth(Number(el.dataset.boxWidth)),renderHTML:attrs=>
         readBoxWidth(attrs.widthPct) === null ? {} : {"data-box-width":attrs.widthPct,style:`--box-width:${attrs.widthPct}%`}},
       padding: {default:null,parseHTML:el=>el.dataset.blockPadding ? Number(el.dataset.blockPadding) : null,renderHTML:attrs=>

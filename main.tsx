@@ -38,7 +38,11 @@ import App from "./App";
 import { loadJXG } from "./graph";
 MathfieldElement.fontsDirectory = null;
 MathfieldElement.soundsDirectory = null;
-createRoot(document.getElementById("root")!).render(<React.StrictMode><App /></React.StrictMode>);
+const FreeLayoutStudio = React.lazy(() => import("./FreeLayoutStudio"));
+const freeLayout = new URLSearchParams(location.search).get("studio") === "free-layout";
+createRoot(document.getElementById("root")!).render(<React.StrictMode>
+  {freeLayout ? <React.Suspense fallback={<p>جارٍ تحميل مصمم الصفحة…</p>}><FreeLayoutStudio /></React.Suspense> : <App />}
+</React.StrictMode>);
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
     const worker = new URL(import.meta.env.BASE_URL + "sw.js", document.baseURI);

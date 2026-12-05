@@ -54,6 +54,7 @@ export default function PrintEditionDialog({ paper, pages, widthMm, heightMm, pa
       const { renderPrintEdition } = await import("./printEditionRaster");
       const blob = await renderPrintEdition(paper, {
         widthMm, heightMm, first, last, dpi, grayscale: !!options.grayscale, signal: controller.signal, onProgress: setProgress,
+        colorMode: mode,
         coverImage: includeCover ? coverImage : undefined,
         onTimings: timings => window.dispatchEvent(new CustomEvent("mathpress-pdf-timings", { detail: timings })),
       });

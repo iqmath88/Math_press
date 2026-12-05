@@ -23,16 +23,4 @@ export async function removePhotoBackground(src:string,tolerance:number){
  const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
  try{const ctx=canvas.getContext("2d",{willReadFrequently:true});if(!ctx)throw Error("تعذرت معالجة الصورة");ctx.drawImage(image,0,0);const pixels=ctx.getImageData(0,0,w,h);clearEdgeBackground(pixels.data,w,h,tolerance);ctx.putImageData(pixels,0,0);return canvas.toDataURL("image/png");}finally{canvas.width=canvas.height=1;}
 }
-export type CoverHistory<T>={past:T[];present:T;future:T[];group:string|null;at:number};
-export type CoverAction<T>={type:"set";update:T|((v:T)=>T);group:string|null;at:number}|{type:"undo"|"redo"}|{type:"reset";value:T};
-export function initialCoverHistory<T>(present:T):CoverHistory<T>{return {past:[],present,future:[],group:null,at:0};}
-export function coverHistory<T>(state:CoverHistory<T>,action:CoverAction<T>):CoverHistory<T>{
- if(action.type==="reset")return initialCoverHistory(action.value);
- if(action.type==="undo"){if(!state.past.length)return state;return {past:state.past.slice(0,-1),present:state.past[state.past.length-1],future:[state.present,...state.future],group:null,at:0};}
- if(action.type==="redo"){if(!state.future.length)return state;return {past:[...state.past,state.present].slice(-25),present:state.future[0],future:state.future.slice(1),group:null,at:0};}
- if(action.type!=="set")return state;
- const next=typeof action.update==="function"?(action.update as (v:T)=>T)(state.present):action.update;
- if(next===state.present)return state;
- const merge=action.group!==null&&action.group===state.group&&action.at-state.at<1200;
- return {past:merge?state.past:[...state.past,state.present].slice(-25),present:next,future:[],group:action.group,at:action.at};
-}
+export { initialDesignHistory as initialCoverHistory, designHistory as coverHistory } from "./designInteractions";

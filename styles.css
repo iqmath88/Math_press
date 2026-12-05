@@ -2755,3 +2755,49 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
 .economical-paper .print-sheet .creative-block[data-box-appearance="premium"][data-block-frame="floating"] > .creative-block-label {
   background: white !important;
 }
+
+.print-sheet .creative-block[data-print-continuation] > .creative-block-label {
+  padding-block: 2px;
+}
+
+.print-pages[data-print-density="comfortable"] {
+  --density-inset: 12px;
+  --density-gap: 10px;
+  --density-heading: 6px;
+}
+.print-pages[data-print-density="balanced"] {
+  --density-inset: 8px;
+  --density-gap: 6px;
+  --density-heading: 4px;
+}
+.print-pages[data-print-density="compact"] {
+  --density-inset: 5px;
+  --density-gap: 3px;
+  --density-heading: 2px;
+}
+.print-pages[data-print-density]:not([data-print-density="original"]) .creative-block {
+  margin-block: var(--density-gap);
+}
+.print-pages[data-print-density]:not([data-print-density="original"]) .creative-block[data-box-appearance="premium"] {
+  --premium-pad: var(--density-inset);
+}
+.print-pages[data-print-density]:not([data-print-density="original"]) .creative-block:not([data-box-appearance="premium"]) {
+  --block-padding: var(--density-inset);
+}
+.print-pages[data-print-density]:not([data-print-density="original"]) .creative-block > .creative-block-label {
+  padding-block: var(--density-heading);
+}
+.print-sheet[data-chapter-contents] .print-chapter-contents {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.print-sheet[data-chapter-contents] li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1em;
+  min-height: 12mm;
+  border-bottom: 1px solid #aaa;
+}
+.print-sheet[data-chapter-contents] li bdi { flex: 0 0 4ch; text-align: end; }

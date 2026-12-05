@@ -1,5 +1,27 @@
 # سجل تغييرات MathPress
 
+## Alpha.5 development checkpoint
+- Share the layer picker and optionally export chapter contents with preview-only print density.
+- Report actual preview page-break decisions, reuse design interaction history, and resolve dynamic chapter fields.
+
+- Move whole chapters in one transaction, share the design entry, and validate ladder pagination against one reconstructed source.
+
+## v0.9.0-alpha.4 — Educational Pagination Recovery
+
+- Correct the angle-based ladder template, keep fitting solution steps together, and tag PDF builds and export settings.
+
+## v0.9.0-alpha.3 — Hybrid Page Designer
+
+- Named fixed page roles, explicit page management, reusable layer controls and cover-aware numbering in MathDoc 13.
+
+## v0.9.0-alpha.2 — Unified Hybrid Publishing Engine
+
+- MathDoc 12 adds ordered, editable A4 fixed pages alongside existing flow content. The shared PDF pipeline publishes the mixed sequence with its front cover.
+
+## v0.9.0-alpha.1 — Hybrid Educational Publishing Studio
+
+- Experimental A4 design surface with editable text and equation frames and portable .mathpage files.
+
 ## v0.8.0-rc.7 — Visual Design Studio (development)
 - تحديد صفحة الصور المفقودة والكتل المتجاوزة وإتاحة الانتقال إليها من فحص الطباعة.
 

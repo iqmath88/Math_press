@@ -24,3 +24,51 @@ PR #20 stays in draft pending physical iPad approval.
 | Re-open a project cover | Chromium exports MathDoc 11 and imports it in an isolated browser context, then updates the Arabic text using the restored layer selection. The standalone file uses the same cover schema and includes original artwork. | Chromium verified. WebKit and physical iPad pending. |
 | Covered PDF | Cover Studio E2E checks standalone 300/600 DPI A4 exports and a combined two-page PDF. The ten-page benchmark independently checks the eleven-page A4 result and effective DPI on body raster images. | Chromium verified. Independent body/cover paper sizes remain open. |
 | Speed and memory | PERFORMANCE-PROFILING.md records the covered baseline and candidate using one identical fixture. | Four-second target, repeated measurements, longer fixtures and physical-device memory pending. |
+
+## Hybrid publishing alpha.2 checkpoint
+
+| Gate | Status and scope |
+| --- | --- |
+| Ordered mixed MathDoc and PDF | Passed locally in Chromium for two fixed pages interleaved with four flow sheets and the front cover. Three 150-DPI editions have seven A4 pages each. |
+| Fixed page edit and compatibility | Chromium checks editing a previously imported fixed page, preservation in exported MathDoc 12 and opening in a clean context. MathDoc 11 remains valid without fixed pages. |
+| Other paper sizes and cover types | Not implemented. A4 portrait is required for the mixed pipeline. The fixture has one front cover and no back cover. |
+| WebKit on alpha.2 and physical iPad | Pending verification. The alpha.1 run is a historical comparison only. |
+| PDF performance and memory | Pending verification for hybrid documents. Existing RC.7 measurements used a different fixture and cannot be reused as hybrid performance evidence. |
+
+## Hybrid Page Designer alpha.3
+
+- Check the mixed booklet fixture in Chromium and WebKit. It includes an editable legacy-style front cover, fixed introduction, three fixed chapter covers, intervening flow, a worked example, a closing divider and an editable back cover.
+- Page roles and names require MathDoc 13. MathDoc 12 remains valid for designs without role metadata. Fixed page management swaps explicit page slots, leaving flowing blocks at their original positions. Chapter covers are typed pages; they are not linked to independently movable chapter content.
+- The common fixed-page designer provides layer ordering, duplication and redo for covers made in that designer. Legacy MathCover attachments retain their separate authoring interface and resources.
+- Mixed A4 portrait remains the only verified paper geometry. Layer locks, grouping, chapter-level numbering policy, cross-size publishing and physical iPad tests are pending.
+
+### Alpha.4 educational example gates
+
+- Chromium: passed corrected one-page A4/600 DPI output and a multi-page, nested 15-step case. Original reference-device PDF comparison remains pending because the named PDF was unavailable.
+- WebKit and physical Safari: verify on the alpha.4 SHA and the owner's iPad. Full paper-size and DPI sweep, image direction arrows, and geometric clipping/overlap detection are open.
+
+### Alpha.5 development gates
+
+- Chromium: complete adjacent chapter move and restoration, editable MathDoc reopening and 12-page mixed PDF in three modes.
+- Chromium: the same reference reconstruction exports in two 600-DPI pages on both builds. The original PDF's excess whitespace remains unresolved pending its MathDoc or exact layout settings.
+- Pending: WebKit for the new commit, physical iPad, definitive preview identity, complete shared design engine, device memory, expanded page geometries and full template catalogue.
+
+### Alpha.5 follow-up checkpoint
+
+- Pagination diagnostics now report each committed break and the actual branch which opened the next sheet. They report the available and used preview pixels, with the attempted element height where measured. A failed probe is removed from both the sheet tree and the report.
+- Cover and fixed-page designers now share one history reducer and pointer-to-document delta conversion. Cover pointer gestures use a transient layer preview and commit once. Cancel discards the preview. The separate element storage and inspectors remain open.
+- Chapter ranges retain stable cover IDs. Print-preview chapter navigation derives from the actual sheet sequence, and academic furniture can resolve the active chapter through the new chapter field. Independent chapter furniture, identity, numbering and a printable table of contents remain open.
+- Keep the package at alpha.4 until the remaining alpha.5 scope passes acceptance.
+
+### Final-closure follow-up
+
+- Both design surfaces now use the same layer selection control. Their contextual property panels, artwork models and storage formats remain separate.
+- Print Preview offers three spacing profiles without changing font sizes or persisted content. The active profile is carried into staged raster PDF rendering.
+- Optional chapter contents pages are included in the same PDF. Their fixed row budget allows computing the numbering offset once. The fixture verifies the added page. Lesson entries, persistent settings, and independent per-chapter formatting still remain open.
+- Keep the package at alpha.4 until all alpha.5 acceptance gates pass.
+
+### Unified design refactoring checkpoint
+
+- Both editors now mount the same canvas component, event lifecycle controller and precision inspector. The format adapters project legacy cover and fixed-page data into the same typed layer scene for selection.
+- The existing SVG / HTML artwork, specialized inspectors and source storage are preserved. Shared persisted document model, full multi-selection/grouping, format parity and a single complete editing workspace remain open. See DESIGN-ENGINE-AUDIT.md.
+- Keep the package at alpha.4 pending the remaining alpha.5 gates. Printing, pagination, chapters and TOC behavior are outside this refactoring.

@@ -557,6 +557,42 @@ The illustrated ladder exposed a raster-only issue in html2canvas 1.4. The clone
 
 WebKit draft CI previously placed a freehand drawing outside the tapped step. The editor now explicitly resolves a newly tapped educational paragraph to its own text selection before opening contextual dialogs. Follow the new full PR run before release.
 
+## Hybrid Educational Publishing Studio · alpha.1
+
+- Isolated branch based on 052ae92, verified by full RC.7 CI 47306761956. Run the fixed-page proof at ?studio=free-layout.
+- A4 frames can be added, moved by pointer or keyboard, resized via accessible sliders, edited and exported or restored as .mathpage. MathLive renders the editable LaTeX source. Browser print is an experimental path.
+- Next gates: WebKit print parity, actual iPad, shared layers with Cover Studio, cross-page anchored behavior, an integrated publishing format and quality review for complex text or formulas.
+
 ### Publishing gate follow-up
 
 Print Preflight now attaches missing image and page overflow errors to the affected page, with a jump to that page. Existing print resource blockers are preserved and low-DPI/cover-size notices remain advisory. Further contrast, numbering and overlap checks remain open.
+
+## Unified Hybrid Publishing Engine · alpha.2
+
+Base remains PR #21 at 98c84d9, stacked under PR #22. Baseline CI passed for both branches (47309168302 and 47309526701). The new root-only fixedPage atom participates in ordinary storage, history and PDF ordering. The test artifact represents two fixed pages, four flow pages and one editable front cover. See the acceptance matrix for pending print and manual-device gates. Roll back to the verified alpha.1 preview if needed; keep any MathDoc 12 backups for reopening in alpha.2 because older readers intentionally reject them.
+
+### Hybrid Page Designer alpha.3
+
+Continues PR #22 on top of da40a7d. New fixed page metadata requires MathDoc 13 to avoid older readers losing cover and numbering semantics. Keep earlier backups available for rollback. Add or edit a fixed page in the existing designer, and choose its type and name. Reorder explicit page slots in the Pages panel. The older editable front cover continues to work through Cover Studio. See PUBLISHING-ACCEPTANCE.md for remaining gates.
+
+### Alpha.4 educational pagination
+
+PR #22 continues from a539cba. Box pagination and continuation controls now use MathDoc 14 only when explicitly selected. The default paginator keeps a fitting solution step together and prints a continuation label where the example spans pages. See PRINT-ENGINE.md for the template comparison, limits of the missing reference attachment, and test coverage. The original and corrected editable fixtures are in experiments/fixtures.
+
+### Professional design and publishing — alpha.5 development checkpoint
+
+PR #22 continues from verified alpha.4 (4b75710, CI 47420707579). The package remains alpha.4 until the approved alpha.5 scope is complete. MathDoc 14 is unchanged.
+
+DesignStudio provides a common entry component while preserving the two existing renderers and MathCover resources. The chapter panel derives ranges from explicit chapter-cover nodes and moves adjacent chapter ranges in one transaction. The preface stays before the first range, and a back cover ends the active range. This checkpoint does not migrate MathCover to a shared layer schema, add independently configurable chapter layout settings, or claim parity on iPad.
+
+### Alpha.5 diagnostics and shared interactions
+
+Diagnose a reproduced split using the table under Print Diagnostics. The diagnostic snapshot concerns preview geometry, and an unavailable element height is displayed explicitly. The same rebuilt ladder fixture continues to be the comparison input; the original PDF split is not claimed fixed. Shared design history is independent of legacy asset formats. The chapter index is generated in preview and is not a persisted or printed TOC. See PUBLISHING-ACCEPTANCE.md.
+
+### Alpha.5 closure follow-up
+
+The common layer picker is now used by both cover and free layout. Preserve the remaining cover-specific inspectors until their options are migrated safely. Print-specific density and inclusion of a chapter index are opt-in preview settings; no MathDoc schema change was needed. The chapter index is generated from finished body sheets and inserted without a recursive pagination pass. See PUBLISHING-ACCEPTANCE.md for outstanding gates.
+
+### Design engine refactoring from 18b7c4d
+
+See DESIGN-ENGINE-AUDIT.md for the comparison matrix and remaining boundaries. DesignCanvas, DesignInspector, useDesignGesture and the typed design scene are shared by both authoring paths. MathCover/MathPage and MathDoc 14 storage and export formats are unchanged. Keep specialized controls and renderers until parity is established.

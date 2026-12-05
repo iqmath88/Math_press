@@ -87,6 +87,7 @@ type ExportOptions = {
   dpi: number;
   grayscale: boolean;
   coverImage?: string;
+  colorMode?: "color" | "gray" | "economy";
   signal: AbortSignal;
   onProgress: (done: number) => void;
   onTimings?: (timings: ExportTimings) => void;
@@ -119,7 +120,16 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
     }
   }
   const document = await PDFDocument.create();
-  document.setProducer("MathPress Print Edition (raster preview)");
+  const engine = "MathPress Print Edition (raster preview)";
+  document.setProducer(engine);
+  document.setSubject([
+    `MathPress Version: ${import.meta.env.VITE_APP_VERSION}`,
+    `Git Commit SHA: ${import.meta.env.VITE_APP_BUILD}`,
+    `Export Engine: ${engine}`,
+    `Effective DPI: ${dpi}${options.coverImage ? " (body; cover uses its own source DPI)" : ""}`,
+    `Paper Size: ${widthMm} × ${heightMm} mm`,
+    `Color Mode: ${options.colorMode ?? (grayscale ? "gray" : "color")}`
+  ].join(" | "));
   if (options.coverImage) {
     signal.throwIfAborted();
     const coverStart = performance.now();
@@ -168,6 +178,8 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
       wrapper.style.cssText += ";position:fixed;left:0;top:0;margin:0;min-height:0;zoom:1;z-index:-1;pointer-events:none";
       const pages = owner.createElement("div");
       pages.className = "mp-editor print-pages";
+      const density = paper.querySelector(".print-pages")?.getAttribute("data-print-density");
+      if (density) pages.dataset.printDensity = density;
       const clone = sheet.cloneNode(true) as HTMLElement;
       const sourceImages = [...sheet.querySelectorAll("img")];
       const objectUrls: string[] = [];
