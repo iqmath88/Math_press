@@ -59,3 +59,10 @@ PR #20 stays in draft pending physical iPad approval.
 - Cover and fixed-page designers now share one history reducer and pointer-to-document delta conversion. Cover pointer gestures use a transient layer preview and commit once. Cancel discards the preview. The separate element storage and inspectors remain open.
 - Chapter ranges retain stable cover IDs. Print-preview chapter navigation derives from the actual sheet sequence, and academic furniture can resolve the active chapter through the new chapter field. Independent chapter furniture, identity, numbering and a printable table of contents remain open.
 - Keep the package at alpha.4 until the remaining alpha.5 scope passes acceptance.
+
+### Final-closure follow-up
+
+- Both design surfaces now use the same layer selection control. Their contextual property panels, artwork models and storage formats remain separate.
+- Print Preview offers three spacing profiles without changing font sizes or persisted content. The active profile is carried into staged raster PDF rendering.
+- Optional chapter contents pages are included in the same PDF. Their fixed row budget allows computing the numbering offset once. The fixture verifies the added page. Lesson entries, persistent settings, and independent per-chapter formatting still remain open.
+- Keep the package at alpha.4 until all alpha.5 acceptance gates pass.

@@ -178,6 +178,8 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
       wrapper.style.cssText += ";position:fixed;left:0;top:0;margin:0;min-height:0;zoom:1;z-index:-1;pointer-events:none";
       const pages = owner.createElement("div");
       pages.className = "mp-editor print-pages";
+      const density = paper.querySelector(".print-pages")?.getAttribute("data-print-density");
+      if (density) pages.dataset.printDensity = density;
       const clone = sheet.cloneNode(true) as HTMLElement;
       const sourceImages = [...sheet.querySelectorAll("img")];
       const objectUrls: string[] = [];

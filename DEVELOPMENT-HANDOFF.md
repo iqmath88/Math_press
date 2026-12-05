@@ -588,3 +588,7 @@ DesignStudio provides a common entry component while preserving the two existing
 ### Alpha.5 diagnostics and shared interactions
 
 Diagnose a reproduced split using the table under Print Diagnostics. The diagnostic snapshot concerns preview geometry, and an unavailable element height is displayed explicitly. The same rebuilt ladder fixture continues to be the comparison input; the original PDF split is not claimed fixed. Shared design history is independent of legacy asset formats. The chapter index is generated in preview and is not a persisted or printed TOC. See PUBLISHING-ACCEPTANCE.md.
+
+### Alpha.5 closure follow-up
+
+The common layer picker is now used by both cover and free layout. Preserve the remaining cover-specific inspectors until their options are migrated safely. Print-specific density and inclusion of a chapter index are opt-in preview settings; no MathDoc schema change was needed. The chapter index is generated from finished body sheets and inserted without a recursive pagination pass. See PUBLISHING-ACCEPTANCE.md for outstanding gates.

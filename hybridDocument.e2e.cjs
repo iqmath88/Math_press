@@ -158,6 +158,17 @@ const fixedPage = (id, text, role = null) => ({ type: "fixedPage", attrs: { id, 
       if (output) await pdf.saveAs(join(output, `hybrid-${id}-${engine.name()}.pdf`));
       await exportDialog.getByRole("button", { name: "إغلاق", exact: true }).click();
     }
+    await preview.getByText("فهرس الفصول في المعاينة", { exact: true }).click();
+    await preview.getByLabel("إدراج فهرس الفصول في PDF").check();
+    await preview.getByText("12 صفحة A4", { exact: true }).waitFor();
+    assert.equal(await page.locator(".print-sheet[data-chapter-contents] li").count(), 3);
+    await preview.getByRole("button", { name: "تصدير PDF تجريبي", exact: true }).click();
+    const contentsExport = page.getByRole("dialog", { name: "تصدير PDF نقطي تجريبي" });
+    await contentsExport.getByLabel("الدقة").selectOption("150");
+    await contentsExport.getByRole("button", { name: "إنشاء PDF", exact: true }).click();
+    const [contentsFile] = await Promise.all([page.waitForEvent("download"), contentsExport.getByRole("link", { name: "تنزيل PDF" }).click()]);
+    assert.equal((await PDFDocument.load(await readFile(await contentsFile.path()))).getPageCount(), 13);
+    if (output) await contentsFile.saveAs(join(output, `hybrid-contents-${engine.name()}.pdf`));
     const fresh = await browser.newPage({ viewport: { width: 1280, height: 950 } });
     await fresh.goto(url);
     await fresh.getByRole("tab", { name: "ملف", exact: true }).click();

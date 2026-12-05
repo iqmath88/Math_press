@@ -77,6 +77,17 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
 
     if (!process.env.MATHPRESS_LADDER_BASELINE && !process.env.MATHPRESS_LADDER_FIXTURE) {
       await dialog.getByRole("button", { name: "إغلاق", exact: true }).click();
+      const density = page.getByLabel("كثافة تخطيط الطباعة", { exact: true });
+      const densityResults = {};
+      for (const profile of ["comfortable", "balanced", "compact"]) {
+        await density.selectOption(profile);
+        await page.locator(`.print-pages[data-print-density="${profile}"] .print-sheet`).first().waitFor();
+        await page.getByRole("region", { name: "معاينة الطباعة" }).getByText(/صفحة A4/).waitFor();
+        densityResults[profile] = await page.locator(".print-sheet").count();
+      }
+      console.log("Density page counts", JSON.stringify(densityResults));
+      if (output) await writeFile(join(output, `density-${engine.name()}.json`), JSON.stringify(densityResults, null, 2));
+      await density.selectOption("original");
       await button("العودة للتحرير").click();
       const fixture = JSON.parse(await readFile(await editable.path(), "utf8"));
       fixture.schemaVersion = 14;

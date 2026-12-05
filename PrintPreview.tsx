@@ -1,3 +1,4 @@
+import { insertPrintChapterContents } from "./printChapterContents";
 import { breakReasons, type PaginationBreak } from "./paginationDiagnostics";
 import { numberedPrintSheets } from "./fixedPageRoles";
 import { printAdvisories, type PrintAdvisory } from "./printPreflight";
@@ -11,7 +12,7 @@ import type { Editor } from "@tiptap/core";
 import { paginateForPrint } from "./PrintPagination";
 import { loadJXG } from "./graph";
 
-export type PrintOptions = { backgrounds: boolean; numbers: boolean; economical: boolean; grayscale?: boolean; watermark?: boolean; furniture?: boolean };
+export type PrintOptions = { backgrounds: boolean; numbers: boolean; economical: boolean; grayscale?: boolean; watermark?: boolean; furniture?: boolean; chapterContents?: boolean; density?: "comfortable" | "balanced" | "compact" };
 
 function nextFrame() {
   return new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
@@ -111,10 +112,13 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
       if (!active) return;
       const target = element.querySelector<HTMLElement>(".print-pages");
       if (!target) return;
+      target.dataset.printDensity = options.density ?? "original";
       const { headerText } = editor.storage.pagination.layout;
       const result = paginateForPrint(source, target, {
         headerText, footerText: editor.storage.pagination.footerText, selectedBlock, selectedOffset, watermark:printWatermark, hideFurniture:options.furniture===false, furniture
       });
+      const contentsPages = options.chapterContents ? insertPrintChapterContents(target, usableHeightMm, furniture?.numberStart) : 0;
+      const totalPages = result.pages + contentsPages;
       const numbered = numberedPrintSheets([...target.querySelectorAll<HTMLElement>(".print-sheet")]);
       numbered.forEach((sheet, index) => {
         if (furniture?.academic) updateFurnitureFields(sheet, { title: documentName, chapter: sheet.dataset.chapterTitle, page: index + 1, total: numbered.length });
@@ -123,8 +127,8 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
       // thumbnail and the separate original-image probe are already decoded.
       const printedImages = await Promise.allSettled([...target.querySelectorAll("img")].map(image => image.decode()));
       if (!active) return;
-      setPages(result.pages);
-      setPageBreaks(result.breaks);
+      setPages(totalPages);
+      setPageBreaks(result.breaks.map(item => ({ ...item, afterPage: item.afterPage + contentsPages })));
       setChapterIndex([...target.querySelectorAll<HTMLElement>(".print-sheet")].flatMap((sheet, index) =>
         sheet.querySelector('[data-fixed-role="chapter"]') ? [{ title: sheet.dataset.chapterTitle || "فصل", page: index + 1 }] : []));
       const warnings = findPrintIssues(element, usableHeightMm);
@@ -132,6 +136,8 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
         warnings.push("تتطلب صفحات التصميم الثابتة ورق A4 عمودياً. أعد مقاس الورق قبل تصدير PDF.");
       if ([...target.querySelectorAll(".fixed-frame")].some(frame => frame.scrollWidth > frame.clientWidth + 2 ||
         frame.scrollHeight > frame.clientHeight + 2)) warnings.push("يتجاوز محتوى إطار حدود صفحة التصميم. وسّع الإطار قبل تصدير PDF.");
+      if ([...target.querySelectorAll(".print-sheet[data-chapter-contents] .print-sheet-content")].some(body => body.scrollHeight > body.clientHeight + 2))
+        warnings.push("يتجاوز فهرس الفصول مساحة الصفحة. اختصر عناوين الفصول قبل التصدير.");
       if (result.overflow && !target.querySelector(".print-sheet-overflow")) warnings.push("توجد كتلة يتعذر تقسيمها ضمن مساحة صفحة واحدة.");
       if (resourceResults.some(result => result.status === "rejected")) warnings.push("تعذر تحميل بعض موارد الطباعة.");
       if ([...document.fonts].some(font => font.status === "error")) warnings.push("تعذر تحميل بعض خطوط الطباعة.");
@@ -148,7 +154,7 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
     };
     void prepare();
     return () => { active = false; };
-  }, [editor, paper, usableHeightMm, selectedBlock, selectedOffset, printWatermark, options.furniture, documentName, width, height, coverImage]);
+  }, [editor, paper, usableHeightMm, selectedBlock, selectedOffset, printWatermark, options.furniture, options.density, options.chapterContents, documentName, width, height, coverImage]);
 
   useLayoutEffect(() => {
     if (layoutPending) return;
@@ -171,6 +177,18 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
         <button type="button" onClick={onClose}>العودة للتحرير</button>
       </div>
       <div className="grow-row">
+        <label>كثافة تخطيط الطباعة
+          <select aria-label="كثافة تخطيط الطباعة" value={options.density ?? "original"}
+            onChange={event => {
+              const density = event.target.value;
+              onChange({ ...options, density: density === "comfortable" || density === "balanced" || density === "compact" ? density : undefined });
+            }}>
+            <option value="original">تنسيق المستند</option>
+            <option value="comfortable">مريح</option>
+            <option value="balanced">متوازن</option>
+            <option value="compact">مدمج</option>
+          </select>
+        </label>
         <label className="check"><input type="checkbox" checked={options.backgrounds}
           onChange={e => onChange({ ...options, backgrounds: e.target.checked })} /> خلفية الورق</label>
         <label className="check"><input type="checkbox" checked={options.numbers}
@@ -209,6 +227,8 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
       </details>
       {!layoutPending && chapterIndex.length > 0 && <details>
         <summary>فهرس الفصول في المعاينة</summary>
+        <label><input type="checkbox" checked={!!options.chapterContents}
+          onChange={event => onChange({ ...options, chapterContents: event.target.checked })}/> إدراج فهرس الفصول في PDF</label>
         <ol>{chapterIndex.map(chapter => <li key={chapter.page}>
           <button type="button" onClick={() => paper.current?.querySelectorAll(".print-sheet")[chapter.page - 1]?.scrollIntoView({ block: "start" })}>
             {chapter.title} · صفحة المعاينة {chapter.page}

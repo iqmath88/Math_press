@@ -1,3 +1,4 @@
+import DesignLayerPicker from "./DesignLayerPicker";
 import { designHistory, initialDesignHistory, designPointerDelta, reorderDesignLayer } from "./designInteractions";
 import { createElement, useReducer, useRef, useState, type PointerEvent } from "react";
 import { page, placeFrame, readFreeLayout, type Frame, type FreeLayout } from "./freeLayout";
@@ -106,10 +107,8 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
       {design.frames.length > 0 && <aside className="free-controls" aria-label="طبقات الصفحة">
         <details open>
           <summary>الطبقات</summary>
-          {[...design.frames].reverse().map((item, index) => <button key={item.id} type="button"
-            aria-pressed={item.id === selected} onClick={() => setSelected(item.id)}>
-            {labels[item.kind]} {design.frames.length - index}
-          </button>)}
+          <DesignLayerPicker selected={selected} onSelect={setSelected}
+            layers={design.frames.map((item, index) => ({ id: item.id, label: `${labels[item.kind]} ${index + 1}` })).reverse()}/>
           {frame && <div>{([1, -1] as const).map(direction => {
             const index = design.frames.indexOf(frame);
             return <button key={direction} type="button" disabled={!design.frames[index + direction]} onClick={() => {
