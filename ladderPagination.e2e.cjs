@@ -37,6 +37,16 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
         steps: body.querySelectorAll('[data-example-role="step"]').length };
     }));
     assert.ok(geometry.length > 0);
+    if (geometry.length > 1 && !process.env.MATHPRESS_LADDER_BASELINE) {
+      await page.getByText("تشخيص الطباعة", { exact: true }).click();
+      const rows = page.getByRole("table", { name: "أسباب فواصل الصفحات" }).locator("tbody tr");
+      assert.equal(await rows.count(), geometry.length - 1);
+      assert.match(await rows.first().innerText(), /px/);
+      if (output) {
+        await mkdir(output, { recursive: true });
+        await writeFile(join(output, "pagination-breaks.txt"), await rows.allTextContents().then(values => values.join("\n")));
+      }
+    }
     assert.equal(await page.locator(".print-sheet-overflow").count(), 0);
     if (!process.env.MATHPRESS_LADDER_BASELINE && !process.env.MATHPRESS_LADDER_FIXTURE) assert.equal(geometry.length, 1, JSON.stringify(geometry));
     await button("تصدير PDF تجريبي").click();

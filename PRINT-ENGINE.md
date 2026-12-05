@@ -425,3 +425,7 @@ The named reference PDF was unavailable in the workspace. The independently gene
 ### Attached ladder PDF and reconstruction
 
 The attached PDF was inspected directly. It contains two portrait A4 pages, 2,421,870 bytes, raster images at 600 DPI and no application version or commit in its metadata. Visually it splits the combined given/required box and prints 1.5 m/s despite a π/4 angle. No editable source was supplied. The reconstructed MathDoc approximates its text, equations, layout and appearance and deliberately retains the old discrepancy. It does not establish the exact cause of the original split. The engine now also probes given/required boxes as intact units. In the reconstruction this does not change the two-page split. The separate built-in π/4 example retains −2 m/s and gains vector arrows for the ladder endpoints.
+
+### Diagnostic comparison on the same ladder reconstruction
+
+In Chromium the completed break trace reports 971 available and 882 used preview pixels, leaving 89. The next solution step measures 138 pixels. The trace records keeping that step whole. The rebuilt document still outputs two A4 pages; this explains the rebuilt document's boundary, not the much earlier break in the original raster PDF.

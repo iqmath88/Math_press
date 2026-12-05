@@ -1,3 +1,4 @@
+import type { PaginationBreak } from "./paginationDiagnostics";
 import { positionFrameElements } from "./frameGeometry";
 import { furnitureTextStyle } from "./pageFurnitureTypography";
 import {applyFurniture,type PageFurniture} from "./pageFurniture";
@@ -98,11 +99,25 @@ export function paginateForPrint(
   const sheets: HTMLElement[] = [];
   let body: HTMLElement;
   let limit = 0;
-  let pendingBreak = false;
+  let chapterTitle = "";
+  let pendingBreak: "manual" | "fixed" | false = false;
+  const breaks: PaginationBreak[] = [];
   let overflow = false;
-  const newSheet = () => {
+  const newSheet = (reason?: PaginationBreak["reason"], next?: Element, height?: number, omitLast = false) => {
+    if (reason && sheets.length) {
+      const top = body.getBoundingClientRect().top;
+      const last = omitLast ? body.lastElementChild?.previousElementSibling : body.lastElementChild;
+      breaks.push({
+        afterPage: sheets.length, reason, available: limit - top,
+        used: last ? Math.max(0, last.getBoundingClientRect().bottom - top) : 0,
+        nextHeight: height ?? (next?.isConnected ? next.getBoundingClientRect().height : null),
+        element: next?.getAttribute("data-block-title") || next?.getAttribute("data-example-role") || next?.tagName.toLowerCase() || null,
+        policy: next?.getAttribute("data-box-pagination") || next?.getAttribute("data-example-role") || null
+      });
+    }
     const sheet = document.createElement("section");
     sheet.className = "print-sheet";
+    if (chapterTitle) sheet.dataset.chapterTitle = chapterTitle;
     // Measurements on this sheet must not invalidate layout inside every previous sheet.
     sheet.style.contain = "layout";
     const header = document.createElement("header");
@@ -122,7 +137,7 @@ export function paginateForPrint(
     body.append(block);
     if (fits(block)) return;
     if (body.childElementCount > 1) {
-      newSheet();
+      newSheet("block", block, undefined, true);
       body.append(block);
     }
     if (!fits(block)) {
@@ -139,7 +154,7 @@ export function paginateForPrint(
     const protectLines = Number(css.widows) >= 2 || Number(css.orphans) >= 2;
     if (css.breakInside === "avoid" && body.childElementCount > 1 &&
       paragraph.getBoundingClientRect().height <= body.getBoundingClientRect().height + 0.01) {
-      newSheet();
+      newSheet("together", paragraph, undefined, true);
       body.append(paragraph);
       return;
     }
@@ -201,9 +216,10 @@ export function paginateForPrint(
         else high = middle;
       }
       if (low === start) {
+        const attempted = fragment.getBoundingClientRect().height;
         fragment.remove();
         if (body.childElementCount) {
-          newSheet();
+          newSheet("lines", paragraph, attempted);
           continue;
         }
         // An inline atom can be larger than a whole page.
@@ -244,14 +260,15 @@ export function paginateForPrint(
         if (end === wordLimit) end = low;
         probe(end);
         if (protectLines && body.childElementCount > 1 && !hasTwoLines(fragment)) {
+          const attempted = fragment.getBoundingClientRect().height;
           fragment.remove();
-          newSheet();
+          newSheet("widows", paragraph, attempted);
           continue;
         }
         mark(end);
         start = end;
       }
-      if (start < last) newSheet();
+      if (start < last) newSheet("lines", paragraph);
     }
   };
 
@@ -285,9 +302,10 @@ export function paginateForPrint(
       if (!fits(fragment!)) {
         const previousRows = rowBody!.rows.length > group.length;
         if (previousRows || body.childElementCount > 1) {
+          const needed = group.reduce((sum, row) => sum + row.getBoundingClientRect().height, 0);
           group.forEach(row => row.remove());
           if (!previousRows) fragment!.remove();
-          newSheet();
+          newSheet("table", group[0], needed);
           startTable();
           rowBody!.append(...group);
         }
@@ -305,8 +323,10 @@ export function paginateForPrint(
       if (fits(fragment)) continue;
       const hasPreviousItems = fragment.childElementCount > 1;
       if (hasPreviousItems || body.childElementCount > 1) {
+        const needed = item.getBoundingClientRect().height;
         if (!hasPreviousItems) fragment.remove();
-        newSheet();
+        else item.remove();
+        newSheet("list", item, needed);
         fragment = list.cloneNode(false) as HTMLElement;
         if (fragment instanceof HTMLOListElement && list instanceof HTMLOListElement)
           fragment.start = list.start + index;
@@ -335,7 +355,9 @@ export function paginateForPrint(
             place(fragment);
             continue;
           }
-          newSheet();
+          const needed = group.getBoundingClientRect().height;
+          group.remove();
+          newSheet("list", group, needed);
           fragment = list.cloneNode(false) as HTMLOListElement;
           (fragment as HTMLOListElement).start = list.start + index;
           current = item.cloneNode(false) as HTMLLIElement;
@@ -366,7 +388,7 @@ export function paginateForPrint(
     const zoom = body.getBoundingClientRect().height / body.offsetHeight || 1;
     if (body.childElementCount > 1 && (block.dataset.boxPagination === "together" || boxStyle.breakInside === "avoid") &&
       wholeHeight + verticalMargins * zoom <= body.getBoundingClientRect().height + .01) {
-      newSheet();
+      newSheet("together", block, undefined, true);
       place(block);
       return;
     }
@@ -376,6 +398,7 @@ export function paginateForPrint(
     const shells = new Map<Element, Shell>();
     const listStarts = new WeakMap<Element, number>();
     const emitted = new WeakSet<Element>();
+    let measuredPartHeight: number | undefined;
     function append(part: Element, path: Element[], force = false) {
       const added: Element[] = [];
       let parent = body;
@@ -422,6 +445,7 @@ export function paginateForPrint(
         overflow = true;
         return true;
       }
+      measuredPartHeight = part.getBoundingClientRect().height;
       part.remove();
       for (const original of added.reverse()) {
         shells.get(original)!.frame.remove();
@@ -440,10 +464,11 @@ export function paginateForPrint(
           const previousBody = body;
           const previousLimit = limit;
           const previousShells = [...shells];
-          newSheet();
+          newSheet("section", part, measuredPartHeight);
           shells.clear();
           if (append(part, path)) return;
           sheets.pop()?.remove();
+          breaks.pop();
           body = previousBody;
           limit = previousLimit;
           previousShells.forEach(([key, value]) => shells.set(key, value));
@@ -466,7 +491,7 @@ export function paginateForPrint(
         for (const item of items) distribute(item,[...path,part]);
         return;
       }
-      if (body.childElementCount) { newSheet(); shells.clear(); }
+      if (body.childElementCount) { newSheet("nested", part, measuredPartHeight); shells.clear(); }
       append(part,path,true);
     }
     for (const part of [...content.children]) distribute(part,[block]);
@@ -478,13 +503,13 @@ export function paginateForPrint(
     child instanceof HTMLElement && !child.matches(".pg-break, .ProseMirror-gapcursor"));
   for (const [index, child] of blocks.entries()) {
     if (child.matches(".page-break-marker")) {
-      pendingBreak = !!body!.childElementCount;
+      pendingBreak = body!.childElementCount ? "manual" : false;
       continue;
     }
     if (index > 0 && index === blocks.length - 1 && child.tagName === "P"
       && child.matches(":has(> .ProseMirror-trailingBreak:only-child)") && !child.textContent?.trim()) continue;
     const placement = child.matches("[data-educational-style], [data-paragraph-format], [data-education-block]") ? getComputedStyle(child) : null;
-    if (body!.childElementCount && (pendingBreak || child.dataset.boxPagination === "nextPage" || placement?.getPropertyValue("--break-before").trim() === "1")) newSheet();
+    if (body!.childElementCount && (pendingBreak || child.dataset.boxPagination === "nextPage" || placement?.getPropertyValue("--break-before").trim() === "1")) newSheet(pendingBreak || "requested", child);
     pendingBreak = false;
     const block = printableClone(child);
     if (selectedBlock && child.contains(selectedBlock)) {
@@ -505,13 +530,17 @@ export function paginateForPrint(
       && next && !next.matches(".page-break-marker")) {
       const zoom = body!.getBoundingClientRect().height / body!.offsetHeight || 1;
       const needed = child.getBoundingClientRect().height + next.getBoundingClientRect().height;
-      if (needed <= body!.clientHeight * zoom && body!.lastElementChild!.getBoundingClientRect().bottom + needed > limit) newSheet();
+      if (needed <= body!.clientHeight * zoom && body!.lastElementChild!.getBoundingClientRect().bottom + needed > limit) newSheet("pair", child, needed);
     }
     if (block.matches("[data-fixed-page]")) {
-      if (body!.childElementCount) newSheet();
-      body!.closest(".print-sheet")?.classList.add("print-sheet-fixed");
+      if (body!.childElementCount) newSheet("fixed", child);
+      const sheet = body!.closest<HTMLElement>(".print-sheet");
+      sheet?.classList.add("print-sheet-fixed");
+      if (block.dataset.fixedRole === "chapter") chapterTitle = block.getAttribute("aria-label") ?? "";
+      if (block.dataset.fixedRole === "back") chapterTitle = "";
+      if (sheet) sheet.dataset.chapterTitle = chapterTitle;
       body!.append(block);
-      pendingBreak = true;
+      pendingBreak = "fixed";
     }
     else if (block.matches(".creative-block")) placeCreativeBlock(block);
     else if (block.tagName === "P") placeParagraph(block);
@@ -532,5 +561,5 @@ export function paginateForPrint(
     sheet.append(footer);
   }
   isolateGraphIds(target);
-  return { pages: sheets.length, overflow };
+  return { pages: sheets.length, overflow, breaks };
 }

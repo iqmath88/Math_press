@@ -1,6 +1,7 @@
 # سجل تغييرات MathPress
 
 ## Alpha.5 development checkpoint
+- Report actual preview page-break decisions, reuse design interaction history, and resolve dynamic chapter fields.
 
 - Move whole chapters in one transaction, share the design entry, and validate ladder pagination against one reconstructed source.
 

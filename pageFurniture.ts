@@ -78,7 +78,7 @@ export function applyFurniture(container: HTMLElement, text:string, end?:string,
   const group = container.matches("footer, .pg-footer") ? "footer" : "header";
   const document = container.ownerDocument;
   const write = (span: HTMLSpanElement, value: string) => {
-    if (academic && /\{\{(?:title|page|total)\}\}/.test(value)) {
+    if (academic && /\{\{(?:title|chapter|page|total)\}\}/.test(value)) {
       span.dataset.furnitureField = value;
       span.textContent = resolveFurnitureFields(value, context ?? { page });
     } else span.textContent = value;

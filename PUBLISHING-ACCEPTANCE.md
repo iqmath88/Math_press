@@ -52,3 +52,10 @@ PR #20 stays in draft pending physical iPad approval.
 - Chromium: complete adjacent chapter move and restoration, editable MathDoc reopening and 12-page mixed PDF in three modes.
 - Chromium: the same reference reconstruction exports in two 600-DPI pages on both builds. The original PDF's excess whitespace remains unresolved pending its MathDoc or exact layout settings.
 - Pending: WebKit for the new commit, physical iPad, definitive preview identity, complete shared design engine, device memory, expanded page geometries and full template catalogue.
+
+### Alpha.5 follow-up checkpoint
+
+- Pagination diagnostics now report each committed break and the actual branch which opened the next sheet. They report the available and used preview pixels, with the attempted element height where measured. A failed probe is removed from both the sheet tree and the report.
+- Cover and fixed-page designers now share one history reducer and pointer-to-document delta conversion. Cover pointer gestures use a transient layer preview and commit once. Cancel discards the preview. The separate element storage and inspectors remain open.
+- Chapter ranges retain stable cover IDs. Print-preview chapter navigation derives from the actual sheet sequence, and academic furniture can resolve the active chapter through the new chapter field. Independent chapter furniture, identity, numbering and a printable table of contents remain open.
+- Keep the package at alpha.4 until the remaining alpha.5 scope passes acceptance.

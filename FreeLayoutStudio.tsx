@@ -1,4 +1,5 @@
-import { createElement, useRef, useState, type PointerEvent } from "react";
+import { designHistory, initialDesignHistory, designPointerDelta, reorderDesignLayer } from "./designInteractions";
+import { createElement, useReducer, useRef, useState, type PointerEvent } from "react";
 import { page, placeFrame, readFreeLayout, type Frame, type FreeLayout } from "./freeLayout";
 import "./freeLayout.css";
 
@@ -9,9 +10,8 @@ type Gesture = { id: number; frame: Frame; x: number; y: number; scale: number }
 export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: {
   initial?: FreeLayout; onApply?: (design: FreeLayout) => void; onClose?: () => void;
 }) {
-  const [design, setDesign] = useState(initial);
-  const [past, setPast] = useState<FreeLayout[]>([]);
-  const [future, setFuture] = useState<FreeLayout[]>([]);
+  const [history, dispatch] = useReducer(designHistory<FreeLayout>, initial, initialDesignHistory<FreeLayout>);
+  const design = history.present;
   const [selected, setSelected] = useState<string>();
   const [zoom, setZoom] = useState(65);
   const [error, setError] = useState("");
@@ -19,11 +19,7 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
   const surface = useRef<HTMLElement>(null);
   const gesture = useRef<Gesture>();
   const frame = design.frames.find(item => item.id === selected);
-  const commit = (next: FreeLayout) => {
-    setPast(history => [...history.slice(-49), design]);
-    setFuture([]);
-    setDesign(next);
-  };
+  const commit = (next: FreeLayout) => dispatch({ type: "set", update: next, group: null, at: Date.now() });
   const update = (value: Frame) => commit({ ...design, frames: design.frames.map(item => item.id === value.id ? value : item) });
   const add = (kind: Frame["kind"]) => {
     if (design.frames.length >= 80) return;
@@ -31,8 +27,10 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
     commit({ ...design, frames: [...design.frames, item] });
     setSelected(item.id);
   };
-  const position = (event: PointerEvent<HTMLButtonElement>, drag: Gesture) =>
-    placeFrame(drag.frame, drag.frame.x + (event.clientX - drag.x) / drag.scale, drag.frame.y + (event.clientY - drag.y) / drag.scale);
+  const position = (event: PointerEvent<HTMLButtonElement>, drag: Gesture) => {
+    const { dx, dy } = designPointerDelta(event.clientX, event.clientY, drag, 1 / drag.scale);
+    return placeFrame(drag.frame, drag.frame.x + dx, drag.frame.y + dy);
+  };
   const finish = (event: PointerEvent<HTMLButtonElement>, accept: boolean) => {
     const drag = gesture.current;
     if (drag?.id !== event.pointerId) return;
@@ -52,10 +50,8 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
           <button type="button" onClick={onClose}>إلغاء</button></>
         : <a href={import.meta.env.BASE_URL}>محرر المستندات</a>}
       {Object.entries(labels).map(([kind, label]) => <button key={kind} type="button" onClick={() => add(kind as Frame["kind"])}>إضافة {label}</button>)}
-      <button type="button" disabled={!past.length} onClick={() => { setFuture([design, ...future]); setDesign(past[past.length-1]); setPast(past.slice(0,-1)); }}>تراجع</button>
-      <button type="button" disabled={!future.length} onClick={() => {
-        setPast([...past, design]); setDesign(future[0]); setFuture(future.slice(1));
-      }}>إعادة</button>
+      <button type="button" disabled={!history.past.length} onClick={() => dispatch({ type: "undo" })}>تراجع</button>
+      <button type="button" disabled={!history.future.length} onClick={() => dispatch({ type: "redo" })}>إعادة</button>
       <label>تكبير <input type="range" min={30} max={100} value={zoom} onChange={event => setZoom(+event.target.value)}/></label>
       <button type="button" onClick={() => {
         const url = URL.createObjectURL(new Blob([JSON.stringify(design)], { type: "application/json" }));
@@ -117,9 +113,8 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
           {frame && <div>{([1, -1] as const).map(direction => {
             const index = design.frames.indexOf(frame);
             return <button key={direction} type="button" disabled={!design.frames[index + direction]} onClick={() => {
-              const frames = [...design.frames];
-              [frames[index], frames[index + direction]] = [frames[index + direction], frames[index]];
-              commit({ ...design, frames });
+              const frames = reorderDesignLayer(design.frames, index, index + direction);
+              if (frames) commit({ ...design, frames });
             }}>{direction === 1 ? "تقديم الطبقة" : "تأخير الطبقة"}</button>;
           })}<button type="button" disabled={design.frames.length >= 80} onClick={() => {
             const copy = { ...frame, id: crypto.randomUUID() };

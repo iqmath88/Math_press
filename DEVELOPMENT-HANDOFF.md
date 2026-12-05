@@ -584,3 +584,7 @@ PR #22 continues from a539cba. Box pagination and continuation controls now use 
 PR #22 continues from verified alpha.4 (4b75710, CI 47420707579). The package remains alpha.4 until the approved alpha.5 scope is complete. MathDoc 14 is unchanged.
 
 DesignStudio provides a common entry component while preserving the two existing renderers and MathCover resources. The chapter panel derives ranges from explicit chapter-cover nodes and moves adjacent chapter ranges in one transaction. The preface stays before the first range, and a back cover ends the active range. This checkpoint does not migrate MathCover to a shared layer schema, add independently configurable chapter layout settings, or claim parity on iPad.
+
+### Alpha.5 diagnostics and shared interactions
+
+Diagnose a reproduced split using the table under Print Diagnostics. The diagnostic snapshot concerns preview geometry, and an unavailable element height is displayed explicitly. The same rebuilt ladder fixture continues to be the comparison input; the original PDF split is not claimed fixed. Shared design history is independent of legacy asset formats. The chapter index is generated in preview and is not a persisted or printed TOC. See PUBLISHING-ACCEPTANCE.md.

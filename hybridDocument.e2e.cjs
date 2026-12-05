@@ -122,6 +122,9 @@ const fixedPage = (id, text, role = null) => ({ type: "fixedPage", attrs: { id, 
     await button("طباعة / PDF").click();
     const preview = page.getByRole("region", { name: "معاينة الطباعة" });
     await preview.getByText("11 صفحة A4", { exact: true }).waitFor();
+    await preview.getByText("فهرس الفصول في المعاينة", { exact: true }).click();
+    assert.equal(await preview.getByRole("button", { name: /صفحة المعاينة [0-9]+/ }).count(), 3);
+    await preview.getByText("فهرس الفصول في المعاينة", { exact: true }).click();
     assert.deepEqual(await page.locator(".print-sheet").evaluateAll(sheets =>
       sheets.map(sheet => sheet.querySelector("[data-fixed-page]")?.getAttribute("data-fixed-page") ?? "flow")),
       ["intro", "chapter", "flow", "integration", "flow", "differential", "flow", "worked-example", "flow", "closing", "back"]);

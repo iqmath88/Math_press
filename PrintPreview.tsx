@@ -1,3 +1,4 @@
+import { breakReasons, type PaginationBreak } from "./paginationDiagnostics";
 import { numberedPrintSheets } from "./fixedPageRoles";
 import { printAdvisories, type PrintAdvisory } from "./printPreflight";
 import { updateFurnitureFields } from "./furnitureFields";
@@ -64,6 +65,8 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
   const usableHeightMm = height - top - bottom;
   const [exportOpen, setExportOpen] = useState(false);
   const [pages, setPages] = useState(1);
+  const [chapterIndex, setChapterIndex] = useState<{ title: string; page: number }[]>([]);
+  const [pageBreaks, setPageBreaks] = useState<PaginationBreak[]>([]);
   const [issues, setIssues] = useState<string[]>([]);
   const [advisories, setAdvisories] = useState<PrintAdvisory[]>([]);
   const [layoutPending, setLayoutPending] = useState(true);
@@ -114,13 +117,16 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
       });
       const numbered = numberedPrintSheets([...target.querySelectorAll<HTMLElement>(".print-sheet")]);
       numbered.forEach((sheet, index) => {
-        if (furniture?.academic) updateFurnitureFields(sheet, { title: documentName, page: index + 1, total: numbered.length });
+        if (furniture?.academic) updateFurnitureFields(sheet, { title: documentName, chapter: sheet.dataset.chapterTitle, page: index + 1, total: numbered.length });
       });
       // Safari can defer decoding the actual print nodes even when the source
       // thumbnail and the separate original-image probe are already decoded.
       const printedImages = await Promise.allSettled([...target.querySelectorAll("img")].map(image => image.decode()));
       if (!active) return;
       setPages(result.pages);
+      setPageBreaks(result.breaks);
+      setChapterIndex([...target.querySelectorAll<HTMLElement>(".print-sheet")].flatMap((sheet, index) =>
+        sheet.querySelector('[data-fixed-role="chapter"]') ? [{ title: sheet.dataset.chapterTitle || "فصل", page: index + 1 }] : []));
       const warnings = findPrintIssues(element, usableHeightMm);
       if (target.querySelector(".print-sheet-fixed") && (width !== 210 || height !== 297))
         warnings.push("تتطلب صفحات التصميم الثابتة ورق A4 عمودياً. أعد مقاس الورق قبل تصدير PDF.");
@@ -191,7 +197,24 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
           <dt>الصفحات المحسوبة</dt><dd>{layoutPending ? "جارٍ الحساب…" : pages}</dd>
           <dt>تحذيرات المعاينة</dt><dd>{layoutPending ? "جارٍ الفحص…" : issues.length}</dd>
         </dl>
+        {!layoutPending && pageBreaks.length > 0 && <table aria-label="أسباب فواصل الصفحات">
+          <thead><tr><th>بعد الصفحة</th><th>السبب</th><th>المتاح</th><th>المستخدم</th><th>ارتفاع التالي</th><th>العنصر والسياسة</th></tr></thead>
+          <tbody>{pageBreaks.map(item => <tr key={item.afterPage}>
+            <td>{item.afterPage}</td><td>{breakReasons[item.reason]}</td>
+            <td>{Math.round(item.available)} px</td><td>{Math.round(item.used)} px</td>
+            <td>{item.nextHeight === null ? "غير مقاس" : `${Math.round(item.nextHeight)} px`}</td>
+            <td>{[item.element, item.policy].filter(Boolean).join(" · ") || "تلقائي"}</td>
+          </tr>)}</tbody>
+        </table>}
       </details>
+      {!layoutPending && chapterIndex.length > 0 && <details>
+        <summary>فهرس الفصول في المعاينة</summary>
+        <ol>{chapterIndex.map(chapter => <li key={chapter.page}>
+          <button type="button" onClick={() => paper.current?.querySelectorAll(".print-sheet")[chapter.page - 1]?.scrollIntoView({ block: "start" })}>
+            {chapter.title} · صفحة المعاينة {chapter.page}
+          </button>
+        </li>)}</ol>
+      </details>}
       {exportOpen && paper.current && <PrintEditionDialog paper={paper.current} pages={pages}
         widthMm={width} heightMm={height} paperSize={paperSize} documentName={documentName}
         options={options} onOptions={onChange} hasWatermark={!!watermark} coverImage={coverImage}
