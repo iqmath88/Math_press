@@ -42,3 +42,30 @@ it("requires MathDoc 13 for explicit page roles and names", async () => {
   expect(validateImportedContent(protectedDoc.content, true)?.content?.[0]).toMatchObject(node);
   expect(validateImportedContent({ type: "doc", content: [{ ...node, attrs: { ...node.attrs, role: "unsupported" } }] }, true)).toBeNull();
 });
+
+it("round-trips flat groups and protects them from older MathDoc and MathPage readers", async () => {
+  const { createDocument, parseDocument, protectEducationalDocument } = await import("./document");
+  const peer = { ...item, id: "math-b", x: 90 };
+  const group = { id: "group-a", members: [item.id, peer.id] };
+  const grouped = { ...design, version: 2, frames: [item, peer], groups: [group] };
+  expect(readFreeLayout(grouped)).toEqual(grouped);
+  expect(readFreeLayout({ ...grouped, version: 1 })).toBeNull();
+  for (const members of [[item.id, item.id], [item.id, group.id], [item.id, "missing"], [item.id]]) {
+    expect(readFreeLayout({ ...grouped, groups: [{ ...group, members }] })).toBeNull();
+  }
+  const source = { ...createDocument("grouped"), schemaVersion: 14 as const, content: {
+    type: "doc", content: [{ type: "fixedPage", attrs: { id: "page-a", design: grouped } }]
+  } };
+  expect(parseDocument(source)).toBeNull();
+  const saved = protectEducationalDocument(source);
+  expect(saved.schemaVersion).toBe(15);
+  expect(parseDocument(saved)?.content).toEqual(source.content);
+});
+
+it("moves group members through the layer stack while preserving their internal order", async () => {
+  const { reorderDesignGroup } = await import("./designGroups");
+  const group = { id: "group-a", members: ["second", "first"] };
+  const layers = ["first", "middle", "second", "last"];
+  expect(reorderDesignGroup(layers, id => id, group, true)).toEqual(["middle", "last", "first", "second"]);
+  expect(reorderDesignGroup(layers, id => id, group, false)).toEqual(["first", "second", "middle", "last"]);
+});

@@ -78,3 +78,8 @@ PR #20 stays in draft pending physical iPad approval.
 - TypeScript recovery 19cc405 passed the complete [CI workflow](https://github.com/iqmath88/Math_press/actions/runs/47642559593).
 - The cover and fixed-page paths use shared multi-selection, bounded movement, alignment and center-distribution commands. Each action commits through the existing history once. See DESIGN-ENGINE-AUDIT.md for the outstanding architectural gates.
 - Persistent groups, shared resize/rotation and the full unified inspector and workspace remain open. Package stays at alpha.4 and the MathDoc maximum stays at 14.
+
+### Persistent grouping checkpoint
+
+- MathCover and fixed pages can save, reopen, select, move and ungroup persistent groups through shared editing controls. MathDoc 15 is conditional on new group metadata; prior MathDoc imports remain supported.
+- Collective resize and rotation, remaining group commands, full inspector/workspace parity, and chapter publishing remain open. Keep the alpha.4 release version.

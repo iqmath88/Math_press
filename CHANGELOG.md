@@ -1,6 +1,7 @@
 # سجل تغييرات MathPress
 
 ## Alpha.5 development checkpoint
+- Save flat element groups in MathCover and fixed-page designs. Grouped MathDocs require format 15 and grouped standalone MathPage files use format 2.
 - Share the layer picker and optionally export chapter contents with preview-only print density.
 - Report actual preview page-break decisions, reuse design interaction history, and resolve dynamic chapter fields.
 

@@ -513,7 +513,7 @@ export default function App() {
       {showCoverStudio && <DesignStudio mode="cover" studio={{
         design: doc.coverDesign, onClose: () => setShowCoverStudio(false),
         onAttach: (image, coverDesign) => {
-          setDoc(old => ({ ...old, schemaVersion: old.schemaVersion >= 11 ? old.schemaVersion : 11, coverImage: image, coverDesign }));
+          setDoc(old => protectEducationalDocument({ ...old, coverImage: image, coverDesign }));
           setNotice("أضيف الغلاف إلى المستند الحالي.");
         }
       }}/>}

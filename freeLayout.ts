@@ -1,3 +1,4 @@
+import { validDesignGroups, type DesignGroup } from "./designGroups";
 export type Frame = {
   id: string;
   kind: "text" | "math" | "shape";
@@ -8,7 +9,7 @@ export type Frame = {
   height: number;
 };
 
-export type FreeLayout = { format: "mathpress-free-layout"; version: 1; frames: Frame[] };
+export type FreeLayout = { format: "mathpress-free-layout"; version: 1 | 2; frames: Frame[]; groups?: DesignGroup[] };
 export const page = { width: 210, height: 297, margin: 8 };
 
 export function placeFrame(frame: Frame, x: number, y: number): Frame {
@@ -19,7 +20,7 @@ export function placeFrame(frame: Frame, x: number, y: number): Frame {
 export function readFreeLayout(value: unknown): FreeLayout | null {
   if (!value || typeof value !== "object") return null;
   const candidate = value as Partial<FreeLayout>;
-  if (candidate.format !== "mathpress-free-layout" || candidate.version !== 1 ||
+  if (candidate.format !== "mathpress-free-layout" || (candidate.version !== 1 && candidate.version !== 2) ||
       !Array.isArray(candidate.frames) || candidate.frames.length > 80) return null;
   const ids = new Set<string>();
   const frames: Frame[] = [];
@@ -32,5 +33,8 @@ export function readFreeLayout(value: unknown): FreeLayout | null {
     ids.add(item.id);
     frames.push({ id: item.id, kind: item.kind, value: item.value, x: item.x, y: item.y, width: item.width, height: item.height });
   }
-  return { format: "mathpress-free-layout", version: 1, frames };
+  if (candidate.version === 1) return candidate.groups === undefined
+    ? { format: "mathpress-free-layout", version: 1, frames } : null;
+  if (!validDesignGroups(candidate.groups, [...ids])) return null;
+  return { format: "mathpress-free-layout", version: 2, frames, groups: candidate.groups };
 }

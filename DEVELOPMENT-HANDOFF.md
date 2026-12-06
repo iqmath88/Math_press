@@ -600,3 +600,7 @@ See DESIGN-ENGINE-AUDIT.md for the comparison matrix and remaining boundaries. D
 ### CI recovery and operational multi-selection on PR #22
 
 19cc405 fixes TS2352 without loosening type checks. Full CI 47642559593 passed. The next checkpoint uses DesignScene for bounded multi-layer moves, alignment and center distribution in both existing studios. Keep their native asset/source adapters and the existing schema. An unchecked multi-selection is only editor state; it is not a persisted group. See DESIGN-ENGINE-AUDIT.md and PUBLISHING-ACCEPTANCE.md for open gates. Keep alpha.4 and leave PR #20 and PR #21 independent.
+
+### Persistent grouping on PR #22
+
+The shared group editor supports grouping, selecting, moving and reordering a group, selecting individual layers, and ungrouping in both studios. Groups are flat and retain stable member IDs. Grouped MathPage files use version 2, and grouped MathDoc exports use 15 to prevent older readers from dropping metadata. Existing designs keep their format when no group metadata is used. Keep the package at alpha.4. Remaining gates are tracked in DESIGN-ENGINE-AUDIT.md.

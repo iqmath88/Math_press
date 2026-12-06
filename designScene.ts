@@ -1,3 +1,4 @@
+import type { DesignGroup } from "./designGroups";
 import type { CoverDraft, LayerKey, BuiltinLayer } from "./coverDesign";
 import { page, type FreeLayout } from "./freeLayout";
 
@@ -10,10 +11,10 @@ export type DesignElement = Base & (
   | { kind: "shape"; shape: string }
   | { kind: "geometry"; geometryType?: CoverDraft["geometry"] }
 );
-export type DesignScene = { width: number; height: number; unit: "mm" | "cover"; layers: DesignElement[] };
+export type DesignScene = { width: number; height: number; unit: "mm" | "cover"; layers: DesignElement[]; groups?: DesignGroup[] };
 
 export function pageDesignScene(layout: FreeLayout): DesignScene {
-  return { width: page.width, height: page.height, unit: "mm", layers: layout.frames.map(frame => {
+  return { width: page.width, height: page.height, unit: "mm", groups: layout.groups, layers: layout.frames.map(frame => {
     const base = { id: frame.id, geometry: { x: frame.x, y: frame.y, width: frame.width, height: frame.height, rotation: 0 },
       opacity: 1, hidden: false, locked: false };
     if (frame.kind === "text") return { ...base, kind: "text", text: frame.value };
@@ -45,7 +46,7 @@ export function coverDesignScene(draft: CoverDraft, order: LayerKey[], transform
       layers.push({ ...base, kind: "text", text: item?.text ?? draft[key] ?? "", font: current.font, color: current.color });
     }
   }
-  return { width: 700, height: 990, unit: "cover", layers };
+  return { width: 700, height: 990, unit: "cover", layers, groups: draft.groups };
 }
 
 export type DesignPosition = Pick<Geometry, "x" | "y">;

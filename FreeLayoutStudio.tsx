@@ -1,3 +1,5 @@
+import { DesignGroupTools } from "./DesignGroupTools";
+import { reorderDesignGroup, withoutGroupMembers, type DesignGroup } from "./designGroups";
 import { DesignArrangementTools } from "./DesignArrangementTools";
 import { DesignWorkspace } from "./DesignWorkspace";
 import { useDesignSelection } from "./useDesignSelection";
@@ -27,6 +29,7 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
   const surface = useRef<HTMLDivElement>(null);
   const frame = design.frames.find(item => item.id === selected);
   const commit = (next: FreeLayout) => dispatch({ type: "set", update: next, group: null, at: Date.now() });
+  const groupFields = (groups: DesignGroup[]) => ({ version: groups.length ? 2 as const : 1 as const, groups: groups.length ? groups : undefined });
   const update = (value: Frame) => commit({ ...design, frames: design.frames.map(item => item.id === value.id ? value : item) });
   const add = (kind: Frame["kind"]) => {
     if (design.frames.length >= 80) return;
@@ -110,6 +113,9 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
           <summary>الطبقات</summary>
           <DesignLayerPicker selected={selected} onSelect={setSelected} selectedIds={selection.ids} onToggle={selection.toggle}
             layers={scene.layers.map((item, index) => ({ id: item.id, label: `${labels[item.kind === "equation" ? "math" : item.kind === "shape" ? "shape" : "text"]} ${index + 1}` })).reverse()}/>
+          <DesignGroupTools scene={scene} ids={selection.ids} select={ids => selection.setIds([...ids])}
+            apply={groups => commit({ ...design, ...groupFields(groups) })}
+            reorder={(group, forward) => commit({ ...design, frames: reorderDesignGroup(design.frames, item => item.id, group, forward) })}/>
           <DesignArrangementTools scene={scene} ids={selection.ids} apply={applyMove} options={{ margin: page.margin, round: true }}/>
           {frame && <div>{([1, -1] as const).map(direction => {
             const index = design.frames.indexOf(frame);
@@ -134,7 +140,7 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
         {frame.kind !== "shape" && <label>{frame.kind === "math" ? "مصدر LaTeX" : "نص الإطار"}
           <textarea maxLength={4000} value={frame.value} onChange={event => update({ ...frame, value: event.target.value })}/>
         </label>}
-        <button type="button" onClick={() => { commit({ ...design, frames: design.frames.filter(item => item.id !== frame.id) }); setSelected(undefined); }}>حذف العنصر</button>
+        <button type="button" onClick={() => { commit({ ...design, frames: design.frames.filter(item => item.id !== frame.id), ...groupFields(withoutGroupMembers(design.groups ?? [], [frame.id])) }); setSelected(undefined); }}>حذف العنصر</button>
         </DesignInspector>
       </aside>}
     </DesignWorkspace>

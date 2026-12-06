@@ -21,3 +21,12 @@ Reference PR #22, 18b7c4d. This checkpoint changes only design editing.
 | Selection and layers | The shared layer picker supports transient multi-selection. Both canvases use the shared pointer lifecycle, including cancel. No persisted group IDs are written. |
 | Workspace and inspector | Both mount DesignWorkspace, DesignCanvas and DesignInspector. Workspace toolbars, specialized inspector panels and format-native renderers still differ. |
 | Remaining parity | Persistent grouping and ungrouping, collective resize and rotation, shared duplication/deletion and locking/visibility, and common zoom, fit and focus controls remain open. MathDoc 14, MathPage and MathCover stay unchanged. |
+
+## Persistent design groups
+
+| Operation | Common implementation | MathCover | Fixed pages | Persistence and output |
+| --- | --- | --- | --- | --- |
+| Group, select, move, reorder, ungroup | DesignGroupTools, designGroups and the existing scene movement and history | Bound to built-in and custom layer IDs | Bound to frame IDs | The original elements retain geometry, resource references and order. The current transforms render through the existing PDF pipeline. |
+| Read and validate | validDesignGroups | Validated at editable cover import | Validated at MathPage and fixed-page import | Flat memberships reject nested references, missing members, duplicate IDs and overlapping membership. |
+| File compatibility | MathDoc protection and revision checks | Ungrouped files retain existing format; standalone grouped covers use an added validated draft field | Ungrouped MathPage remains 1; grouped MathPage uses 2 | Grouped MathDocs require MathDoc 15 because older readers cannot preserve the metadata. |
+| Remaining gates | Collective resize and rotation, group duplication/deletion, locking, visibility, unified inspector and workspace | Open | Open | The release and chapter work remain gated. |
