@@ -596,3 +596,7 @@ The common layer picker is now used by both cover and free layout. Preserve the 
 ### Design engine refactoring from 18b7c4d
 
 See DESIGN-ENGINE-AUDIT.md for the comparison matrix and remaining boundaries. DesignCanvas, DesignInspector, useDesignGesture and the typed design scene are shared by both authoring paths. MathCover/MathPage and MathDoc 14 storage and export formats are unchanged. Keep specialized controls and renderers until parity is established.
+
+### CI recovery and operational multi-selection on PR #22
+
+19cc405 fixes TS2352 without loosening type checks. Full CI 47642559593 passed. The next checkpoint uses DesignScene for bounded multi-layer moves, alignment and center distribution in both existing studios. Keep their native asset/source adapters and the existing schema. An unchecked multi-selection is only editor state; it is not a persisted group. See DESIGN-ENGINE-AUDIT.md and PUBLISHING-ACCEPTANCE.md for open gates. Keep alpha.4 and leave PR #20 and PR #21 independent.

@@ -1,4 +1,7 @@
-import { pageDesignScene } from "./designScene";
+import { DesignArrangementTools } from "./DesignArrangementTools";
+import { DesignWorkspace } from "./DesignWorkspace";
+import { useDesignSelection } from "./useDesignSelection";
+import { moveDesignSelection, pageDesignScene } from "./designScene";
 import { DesignCanvas } from "./DesignCanvas";
 import DesignInspector from "./DesignInspector";
 import { useDesignGesture } from "./useDesignGesture";
@@ -17,7 +20,8 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
   const [history, dispatch] = useReducer(designHistory<FreeLayout>, initial, initialDesignHistory<FreeLayout>);
   const design = history.present;
   const scene = pageDesignScene(design);
-  const [selected, setSelected] = useState<string>();
+  const selection = useDesignSelection<string>();
+  const { selected, select: setSelected } = selection;
   const [zoom, setZoom] = useState(65);
   const [error, setError] = useState("");
   const surface = useRef<HTMLDivElement>(null);
@@ -30,7 +34,15 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
     commit({ ...design, frames: [...design.frames, item] });
     setSelected(item.id);
   };
-  const gesture = useDesignGesture<Frame, Frame>((item, dx, dy) => placeFrame(item, item.x + dx, item.y + dy), update);
+  const move = (ids: readonly string[], dx: number, dy: number) =>
+    moveDesignSelection(scene, ids, dx, dy, { margin: page.margin, round: true });
+  const applyMove = (positions: ReturnType<typeof move>) => {
+    if (positions.size) commit({ ...design, frames: design.frames.map(item => {
+      const position = positions.get(item.id);
+      return position ? { ...item, ...position } : item;
+    }) });
+  };
+  const gesture = useDesignGesture<readonly string[], ReturnType<typeof move>>(move, applyMove);
 
   return <main className="free-layout" dir="rtl">
     <header className="free-controls">
@@ -63,24 +75,29 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
       {!onApply && <button type="button" onClick={() => window.print()}>طباعة الصفحة</button>}
       {error && <p role="alert">{error}</p>}
     </header>
-    <div className="free-workspace">
+    <DesignWorkspace className="free-workspace">
       <DesignCanvas className="free-sheet" ref={surface} {...gesture.handlers} aria-label="صفحة A4"
         style={{ width: `${page.width * zoom / 100}mm`, aspectRatio: `${page.width} / ${page.height}` }}>
         {design.frames.map(item => {
-          const visual = gesture.preview?.id === item.id ? gesture.preview : item;
-          return <article key={item.id} data-kind={item.kind} className="free-frame" data-selected={selected === item.id}
+          const visual = gesture.preview?.get(item.id) ?? item;
+          return <article key={item.id} data-kind={item.kind} className="free-frame" data-selected={selection.ids.includes(item.id)}
             style={{ left: `${100 * visual.x / page.width}%`, top: `${100 * visual.y / page.height}%`,
               width: `${100 * item.width / page.width}%`, height: `${100 * item.height / page.height}%` }}>
             <button type="button" className="free-grip" aria-label={`تحريك ${labels[item.kind]}`}
-              onFocus={() => setSelected(item.id)}
+              onFocus={() => { if (!selection.ids.includes(item.id)) setSelected(item.id); }}
               onPointerDown={event => {
                 const rect = surface.current?.getBoundingClientRect();
-                if (rect?.width && gesture.begin(event, item, page.width / rect.width)) setSelected(item.id);
+                if (rect?.width && gesture.begin(event, selection.forGesture(item.id), page.width / rect.width)) {
+                  event.preventDefault();
+                  event.currentTarget.focus({ preventScroll: true });
+                  if (selection.ids.includes(item.id)) selection.extend(item.id);
+                  else setSelected(item.id);
+                }
               }}
               onKeyDown={event => {
                 const delta = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
                 if (!delta) return;
-                event.preventDefault(); update(placeFrame(item, item.x + delta[0], item.y + delta[1]));
+                event.preventDefault(); applyMove(move(selection.forGesture(item.id), delta[0], delta[1]));
               }}>↔</button>
             {item.kind === "math" ? createElement("math-field", { readOnly: true, tabIndex: -1, value: item.value, ref: (element: (HTMLElement & { value: string }) | null) => {
               if (element && element.value !== item.value) element.value = item.value;
@@ -91,8 +108,9 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
       {design.frames.length > 0 && <aside className="free-controls" aria-label="طبقات الصفحة">
         <details open>
           <summary>الطبقات</summary>
-          <DesignLayerPicker selected={selected} onSelect={setSelected}
+          <DesignLayerPicker selected={selected} onSelect={setSelected} selectedIds={selection.ids} onToggle={selection.toggle}
             layers={scene.layers.map((item, index) => ({ id: item.id, label: `${labels[item.kind === "equation" ? "math" : item.kind === "shape" ? "shape" : "text"]} ${index + 1}` })).reverse()}/>
+          <DesignArrangementTools scene={scene} ids={selection.ids} apply={applyMove} options={{ margin: page.margin, round: true }}/>
           {frame && <div>{([1, -1] as const).map(direction => {
             const index = design.frames.indexOf(frame);
             return <button key={direction} type="button" disabled={!design.frames[index + direction]} onClick={() => {
@@ -119,6 +137,6 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
         <button type="button" onClick={() => { commit({ ...design, frames: design.frames.filter(item => item.id !== frame.id) }); setSelected(undefined); }}>حذف العنصر</button>
         </DesignInspector>
       </aside>}
-    </div>
+    </DesignWorkspace>
   </main>;
 }

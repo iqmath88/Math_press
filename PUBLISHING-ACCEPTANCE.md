@@ -72,3 +72,9 @@ PR #20 stays in draft pending physical iPad approval.
 - Both editors now mount the same canvas component, event lifecycle controller and precision inspector. The format adapters project legacy cover and fixed-page data into the same typed layer scene for selection.
 - The existing SVG / HTML artwork, specialized inspectors and source storage are preserved. Shared persisted document model, full multi-selection/grouping, format parity and a single complete editing workspace remain open. See DESIGN-ENGINE-AUDIT.md.
 - Keep the package at alpha.4 pending the remaining alpha.5 gates. Printing, pagination, chapters and TOC behavior are outside this refactoring.
+
+### Shared operational selection follow-up
+
+- TypeScript recovery 19cc405 passed the complete [CI workflow](https://github.com/iqmath88/Math_press/actions/runs/47642559593).
+- The cover and fixed-page paths use shared multi-selection, bounded movement, alignment and center-distribution commands. Each action commits through the existing history once. See DESIGN-ENGINE-AUDIT.md for the outstanding architectural gates.
+- Persistent groups, shared resize/rotation and the full unified inspector and workspace remain open. Package stays at alpha.4 and the MathDoc maximum stays at 14.
