@@ -30,3 +30,13 @@ Reference PR #22, 18b7c4d. This checkpoint changes only design editing.
 | Read and validate | validDesignGroups | Validated at editable cover import | Validated at MathPage and fixed-page import | Flat memberships reject nested references, missing members, duplicate IDs and overlapping membership. |
 | File compatibility | MathDoc protection and revision checks | Ungrouped files retain existing format; standalone grouped covers use an added validated draft field | Ungrouped MathPage remains 1; grouped MathPage uses 2 | Grouped MathDocs require MathDoc 15 because older readers cannot preserve the metadata. |
 | Remaining gates | Collective resize and rotation, group duplication/deletion, locking, visibility, unified inspector and workspace | Open | Open | The release and chapter work remain gated. |
+
+## Group transformation checkpoint
+
+| Operation | Shared implementation | MathCover | Fixed page | Persistence |
+| --- | --- | --- | --- | --- |
+| Proportional resize and central rotation | transformDesignGroup and precise inputs in DesignGroupTools | Native SVG size and rotation with per-layer size limits | Integer frame dimensions and angle, with physical bounds checked after rounding | Existing cover fields and MathPage 2. An ungrouped rotated frame retains its angle and remains MathPage 2. |
+| Duplicate and delete | Shared duplication command and group tools | Custom layer groups. Built-in template layers remain bound to their template. | All supported frame types | Copies use new element and group IDs. Deletion is a single undoable edit. |
+| Print | Existing mixed pipeline | SVG cover rasterization | FixedPageNode uses the same angle as the designer | Tested with the existing PDF export scenario. |
+
+Pointer handles, independent group lock/visibility, complete inspector/workspace parity, and chapter publishing remain open.

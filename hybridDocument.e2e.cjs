@@ -76,6 +76,9 @@ const fixedPage = (id, text, role = null) => ({ type: "fixedPage", attrs: { id, 
     await dialog.getByText("تحديد عدة عناصر", { exact: true }).click();
     await dialog.getByRole("checkbox", { name: "معادلة 3", exact: true }).check();
     await dialog.getByRole("button", { name: "تجميع العناصر", exact: true }).click();
+    await dialog.getByText("تحويل المجموعة بدقة", { exact: true }).click();
+    await dialog.getByLabel("زاوية التدوير بالدرجات").fill("180");
+    await dialog.getByRole("button", { name: "تدوير المجموعة", exact: true }).click();
     await dialog.getByRole("button", { name: "تطبيق الصفحة في المستند", exact: true }).click();
     await fixed.getByText("الفصل الأول · المعدلات المرتبطة", { exact: true }).waitFor();
     await dialog.waitFor({ state: "hidden" });
@@ -122,6 +125,7 @@ const fixedPage = (id, text, role = null) => ({ type: "fixedPage", attrs: { id, 
     assert.equal(exported.schemaVersion, 15);
     const [savedGroup] = exported.content.content[1].attrs.design.groups;
     assert.deepEqual(savedGroup.members, ["title", "equation"]);
+    assert.equal(exported.content.content[1].attrs.design.frames[2].rotation, -180);
     assert.equal(exported.content.content[1].attrs.design.frames[1].value, "الفصل الأول · المعدلات المرتبطة");
 
     await button("طباعة / PDF").click();

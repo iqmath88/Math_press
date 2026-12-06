@@ -1,5 +1,5 @@
 import { DesignGroupTools } from "./DesignGroupTools";
-import { reorderDesignGroup, withoutGroupMembers, type DesignGroup } from "./designGroups";
+import { duplicateDesignGroup, reorderDesignGroup, withoutGroupMembers, type DesignGroup } from "./designGroups";
 import { DesignArrangementTools } from "./DesignArrangementTools";
 import { DesignWorkspace } from "./DesignWorkspace";
 import { useDesignSelection } from "./useDesignSelection";
@@ -29,8 +29,13 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
   const surface = useRef<HTMLDivElement>(null);
   const frame = design.frames.find(item => item.id === selected);
   const commit = (next: FreeLayout) => dispatch({ type: "set", update: next, group: null, at: Date.now() });
-  const groupFields = (groups: DesignGroup[]) => ({ version: groups.length ? 2 as const : 1 as const, groups: groups.length ? groups : undefined });
-  const update = (value: Frame) => commit({ ...design, frames: design.frames.map(item => item.id === value.id ? value : item) });
+  const groupFields = (groups: DesignGroup[], frames = design.frames) =>
+    groups.length || frames.some(frame => frame.rotation)
+      ? { version: 2 as const, groups } : { version: 1 as const, groups: undefined };
+  const update = (value: Frame) => {
+    const next = { ...design, frames: design.frames.map(item => item.id === value.id ? value : item) };
+    if (readFreeLayout(next)) commit(next);
+  };
   const add = (kind: Frame["kind"]) => {
     if (design.frames.length >= 80) return;
     const item = { id: crypto.randomUUID(), kind, value: kind === "math" ? "x^2+1" : "", x: 20, y: 20, width: 60, height: 30 };
@@ -85,7 +90,7 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
           const visual = gesture.preview?.get(item.id) ?? item;
           return <article key={item.id} data-kind={item.kind} className="free-frame" data-selected={selection.ids.includes(item.id)}
             style={{ left: `${100 * visual.x / page.width}%`, top: `${100 * visual.y / page.height}%`,
-              width: `${100 * item.width / page.width}%`, height: `${100 * item.height / page.height}%` }}>
+              width: `${100 * item.width / page.width}%`, height: `${100 * item.height / page.height}%`, transform: item.rotation ? `rotate(${item.rotation}deg)` : undefined }}>
             <button type="button" className="free-grip" aria-label={`تحريك ${labels[item.kind]}`}
               onFocus={() => { if (!selection.ids.includes(item.id)) setSelected(item.id); }}
               onPointerDown={event => {
@@ -115,6 +120,33 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
             layers={scene.layers.map((item, index) => ({ id: item.id, label: `${labels[item.kind === "equation" ? "math" : item.kind === "shape" ? "shape" : "text"]} ${index + 1}` })).reverse()}/>
           <DesignGroupTools scene={scene} ids={selection.ids} select={ids => selection.setIds([...ids])}
             apply={groups => commit({ ...design, ...groupFields(groups) })}
+            operations={group => ({
+              duplicate: design.frames.length + group.members.length > 80 ? undefined : () => {
+                const next = duplicateDesignGroup(design.frames, item => item.id, group, item => ({
+                  ...item, id: crypto.randomUUID()
+                }));
+                if (!next) return;
+                const frames = [...design.frames, ...next.copies];
+                commit({ ...design, frames, ...groupFields([...(design.groups ?? []), next.group], frames) });
+                selection.setIds(next.group.members);
+              },
+              remove: () => {
+                const frames = design.frames.filter(item => !group.members.includes(item.id));
+                commit({ ...design, frames, ...groupFields(withoutGroupMembers(design.groups ?? [], group.members), frames) });
+                selection.setIds([]);
+              }
+            })}
+            transform={geometry => {
+              const frames = design.frames.map(item => {
+                const next = geometry.get(item.id);
+                return next ? { ...item, x: next.x, y: next.y, width: next.width ?? item.width,
+                  height: next.height ?? item.height, rotation: next.rotation || undefined } : item;
+              });
+              const next = { ...design, frames };
+              if (!readFreeLayout(next)) return false;
+              commit(next);
+              return true;
+            }}
             reorder={(group, forward) => commit({ ...design, frames: reorderDesignGroup(design.frames, item => item.id, group, forward) })}/>
           <DesignArrangementTools scene={scene} ids={selection.ids} apply={applyMove} options={{ margin: page.margin, round: true }}/>
           {frame && <div>{([1, -1] as const).map(direction => {
@@ -140,7 +172,7 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
         {frame.kind !== "shape" && <label>{frame.kind === "math" ? "مصدر LaTeX" : "نص الإطار"}
           <textarea maxLength={4000} value={frame.value} onChange={event => update({ ...frame, value: event.target.value })}/>
         </label>}
-        <button type="button" onClick={() => { commit({ ...design, frames: design.frames.filter(item => item.id !== frame.id), ...groupFields(withoutGroupMembers(design.groups ?? [], [frame.id])) }); setSelected(undefined); }}>حذف العنصر</button>
+        <button type="button" onClick={() => { const frames = design.frames.filter(item => item.id !== frame.id); commit({ ...design, frames, ...groupFields(withoutGroupMembers(design.groups ?? [], [frame.id]), frames) }); setSelected(undefined); }}>حذف العنصر</button>
         </DesignInspector>
       </aside>}
     </DesignWorkspace>

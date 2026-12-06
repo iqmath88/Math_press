@@ -34,3 +34,10 @@ export function reorderDesignGroup<T>(layers: readonly T[], getId: (layer: T) =>
   const rest = layers.filter(layer => !members.has(getId(layer)));
   return forward ? [...rest, ...selected] : [...selected, ...rest];
 }
+
+export function duplicateDesignGroup<T>(layers: readonly T[], getId: (layer: T) => string,
+  group: DesignGroup, clone: (layer: T) => T) {
+  const copies = layers.filter(layer => group.members.includes(getId(layer))).map(clone);
+  if (copies.length !== group.members.length) return null;
+  return { copies, group: { id: crypto.randomUUID(), members: copies.map(getId) } };
+}

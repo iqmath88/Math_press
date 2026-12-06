@@ -604,3 +604,7 @@ See DESIGN-ENGINE-AUDIT.md for the comparison matrix and remaining boundaries. D
 ### Persistent grouping on PR #22
 
 The shared group editor supports grouping, selecting, moving and reordering a group, selecting individual layers, and ungrouping in both studios. Groups are flat and retain stable member IDs. Grouped MathPage files use version 2, and grouped MathDoc exports use 15 to prevent older readers from dropping metadata. Existing designs keep their format when no group metadata is used. Keep the package at alpha.4. Remaining gates are tracked in DESIGN-ENGINE-AUDIT.md.
+
+### Group transform commands
+
+PR #22 keeps MathDoc 15 and MathPage 2. Both studios use the same proportional group resize and central-rotation commands through precise controls. Fixed-page angles are persisted and rendered in the browser and publishing DOM. Duplicate/delete applies to fixed-page frames and custom-cover layers. Direct handles and group lock/visibility remain open, as do full workspace and chapter gates.

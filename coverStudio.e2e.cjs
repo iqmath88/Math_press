@@ -57,6 +57,11 @@ const url=process.env.MATHPRESS_QA_URL||"http://127.0.0.1:4174/";
  assert.equal(Number(await textLayerArt.getAttribute("x")), (xBefore + 410) / 2);
  await inspector.getByRole("button",{name:"تجميع العناصر",exact:true}).click();
  await inspector.getByRole("button",{name:"فك التجميع",exact:true}).waitFor();
+ await inspector.getByText("تحويل المجموعة بدقة",{exact:true}).click();
+ await inspector.getByLabel("تحجيم متناسب (%)",{exact:true}).fill("110");
+ await inspector.getByRole("button",{name:"تحجيم المجموعة",exact:true}).click();
+ await inspector.getByLabel("زاوية التدوير بالدرجات",{exact:true}).fill("45");
+ await inspector.getByRole("button",{name:"تدوير المجموعة",exact:true}).click();
  await primaryLayer.selectOption(photoId);
  await inspector.getByText("تحديد عدة عناصر", {exact:true}).click();
  await studio.getByRole("button",{name:"إزالة الخلفية المتجانسة",exact:true}).click();
@@ -85,6 +90,10 @@ const url=process.env.MATHPRESS_QA_URL||"http://127.0.0.1:4174/";
  assert.equal(stored.hasPng,true);
  assert.equal(stored.version,15);
  assert.equal(stored.design.draft.groups[0].members.length,2);
+ for (const id of stored.design.draft.groups[0].members) {
+  assert.equal(stored.design.draft.layers[id].rotation,45);
+ }
+ assert.ok(Math.abs(stored.design.draft.layers[photoId].size-110)<.001);
  assert.equal(stored.design.dpi,600);
  assert.ok(stored.design.draft.custom.some(element=>element.text==="اختبار غلاف عربي"));
  assert.ok(stored.design.draft.custom.some(element=>element.src?.startsWith("data:image/png;base64,")));

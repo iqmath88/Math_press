@@ -74,3 +74,20 @@ it("aligns and distributes page-frame centers without changing frame sizes", () 
     ["two", { x: 70, y: 60 }],
   ]);
 });
+
+it("transforms a selected group about one center and rejects unsafe dimensions or locked members", async () => {
+  const { transformDesignGroup } = await import("./designScene");
+  const scene = pageDesignScene({ format: "mathpress-free-layout", version: 1, frames: [
+    { id: "a", kind: "math", value: "x", x: 50, y: 90, width: 20, height: 20 },
+    { id: "b", kind: "text", value: "رياضيات", x: 90, y: 90, width: 20, height: 20 },
+  ] });
+  const group = { id: "pair", members: ["a", "b"] };
+  for (const [degrees, x, y, rotation] of [[45, 56, 76, 45], [90, 70, 70, 90], [180, 90, 90, -180]]) {
+    expect(transformDesignGroup(scene, group, { kind: "rotate", degrees })?.get("a")).toMatchObject({ x, y, rotation });
+  }
+  expect(transformDesignGroup(scene, group, { kind: "scale", factor: 2 })?.get("a"))
+    .toMatchObject({ x: 20, y: 80, width: 40, height: 40 });
+  for (const factor of [-1, .1, 50]) expect(transformDesignGroup(scene, group, { kind: "scale", factor })).toBeNull();
+  scene.layers[1].locked = true;
+  expect(transformDesignGroup(scene, group, { kind: "rotate", degrees: 45 })).toBeNull();
+});

@@ -83,3 +83,7 @@ PR #20 stays in draft pending physical iPad approval.
 
 - MathCover and fixed pages can save, reopen, select, move and ungroup persistent groups through shared editing controls. MathDoc 15 is conditional on new group metadata; prior MathDoc imports remain supported.
 - Collective resize and rotation, remaining group commands, full inspector/workspace parity, and chapter publishing remain open. Keep the alpha.4 release version.
+
+### Group transformations checkpoint
+
+Precise group resize and rotation, and duplicate/delete for fixed-page and custom-cover groups, are implemented. Direct manipulation, group lock and visibility, full workspace parity and chapter publishing remain open. Keep the package at alpha.4.
