@@ -3,11 +3,13 @@ import { coverDesignScene, pageDesignScene } from "./designScene";
 import type { CoverDraft } from "./coverDesign";
 
 it("projects legacy cover layers in order without rewriting their assets or hidden state", () => {
-  const source = {
-    title: "الرياضيات", logo: "", geometry: "cone",
+  const source: CoverDraft = {
+    template: "academic", title: "الرياضيات", subtitle: "", grade: "", teacher: "",
+    year: "", school: "", phone: "", bg: "#ffffff", accent: "#123456", ink: "#111111",
+    logo: "", logoSize: 12, logoX: 50, logoY: 20, motif: true, font: "Amiri", geometry: "cone",
     custom: [{ id: "custom-photo", kind: "image", src: "data:image/png;base64,AAAA",
       processedSrc: "data:image/png;base64,AAAB", width: 40, height: 20, opacity: .8, locked: true }]
-  } as CoverDraft;
+  };
   const original = structuredClone(source);
   const scene = coverDesignScene(source, ["motif", "custom-photo", "title"], () => ({
     x: 70, y: 100, rotation: 9, size: 50, hidden: true, font: "Amiri", color: "#123456"
