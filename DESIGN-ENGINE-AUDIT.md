@@ -40,3 +40,7 @@ Reference PR #22, 18b7c4d. This checkpoint changes only design editing.
 | Print | Existing mixed pipeline | SVG cover rasterization | FixedPageNode uses the same angle as the designer | Tested with the existing PDF export scenario. |
 
 Pointer handles, independent group lock/visibility, complete inspector/workspace parity, and chapter publishing remain open.
+
+## Direct visual group controls
+
+Both DesignCanvas instances use DesignGroupHandles with the shared geometry and pointer transaction hook. Corner and side grips preserve aspect ratio. The rotation grip uses the shown group center, and optional 15-degree snapping. The fixed-page and cover adapters both preview transient geometry and persist a completed gesture once. MathCover and MathPage keep group lock/visibility flags independent of member flags. Full inspector and workspace parity and chapter publishing remain open.

@@ -1,0 +1,10 @@
+.design-group-overlay { position:absolute; inset:0; pointer-events:none; z-index:5; }
+.design-group-outline { position:absolute; outline:2px solid #3768ac; }
+.design-group-pivot { position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); color:#3768ac; }
+.design-group-outline button { position:absolute; transform:translate(-50%,-50%); pointer-events:auto; touch-action:none; width:32px; height:32px; min-width:0; min-height:0; padding:0; border:0; background:transparent; color:#174782; }
+.design-group-outline button:empty::before { content:""; display:block; margin:auto; width:10px; height:10px; background:white; border:2px solid #3768ac; }
+.design-group-outline button[data-group-handle=rotate] { background:#e7f0fe; border-radius:50%; }
+.design-group-overlay output,.design-group-snap { position:absolute; bottom:0; background:#fff; color:#174782; padding:4px; }
+.design-group-snap { left:0; pointer-events:auto; }
+.design-group-overlay output { right:0; }
+@media(pointer:coarse){.design-group-outline button{width:44px;height:44px}}

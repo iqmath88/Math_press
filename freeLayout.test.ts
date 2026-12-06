@@ -69,3 +69,10 @@ it("moves group members through the layer stack while preserving their internal 
   expect(reorderDesignGroup(layers, id => id, group, true)).toEqual(["middle", "last", "first", "second"]);
   expect(reorderDesignGroup(layers, id => id, group, false)).toEqual(["first", "second", "middle", "last"]);
 });
+
+it("preserves independent group lock and visibility in MathPage 2", () => {
+  const grouped = { ...design, version: 2, frames: [item, { ...item, id: "peer" }],
+    groups: [{ id: "group-a", members: [item.id, "peer"], locked: true, hidden: true }] };
+  expect(readFreeLayout(grouped)).toEqual(grouped);
+  expect(readFreeLayout({ ...grouped, groups: [{ ...grouped.groups[0], hidden: "true" }] })).toBeNull();
+});

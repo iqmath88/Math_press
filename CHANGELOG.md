@@ -1,6 +1,7 @@
 # سجل تغييرات MathPress
 
 ## Alpha.5 development checkpoint
+- Add shared on-canvas group resize and rotation grips, and separate group lock and visibility controls.
 - Add precise group resize and rotation, and duplicate or remove groups of fixed-page frames and custom cover layers.
 - Save flat element groups in MathCover and fixed-page designs. Grouped MathDocs require format 15 and grouped standalone MathPage files use format 2.
 - Share the layer picker and optionally export chapter contents with preview-only print density.

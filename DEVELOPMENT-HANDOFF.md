@@ -608,3 +608,7 @@ The shared group editor supports grouping, selecting, moving and reordering a gr
 ### Group transform commands
 
 PR #22 keeps MathDoc 15 and MathPage 2. Both studios use the same proportional group resize and central-rotation commands through precise controls. Fixed-page angles are persisted and rendered in the browser and publishing DOM. Duplicate/delete applies to fixed-page frames and custom-cover layers. Direct handles and group lock/visibility remain open, as do full workspace and chapter gates.
+
+### Direct group controls
+
+PR #22 adds shared on-canvas resize and rotation handles using useDesignGesture. Pointer cancellation drops the preview and keyboard arrows work on focused handles. Group lock and visibility are held in the group record, separate from individual layer flags. MathDoc 15 and MathPage 2 remain current. The complete shared inspector, chapter settings and printed-index customization are outstanding.

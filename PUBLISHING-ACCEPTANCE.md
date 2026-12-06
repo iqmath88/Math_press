@@ -87,3 +87,7 @@ PR #20 stays in draft pending physical iPad approval.
 ### Group transformations checkpoint
 
 Precise group resize and rotation, and duplicate/delete for fixed-page and custom-cover groups, are implemented. Direct manipulation, group lock and visibility, full workspace parity and chapter publishing remain open. Keep the package at alpha.4.
+
+### Direct group handles checkpoint
+
+Both design canvases expose proportional resize and rotation with preview, pointer cancellation and keyboard adjustment. Group lock/visibility persist as metadata. The shared inspector/workspace and chapter publishing gates remain open.

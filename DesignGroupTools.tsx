@@ -42,11 +42,20 @@ export function DesignGroupTools({ scene, ids, select, apply, reorder, transform
       onClick={() => apply(editDesignGroup(groups, selected.map(layer => layer.id), crypto.randomUUID()))}>
       تجميع العناصر
     </button>}
+    {complete && <>
+      <button type="button" onClick={() => apply(groups.map(item => item === group ? { ...item, locked: !item.locked } : item))}>
+        {group.locked ? "إلغاء قفل المجموعة" : "قفل المجموعة"}
+      </button>
+      <button type="button" onClick={() => apply(groups.map(item => item === group ? { ...item, hidden: !item.hidden } : item))}>
+        {group.hidden ? "إظهار المجموعة" : "إخفاء المجموعة"}
+      </button>
+    </>}
     {complete && !selected.some(layer => layer.locked || layer.hidden) && <>
       <button type="button" onClick={() => reorder(group, true)}>إلى مقدمة الطبقات</button>
       <button type="button" onClick={() => reorder(group, false)}>إلى مؤخرة الطبقات</button>
       <button type="button" disabled={!actions?.duplicate} title={actions?.reason} onClick={actions?.duplicate}>تكرار المجموعة</button>
       <button type="button" disabled={!actions?.remove} title={actions?.reason} onClick={actions?.remove}>حذف المجموعة وعناصرها</button>
+      {actions?.reason && <small>{actions.reason}</small>}
       <details>
         <summary>تحويل المجموعة بدقة</summary>
         <form key={group.id} onSubmit={submitTransform}>
@@ -58,6 +67,6 @@ export function DesignGroupTools({ scene, ids, select, apply, reorder, transform
         {error && <p role="alert">{error}</p>}
       </details>
     </>}
-    {group && <button type="button" onClick={() => apply(editDesignGroup(groups, group.members))}>فك التجميع</button>}
+    {group && !group.locked && <button type="button" onClick={() => apply(editDesignGroup(groups, group.members))}>فك التجميع</button>}
   </div>;
 }

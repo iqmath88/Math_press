@@ -1,5 +1,7 @@
+import { useGroupCanvas } from "./DesignGroupHandles";
+import type { GroupGeometry } from "./designScene";
 import { DesignGroupTools } from "./DesignGroupTools";
-import { duplicateDesignGroup, reorderDesignGroup, withoutGroupMembers, type DesignGroup } from "./designGroups";
+import { groupMemberState, duplicateDesignGroup, reorderDesignGroup, withoutGroupMembers, type DesignGroup } from "./designGroups";
 import { DesignArrangementTools } from "./DesignArrangementTools";
 import { DesignWorkspace } from "./DesignWorkspace";
 import { useDesignSelection } from "./useDesignSelection";
@@ -33,6 +35,7 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
     groups.length || frames.some(frame => frame.rotation)
       ? { version: 2 as const, groups } : { version: 1 as const, groups: undefined };
   const update = (value: Frame) => {
+    if (groupMemberState(design.groups, value.id)?.locked) return;
     const next = { ...design, frames: design.frames.map(item => item.id === value.id ? value : item) };
     if (readFreeLayout(next)) commit(next);
   };
@@ -51,6 +54,21 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
     }) });
   };
   const gesture = useDesignGesture<readonly string[], ReturnType<typeof move>>(move, applyMove);
+
+  const groupFrames = (geometry: Map<string, GroupGeometry>) => design.frames.map(item => {
+    const next = geometry.get(item.id);
+    return next ? { ...item, x: next.x, y: next.y, width: next.width ?? item.width,
+      height: next.height ?? item.height, rotation: next.rotation || undefined } : item;
+  });
+  const applyGroupTransform = (geometry: Map<string, GroupGeometry>) => {
+    const next = { ...design, frames: groupFrames(geometry) };
+    if (!readFreeLayout(next)) return false;
+    commit(next);
+    return true;
+  };
+  const groupCanvas = useGroupCanvas(scene, selection.ids, surface,
+    geometry => !!readFreeLayout({ ...design, frames: groupFrames(geometry) }), applyGroupTransform);
+  const artwork = groupCanvas.preview ? groupFrames(groupCanvas.preview) : design.frames;
 
   return <main className="free-layout" dir="rtl">
     <header className="free-controls">
@@ -86,12 +104,12 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
     <DesignWorkspace className="free-workspace">
       <DesignCanvas className="free-sheet" ref={surface} {...gesture.handlers} aria-label="صفحة A4"
         style={{ width: `${page.width * zoom / 100}mm`, aspectRatio: `${page.width} / ${page.height}` }}>
-        {design.frames.map(item => {
+        {artwork.filter(item => !groupMemberState(design.groups, item.id)?.hidden).map(item => {
           const visual = gesture.preview?.get(item.id) ?? item;
           return <article key={item.id} data-kind={item.kind} className="free-frame" data-selected={selection.ids.includes(item.id)}
             style={{ left: `${100 * visual.x / page.width}%`, top: `${100 * visual.y / page.height}%`,
               width: `${100 * item.width / page.width}%`, height: `${100 * item.height / page.height}%`, transform: item.rotation ? `rotate(${item.rotation}deg)` : undefined }}>
-            <button type="button" className="free-grip" aria-label={`تحريك ${labels[item.kind]}`}
+            <button type="button" className="free-grip" aria-label={`تحريك ${labels[item.kind]}`} disabled={groupMemberState(design.groups, item.id)?.locked}
               onFocus={() => { if (!selection.ids.includes(item.id)) setSelected(item.id); }}
               onPointerDown={event => {
                 const rect = surface.current?.getBoundingClientRect();
@@ -112,6 +130,7 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
             } }) : item.value}
           </article>;
         })}
+        {groupCanvas.overlay}
       </DesignCanvas>
       {design.frames.length > 0 && <aside className="free-controls" aria-label="طبقات الصفحة">
         <details open>
@@ -136,20 +155,10 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
                 selection.setIds([]);
               }
             })}
-            transform={geometry => {
-              const frames = design.frames.map(item => {
-                const next = geometry.get(item.id);
-                return next ? { ...item, x: next.x, y: next.y, width: next.width ?? item.width,
-                  height: next.height ?? item.height, rotation: next.rotation || undefined } : item;
-              });
-              const next = { ...design, frames };
-              if (!readFreeLayout(next)) return false;
-              commit(next);
-              return true;
-            }}
+            transform={applyGroupTransform}
             reorder={(group, forward) => commit({ ...design, frames: reorderDesignGroup(design.frames, item => item.id, group, forward) })}/>
           <DesignArrangementTools scene={scene} ids={selection.ids} apply={applyMove} options={{ margin: page.margin, round: true }}/>
-          {frame && <div>{([1, -1] as const).map(direction => {
+          {frame && !groupMemberState(design.groups, frame.id)?.locked && <div>{([1, -1] as const).map(direction => {
             const index = design.frames.indexOf(frame);
             return <button key={direction} type="button" disabled={!design.frames[index + direction]} onClick={() => {
               const frames = reorderDesignLayer(design.frames, index, index + direction);
@@ -162,7 +171,7 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
           }}>تكرار العنصر</button></div>}
         </details>
       </aside>}
-      {frame && <aside className="free-controls" aria-label="خصائص العنصر">
+      {frame && !groupMemberState(design.groups, frame.id)?.locked && <aside className="free-controls" aria-label="خصائص العنصر">
         <DesignInspector label={labels[frame.kind]} fields={([
           ["width", "العرض (مم)", page.width], ["height", "الارتفاع (مم)", page.height]
         ] as const).map(([axis, label, maximum]) => ({

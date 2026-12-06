@@ -1,4 +1,4 @@
-export type DesignGroup = { id: string; members: string[] };
+export type DesignGroup = { id: string; members: string[]; locked?: boolean; hidden?: boolean };
 
 export function validDesignGroups(value: unknown, elementIds: readonly string[]): value is DesignGroup[] {
   if (!Array.isArray(value) || value.length === 0 || value.length > elementIds.length / 2) return false;
@@ -6,7 +6,9 @@ export function validDesignGroups(value: unknown, elementIds: readonly string[])
   const groups = new Set<string>();
   const used = new Set<string>();
   for (const group of value) {
-    if (!group || Object.keys(group).some(key => key !== "id" && key !== "members") || typeof group.id !== "string" || !/^[a-z\d-]{1,64}$/i.test(group.id) ||
+    if (!group || Object.keys(group).some(key => !["id","members","locked","hidden"].includes(key)) ||
+        (group.locked !== undefined && typeof group.locked !== "boolean") ||
+        (group.hidden !== undefined && typeof group.hidden !== "boolean") || typeof group.id !== "string" || !/^[a-z\d-]{1,64}$/i.test(group.id) ||
         groups.has(group.id) || elements.has(group.id) || !Array.isArray(group.members) || group.members.length < 2) return false;
     groups.add(group.id);
     for (const member of group.members) {
@@ -40,4 +42,9 @@ export function duplicateDesignGroup<T>(layers: readonly T[], getId: (layer: T) 
   const copies = layers.filter(layer => group.members.includes(getId(layer))).map(clone);
   if (copies.length !== group.members.length) return null;
   return { copies, group: { id: crypto.randomUUID(), members: copies.map(getId) } };
+}
+
+
+export function groupMemberState(groups: readonly DesignGroup[] | undefined, id: string) {
+  return groups?.find(group => group.members.includes(id));
 }
