@@ -107,6 +107,7 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
     assert.equal(data.frames[1].width, 54);
     await button("تراجع").click();
     await page.getByLabel("فتح تصميم الصفحة").setInputFiles({ name: "sample.mathpage", mimeType: "application/json", buffer });
+    await page.waitForFunction(() => document.querySelectorAll("article.free-frame").length === 2);
     await page.locator('article[data-kind="text"]').filter({ hasText: "درس في التفاضل" }).waitFor();
     await page.getByLabel("المجموعة", { exact: true }).selectOption(data.groups[0].id);
     assert.equal(await page.locator('article[data-selected="true"]').count(), 2);
