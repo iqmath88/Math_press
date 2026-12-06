@@ -73,6 +73,9 @@ const fixedPage = (id, text, role = null) => ({ type: "fixedPage", attrs: { id, 
     await grip.focus();
     await dialog.getByLabel("اسم الصفحة").fill("غلاف تطبيقات التفاضل");
     await dialog.getByLabel("نص الإطار").fill("الفصل الأول · المعدلات المرتبطة");
+    await dialog.getByText("تحديد عدة عناصر", { exact: true }).click();
+    await dialog.getByRole("checkbox", { name: "معادلة 3", exact: true }).check();
+    await dialog.getByRole("button", { name: "تجميع العناصر", exact: true }).click();
     await dialog.getByRole("button", { name: "تطبيق الصفحة في المستند", exact: true }).click();
     await fixed.getByText("الفصل الأول · المعدلات المرتبطة", { exact: true }).waitFor();
     await dialog.waitFor({ state: "hidden" });
@@ -116,7 +119,9 @@ const fixedPage = (id, text, role = null) => ({ type: "fixedPage", attrs: { id, 
     if (!await exportMathDoc.isVisible()) await tab("ملف").click();
     const [editable] = await Promise.all([page.waitForEvent("download"), exportMathDoc.click()]);
     const exported = JSON.parse(await readFile(await editable.path(), "utf8"));
-    assert.equal(exported.schemaVersion, 13);
+    assert.equal(exported.schemaVersion, 15);
+    const [savedGroup] = exported.content.content[1].attrs.design.groups;
+    assert.deepEqual(savedGroup.members, ["title", "equation"]);
     assert.equal(exported.content.content[1].attrs.design.frames[1].value, "الفصل الأول · المعدلات المرتبطة");
 
     await button("طباعة / PDF").click();
@@ -177,6 +182,13 @@ const fixedPage = (id, text, role = null) => ({ type: "fixedPage", attrs: { id, 
     });
     await fresh.locator('.editor-source [data-fixed-page="chapter"]').getByText("الفصل الأول · المعدلات المرتبطة", { exact: true }).waitFor();
     assert.equal(await fresh.locator('.editor-source [data-fixed-page]').count(), 7);
+    await fresh.locator('.editor-source [data-fixed-page="chapter"]').click();
+    const restoredDesigner = fresh.getByRole("dialog", { name: "مصمم صفحة المستند", exact: true });
+    await restoredDesigner.getByLabel("المجموعة", { exact: true }).selectOption(savedGroup.id);
+    assert.equal(await restoredDesigner.locator('article[data-selected="true"]').count(), 2);
+    await restoredDesigner.getByRole("button", { name: "فك التجميع", exact: true }).click();
+    assert.equal(await restoredDesigner.getByLabel("المجموعة", { exact: true }).count(), 0);
+    await restoredDesigner.getByRole("button", { name: "إلغاء", exact: true }).click();
     const gallery = fresh.getByRole("button", { name: "القوالب", exact: true });
     if (await gallery.getAttribute("aria-expanded") !== "true") await gallery.click();
     await fresh.getByRole("button", { name: "استوديو الأغلفة الاحترافية", exact: true }).click();
