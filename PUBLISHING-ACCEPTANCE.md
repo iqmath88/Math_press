@@ -91,3 +91,7 @@ Precise group resize and rotation, and duplicate/delete for fixed-page and custo
 ### Direct group handles checkpoint
 
 Both design canvases expose proportional resize and rotation with preview, pointer cancellation and keyboard adjustment. Group lock/visibility persist as metadata. The shared inspector/workspace and chapter publishing gates remain open.
+
+### Professional workspace checkpoint
+
+The contextual rail for box, media and column controls and shared design view controls are implemented. Chapter furniture and numbering, printed lesson index formatting, full inspector parity, and the long-document performance and memory targets remain open.

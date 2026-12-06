@@ -71,3 +71,12 @@ The page panel distinguishes explicit editable pages from derived flow thumbnail
 - The section panel moves chapter cover plus subsequent flow and fixed pages together using explicit boundaries. It does not move derived print-page numbers.
 - The common design entry preserves legacy editable cover data. A shared editing model, visual inspector parity, template catalogue and independent chapter settings remain open.
 - The reference PDF split is confirmed visually. The reconstructed fixture does not match its page geometry exactly, and the same-fixture comparison did not reduce the page count.
+
+### Professional workspace checkpoint (PR #22)
+
+- Box and media controls previously mounted above the document on selection. The layout editor added a second row for column properties. Both now render in the same contextual rail beside the paper on wide screens. In portrait touch layouts the rail wraps above the paper and is height-limited and collapsible.
+- Box settings are divided into style/identity, title/numbering, typography, appearance, layout (with precise measurements), print, and management. Existing commands and attributes are reused.
+- MathCover and the fixed-page editor now share undo/redo, fit, zoom and focus controls. Their existing property sets and artwork rendering are preserved. A complete shared inspector, tab consolidation, and chapter publishing remain open.
+- The available ladder PDF is the earlier two-page A4 attachment (2,421,870 bytes), not the reported one-page iPad export. This change does not modify pagination or the example.
+
+Chromium iPad-sized touch emulation measured the landscape header and tabs at 103 CSS px (52 + 51), with 44 px tab targets. The rail opened without moving the top of the landscape page stage; portrait uses the collapsible stacked rail. The quick PDF action and file-tab PDF action still share the same command but are both visible when File is expanded. The design inspector still has native format-specific controls. The distinct iPad and WebKit gates still apply.

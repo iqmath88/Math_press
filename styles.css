@@ -2801,3 +2801,75 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
   border-bottom: 1px solid #aaa;
 }
 .print-sheet[data-chapter-contents] li bdi { flex: 0 0 4ch; text-align: end; }
+
+@media screen {
+  .publishing-workspace > .contextual-design-panel {
+    flex: 0 0 clamp(205px, 24vw, 288px);
+    align-self: flex-start;
+    position: sticky;
+    top: 8px;
+    max-height: min(70dvh, 650px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    direction: rtl;
+    margin: 8px;
+    border: 1px solid var(--studio-rule);
+    border-radius: 12px;
+    background: var(--studio-glass);
+    color: var(--studio-text);
+  }
+  .contextual-design-heading {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--studio-glass);
+    padding: 6px;
+  }
+  .contextual-design-heading button { width: 100%; min-height: 44px; }
+  .publishing-workspace > .contextual-design-panel[data-collapsed="true"] {
+    flex-basis: auto;
+  }
+  .contextual-design-panel :is(.creative-tools, .selected-box-properties, .layout-studio-controls) {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+  .contextual-design-panel .selected-box-properties details {
+    border-block-start: 1px solid var(--studio-rule);
+    padding-block: 4px;
+  }
+  .contextual-design-panel summary { cursor: pointer; padding-block: 8px; }
+  .contextual-design-panel label { flex-wrap: wrap; }
+  .contextual-design-panel :is(input, select, button) { max-width: 100%; }
+  @media (max-width: 700px), (orientation: portrait) and (pointer: coarse) {
+    .publishing-workspace:has(> .contextual-design-panel) { flex-wrap: wrap; }
+    .publishing-workspace > .contextual-design-panel {
+      position: static;
+      flex: 1 0 calc(100% - 16px);
+      max-height: 34dvh;
+    }
+    .publishing-workspace:has(> .contextual-design-panel) > .page-stage { flex-basis: 100%; }
+  }
+}
+
+@media screen {
+  .design-view-tools {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+  .design-view-tools label { display: inline-flex; align-items: center; gap: 4px; }
+  .design-view-tools input[type=range] { width: 5rem; }
+  .design-workspace[data-design-focused=true] > aside { display: none; }
+  .cover-studio-grid[data-design-focused=true] { grid-template-columns: minmax(0, 1fr); }
+  .cover-studio-grid .cover-art[data-custom-zoom=true] { justify-self: center; width: 100%; }
+  @media (pointer: coarse) {
+    .design-view-tools button { min-height: 44px; }
+  }
+}
+
+@media screen and (pointer: coarse) {
+  .contextual-design-panel :is(summary, button, select, input:not([type=checkbox])) { min-block-size: 44px; }
+  .contextual-design-panel summary { box-sizing: border-box; }
+}

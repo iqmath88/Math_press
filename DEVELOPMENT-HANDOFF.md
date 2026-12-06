@@ -612,3 +612,7 @@ PR #22 keeps MathDoc 15 and MathPage 2. Both studios use the same proportional g
 ### Direct group controls
 
 PR #22 adds shared on-canvas resize and rotation handles using useDesignGesture. Pointer cancellation drops the preview and keyboard arrows work on focused handles. Group lock and visibility are held in the group record, separate from individual layer flags. MathDoc 15 and MathPage 2 remain current. The complete shared inspector, chapter settings and printed-index customization are outstanding.
+
+### Contextual properties and shared view tools
+
+At 8ca1a55, CI 47687488669 was green. The follow-up docks creative and column controls inside the publishing workspace and groups box settings into collapsible sections. DesignViewTools is shared by the cover and fixed-page studios. The workspace and inspector gates remain open. The earlier two-page ladder attachment remains the only PDF available in this workspace; the one-page 600 DPI export is user-reported.

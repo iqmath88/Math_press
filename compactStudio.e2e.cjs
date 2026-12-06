@@ -37,6 +37,21 @@ async function run() {
         assert.ok(height >= 44 && width >= 44, JSON.stringify(dimensions));
       }
       await page.screenshot({ path: join(output, `${engine.name()}-compact-${width}.png`) });
+      const initialStage = await page.locator(".page-stage").boundingBox();
+      await design.tap();
+      await page.getByRole("button", { name: "مكتبة أنماط الصناديق" }).waitFor();
+      const designPanel = page.getByRole("complementary", { name: "خصائص التصميم" });
+      const designBox = await designPanel.boundingBox();
+      const paperStage = await page.locator(".page-stage").boundingBox();
+      assert.ok(designBox && paperStage);
+      if (width > height) {
+        assert.ok(designBox.x + designBox.width <= paperStage.x + 1, JSON.stringify({ designBox, paperStage }));
+        assert.ok(initialStage && Math.abs(initialStage.y - paperStage.y) <= 1, JSON.stringify({ initialStage, paperStage }));
+      }
+      else assert.ok(designBox.y + designBox.height <= paperStage.y + 1, JSON.stringify({ designBox, paperStage }));
+      await page.screenshot({ path: join(output, `${engine.name()}-contextual-design-${width}.png`) });
+      await designPanel.getByRole("button", { name: "طي خصائص التصميم" }).tap();
+      await page.getByRole("button", { name: "مكتبة أنماط الصناديق" }).waitFor({ state: "hidden" });
       await design.tap();
       await page.getByRole("button", { name: "مكتبة أنماط الصناديق" }).waitFor();
       await design.tap();
@@ -53,6 +68,10 @@ async function run() {
       await page.getByRole("button", { name: /التبديل إلى الوضع (الداكن|الفاتح)/ }).tap();
       await page.screenshot({ path: join(output, `${engine.name()}-compact-dark-${width}.png`) });
       await page.getByRole("tab", { name: "عرض", exact: true }).tap();
+      await page.getByLabel("تكبير العرض").selectOption("width");
+      await page.reload();
+      await page.getByRole("tab", { name: "عرض", exact: true }).tap();
+      assert.equal(await page.getByLabel("تكبير العرض").inputValue(), "width");
       await page.getByRole("button", { name: "وضع التركيز", exact: true }).tap();
       await page.getByRole("button", { name: "إنهاء وضع التركيز" }).waitFor();
       assert.equal(await page.locator(".rb-strip").count(), 0);

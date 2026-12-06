@@ -222,6 +222,7 @@ async function verifyStyleLibrary(page, capture) {
   const block = page.locator('.editor-source [data-education-block="definition"]');
   await block.locator("p").click();
   await page.keyboard.insertText("نص التعريف لا يدخل في النمط");
+  await page.getByRole("group",{name:"خصائص الصندوق"}).getByText("التخطيط",{exact:true}).click();
   await page.getByRole("group",{name:"خصائص الصندوق"}).getByLabel("الحشوة").fill("15");
   await library.getByLabel("اسم النمط").fill("تعريف المبرهنة");
   await library.getByRole("button",{name:"حفظ تنسيق الصندوق"}).click();
@@ -258,8 +259,10 @@ async function verifyStyleLibrary(page, capture) {
   await page.keyboard.press("Enter");
   await page.keyboard.insertText("السطر الثاني");
   assert.deepEqual(await step.locator("p").allTextContents(),["خطوة الحل الأولى","السطر الثاني"]);
+  await page.getByRole("group",{name:"خصائص الصندوق"}).getByText("الخط",{exact:true}).click();
   await page.getByRole("group",{name:"خصائص الصندوق"}).getByLabel("حجم خط الصندوق").fill("18");
   assert.equal(await step.getAttribute("data-block-size"),"18");
+  await page.getByRole("group",{name:"خصائص الصندوق"}).getByText("إدارة الصندوق",{exact:true}).click();
   await page.getByRole("button",{name:"إضافة خطوة تالية",exact:true}).click();
   assert.equal(await example.locator('[data-example-role="step"]').count(),2);
   await example.locator('[data-example-role="step"]').nth(1).locator("p").click();

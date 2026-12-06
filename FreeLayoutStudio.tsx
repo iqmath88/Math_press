@@ -3,7 +3,7 @@ import type { GroupGeometry } from "./designScene";
 import { DesignGroupTools } from "./DesignGroupTools";
 import { groupMemberState, duplicateDesignGroup, reorderDesignGroup, withoutGroupMembers, type DesignGroup } from "./designGroups";
 import { DesignArrangementTools } from "./DesignArrangementTools";
-import { DesignWorkspace } from "./DesignWorkspace";
+import { DesignViewTools, DesignWorkspace } from "./DesignWorkspace";
 import { useDesignSelection } from "./useDesignSelection";
 import { moveDesignSelection, pageDesignScene } from "./designScene";
 import { DesignCanvas } from "./DesignCanvas";
@@ -26,7 +26,8 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
   const scene = pageDesignScene(design);
   const selection = useDesignSelection<string>();
   const { selected, select: setSelected } = selection;
-  const [zoom, setZoom] = useState(65);
+  const [zoom, setZoom] = useState<number | null>(65);
+  const [focused, setFocused] = useState(false);
   const [error, setError] = useState("");
   const surface = useRef<HTMLDivElement>(null);
   const frame = design.frames.find(item => item.id === selected);
@@ -79,9 +80,9 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
           <button type="button" onClick={onClose}>إلغاء</button></>
         : <a href={import.meta.env.BASE_URL}>محرر المستندات</a>}
       {Object.entries(labels).map(([kind, label]) => <button key={kind} type="button" onClick={() => add(kind as Frame["kind"])}>إضافة {label}</button>)}
-      <button type="button" disabled={!history.past.length} onClick={() => dispatch({ type: "undo" })}>تراجع</button>
-      <button type="button" disabled={!history.future.length} onClick={() => dispatch({ type: "redo" })}>إعادة</button>
-      <label>تكبير <input type="range" min={30} max={100} value={zoom} onChange={event => setZoom(+event.target.value)}/></label>
+      <DesignViewTools undo={history.past.length ? () => dispatch({ type: "undo" }) : undefined}
+        redo={history.future.length ? () => dispatch({ type: "redo" }) : undefined}
+        zoom={zoom} onZoom={setZoom} focused={focused} onFocus={() => setFocused(value => !value)}/>
       <button type="button" onClick={() => {
         const url = URL.createObjectURL(new Blob([JSON.stringify(design)], { type: "application/json" }));
         const link = document.createElement("a");
@@ -101,9 +102,9 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
       {!onApply && <button type="button" onClick={() => window.print()}>طباعة الصفحة</button>}
       {error && <p role="alert">{error}</p>}
     </header>
-    <DesignWorkspace className="free-workspace">
+    <DesignWorkspace className="free-workspace" data-design-focused={focused}>
       <DesignCanvas className="free-sheet" ref={surface} {...gesture.handlers} aria-label="صفحة A4"
-        style={{ width: `${page.width * zoom / 100}mm`, aspectRatio: `${page.width} / ${page.height}` }}>
+        style={{ width: zoom === null ? "min(210mm, 38.89dvh)" : `${page.width * zoom / 100}mm`, aspectRatio: `${page.width} / ${page.height}` }}>
         {artwork.filter(item => !groupMemberState(design.groups, item.id)?.hidden).map(item => {
           const visual = gesture.preview?.get(item.id) ?? item;
           return <article key={item.id} data-kind={item.kind} className="free-frame" data-selected={selection.ids.includes(item.id)}

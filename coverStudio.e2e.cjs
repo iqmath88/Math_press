@@ -21,7 +21,14 @@ const url=process.env.MATHPRESS_QA_URL||"http://127.0.0.1:4174/";
   await studio.getByText("الغلاف محفوظ محلياً",{exact:true}).waitFor();return studio;
  }
  let studio=await open();
- await studio.locator('[data-design-workspace="shared"]').waitFor();
+ const workspace = studio.locator('[data-design-workspace="shared"]');
+ await workspace.waitFor();
+ await studio.getByRole("button",{name:"تركيز التصميم",exact:true}).click();
+ assert.equal(await workspace.getAttribute("data-design-focused"),"true");
+ await studio.getByRole("button",{name:"إظهار اللوحات",exact:true}).click();
+ await studio.getByLabel("التكبير",{exact:true}).fill("70");
+ await studio.getByRole("button",{name:"ملاءمة الصفحة",exact:true}).click();
+ assert.equal(await studio.getByRole("button",{name:"ملاءمة الصفحة",exact:true}).getAttribute("aria-pressed"),"true");
  await studio.locator('[data-design-surface="shared"]').waitFor();
  await studio.locator('[data-design-inspector="shared"]').getByText("القياسات الدقيقة", {exact:true}).click();
  await studio.locator('[data-design-inspector="shared"]').getByLabel("الدوران", {exact:true}).waitFor();

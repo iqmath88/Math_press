@@ -1,6 +1,8 @@
 # سجل تغييرات MathPress
 
 ## Alpha.5 development checkpoint
+- Restore the last document zoom or fit mode on reopen.
+- Dock contextual box, media and column controls and share design view controls across covers and fixed pages.
 - Add shared on-canvas group resize and rotation grips, and separate group lock and visibility controls.
 - Add precise group resize and rotation, and duplicate or remove groups of fixed-page frames and custom cover layers.
 - Save flat element groups in MathCover and fixed-page designs. Grouped MathDocs require format 15 and grouped standalone MathPage files use format 2.
