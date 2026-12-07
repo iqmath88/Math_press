@@ -182,7 +182,16 @@ const fixedPage = (id, text, role = null) => ({ type: "fixedPage", attrs: { id, 
     await preview.getByRole("button", { name: "تصدير PDF تجريبي", exact: true }).click();
     const contentsExport = page.getByRole("dialog", { name: "تصدير PDF نقطي تجريبي" });
     await contentsExport.getByLabel("الدقة").selectOption("150");
-    await contentsExport.getByRole("button", { name: "إنشاء PDF", exact: true }).click();
+    const generateContents = contentsExport.getByRole("button", { name: "إنشاء PDF", exact: true });
+    assert.ok(await generateContents.isEnabled(), JSON.stringify(await page.evaluate(() => ({
+      alerts: [...document.querySelectorAll(".print-preview-tools li, .print-edition-dialog [role=alert]")]
+        .map(node => node.textContent),
+      fontStatus: document.fonts.status,
+      indexBodies: [...document.querySelectorAll("[data-chapter-contents] .print-sheet-content")]
+        .map(node => ({ client: node.clientHeight, scroll: node.scrollHeight })),
+      range: [...document.querySelectorAll(".print-edition-dialog input[type=number]")].map(input => input.value)
+    }))));
+    await generateContents.click();
     const [contentsFile] = await Promise.all([page.waitForEvent("download"), contentsExport.getByRole("link", { name: "تنزيل PDF" }).click()]);
     assert.equal((await PDFDocument.load(await readFile(await contentsFile.path()))).getPageCount(), 13);
     if (output) await contentsFile.saveAs(join(output, `hybrid-contents-${engine.name()}.pdf`));

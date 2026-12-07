@@ -148,7 +148,14 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
       }
       // Safari can defer decoding the actual print nodes even when the source
       // thumbnail and the separate original-image probe are already decoded.
-      const printedImages = await Promise.allSettled([...target.querySelectorAll("img")].map(image => image.decode()));
+      // Inserting the index can activate font faces that the original editor and
+      // the font probe did not use. Flush the new layout before reading ready so
+      // WebKit observes the font loads for those sheets.
+      target.getBoundingClientRect();
+      const [printedImages] = await Promise.all([
+        Promise.allSettled([...target.querySelectorAll("img")].map(image => image.decode())),
+        document.fonts.ready
+      ]);
       if (!active) return;
       setPages(totalPages);
       setPageBreaks(result.breaks.map(item => ({ ...item, afterPage: item.afterPage + contentsPages })));
