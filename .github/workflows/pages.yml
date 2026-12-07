@@ -1,7 +1,7 @@
 name: MathPress build and Pages
 on:
   push:
-    branches: [main, 'fix/pages-build', 'feature/v0.5.0-editing-engine', 'feature/v0.6.0-math-authoring-studio', 'feature/v0.6.0-educational-authoring', 'feature/v0.6.0-professional-studio', 'release/v0.6.0-rc.1', 'release/v0.6.0', 'feature/v0.6.1-smart-math-input', 'feature/v0.7.0-creative-studio', 'feature/v0.8.0-advanced-glass-document-studio', 'release/v0.8.0-rc.4']
+    branches: [main, 'fix/pages-build', 'feature/v0.5.0-editing-engine', 'feature/v0.6.0-math-authoring-studio', 'feature/v0.6.0-educational-authoring', 'feature/v0.6.0-professional-studio', 'release/v0.6.0-rc.1', 'release/v0.6.0', 'feature/v0.6.1-smart-math-input', 'feature/v0.7.0-creative-studio', 'feature/v0.8.0-advanced-glass-document-studio', 'release/v0.8.0-rc.4', 'feature/v0.9.0-hybrid-educational-publishing']
   pull_request:
     branches: [main, 'feature/rc7-visual-design-studio', 'feature/rc6-illustrated-example-studio', 'feature/v0.6.0-math-authoring-studio', 'feature/v0.6.0-educational-authoring', 'feature/v0.6.0-professional-studio', 'feature/v0.6.1-smart-math-input', 'feature/v0.7.0-creative-studio']
   workflow_dispatch:
@@ -45,7 +45,7 @@ jobs:
           path: ${{ runner.temp }}/independent-pdf-samples/
       - name: Test editing and PDF publishing
         env:
-          MATHPRESS_BRANCH: ${{ ((github.head_ref == 'feature/rc6-illustrated-example-studio' || github.head_ref == 'feature/rc7-visual-design-studio' || github.head_ref == 'feature/v0.9.0-hybrid-educational-publishing') && 'main') || github.head_ref || github.ref_name }}
+          MATHPRESS_BRANCH: ${{ ((github.head_ref == 'feature/rc6-illustrated-example-studio' || github.head_ref == 'feature/rc7-visual-design-studio' || (github.head_ref || github.ref_name) == 'feature/v0.9.0-hybrid-educational-publishing') && 'main') || github.head_ref || github.ref_name }}
         run: |
           npm run preview -- --host 127.0.0.1 --port 4174 --strictPort &
           preview=$!
@@ -129,7 +129,7 @@ jobs:
           if-no-files-found: ignore
       - name: Test offline upgrade and IndexedDB preservation
         env:
-          MATHPRESS_BRANCH: ${{ ((github.head_ref == 'feature/rc6-illustrated-example-studio' || github.head_ref == 'feature/rc7-visual-design-studio' || github.head_ref == 'feature/v0.9.0-hybrid-educational-publishing') && 'main') || github.head_ref || github.ref_name }}
+          MATHPRESS_BRANCH: ${{ ((github.head_ref == 'feature/rc6-illustrated-example-studio' || github.head_ref == 'feature/rc7-visual-design-studio' || (github.head_ref || github.ref_name) == 'feature/v0.9.0-hybrid-educational-publishing') && 'main') || github.head_ref || github.ref_name }}
         run: |
           baseline=$(mktemp -d)
           git fetch --no-tags --depth=1 origin f8cc43cc3c39042d1d1388310efcb9348a87a582
@@ -199,7 +199,7 @@ jobs:
         with:
           path: dist
   smart-math:
-    if: github.head_ref == 'feature/v0.9.0-hybrid-educational-publishing' || github.head_ref == 'feature/rc7-visual-design-studio' || github.head_ref == 'feature/rc6-illustrated-example-studio' || (github.head_ref || github.ref_name) == 'main' || (github.head_ref || github.ref_name) == 'release/v0.8.0-rc.4' || (github.head_ref || github.ref_name) == 'feature/v0.6.1-smart-math-input' || (github.head_ref || github.ref_name) == 'feature/v0.7.0-creative-studio' || (github.head_ref || github.ref_name) == 'feature/v0.8.0-advanced-glass-document-studio'
+    if: (github.head_ref || github.ref_name) == 'feature/v0.9.0-hybrid-educational-publishing' || github.head_ref == 'feature/rc7-visual-design-studio' || github.head_ref == 'feature/rc6-illustrated-example-studio' || (github.head_ref || github.ref_name) == 'main' || (github.head_ref || github.ref_name) == 'release/v0.8.0-rc.4' || (github.head_ref || github.ref_name) == 'feature/v0.6.1-smart-math-input' || (github.head_ref || github.ref_name) == 'feature/v0.7.0-creative-studio' || (github.head_ref || github.ref_name) == 'feature/v0.8.0-advanced-glass-document-studio'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
