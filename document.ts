@@ -1,3 +1,4 @@
+import { readChapterPublishing } from "./chapterPublishing";
 import { readFreeLayout } from "./freeLayout";
 import { hasCustomBoxPagination } from "./boxPagination";
 import { readCoverDesign } from "./coverDesign";
@@ -122,6 +123,8 @@ export function parseDocument(raw: unknown): MathPressDocument | null {
   if (d.coverImage !== undefined && (d.schemaVersion < 6 || typeof d.coverImage !== "string" || d.coverImage.length > 12_000_000 || !/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(d.coverImage))) return null;
   const coverDesign = readCoverDesign(d.coverDesign);
   if (d.coverDesign !== undefined && (d.schemaVersion < 11 || !coverDesign || !d.coverImage)) return null;
+  if (d.content.content?.some(node => node.type === "fixedPage" && node.attrs?.chapterPublishing != null &&
+      (Number(d.schemaVersion) < 16 || node.attrs.role !== "chapter" || !readChapterPublishing(node.attrs.chapterPublishing)))) return null;
   if (d.schemaVersion < 15 && hasDesignGroups(d.content, coverDesign ?? undefined)) return null;
   if (d.content.content?.some(node => node.type === "fixedPage" && node.attrs?.design?.version === 2 &&
       !readFreeLayout(node.attrs.design))) return null;
@@ -135,7 +138,7 @@ export function parseDocument(raw: unknown): MathPressDocument | null {
   if (d.publishingIdentity !== undefined && !identity) return null;
   return {
     format: "mathpress",
-    schemaVersion: d.schemaVersion === 15 ? 15 : d.schemaVersion === 14 ? 14 : d.schemaVersion === 13 ? 13 : d.schemaVersion === 12 ? 12 : d.schemaVersion === 11 ? 11 : d.schemaVersion === 10 ? 10 : d.schemaVersion === 9 ? 9 : d.schemaVersion === 8 ? 8 : d.schemaVersion === 7 ? 7 : d.schemaVersion === 6 ? 6 : d.schemaVersion === 5 ? 5 : d.schemaVersion === 4 ? 4 : 3,
+    schemaVersion: d.schemaVersion === 16 ? 16 : d.schemaVersion === 15 ? 15 : d.schemaVersion === 14 ? 14 : d.schemaVersion === 13 ? 13 : d.schemaVersion === 12 ? 12 : d.schemaVersion === 11 ? 11 : d.schemaVersion === 10 ? 10 : d.schemaVersion === 9 ? 9 : d.schemaVersion === 8 ? 8 : d.schemaVersion === 7 ? 7 : d.schemaVersion === 6 ? 6 : d.schemaVersion === 5 ? 5 : d.schemaVersion === 4 ? 4 : 3,
     id: d.id,
     title: d.title,
     language: "ar",
@@ -170,6 +173,9 @@ export const publishingBoxFields = ["frame","font","size","exampleNumber",...adv
 
 /** Protect additions from readers that cannot preserve their attributes. */
 export function protectEducationalDocument(doc: MathPressDocument): MathPressDocument {
+  if (doc.schemaVersion === 16) return doc;
+  if (doc.content.content?.some(node => node.type === "fixedPage" && node.attrs?.chapterPublishing != null))
+    return { ...doc, schemaVersion: 16 };
   if (doc.schemaVersion === 15) return doc;
   if (hasDesignGroups(doc.content, doc.coverDesign)) return { ...doc, schemaVersion: 15 };
   if (doc.schemaVersion === 14) return doc;

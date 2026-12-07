@@ -620,3 +620,7 @@ At 8ca1a55, CI 47687488669 was green. The follow-up docks creative and column co
 ### Printed lesson index and shared text inspector
 
 PR #22 adds opt-in printed lesson titles and preview typography controls without changing MathDoc 15 or MathPage 2. Keep the bounded index row budget so page numbers do not trigger recursive pagination. Academic print fields now support {{lesson}} and {{chapterNumber}}. Cover text, fixed-page text and LaTeX reuse DesignTextField while format-specific controls remain. Independent chapter settings and complete inspector/workspace parity are outstanding.
+
+### Chapter publishing after the WebKit PDF regression
+
+CI 47869898506 passed the PDF regression on WebKit and all other required build checks. The evidence supports regression acceptance; the previous CI log did not isolate the precise reason Preflight blocked the old build. Chapter profiles are edited under نشر الفصل in the chapter cover designer. Legacy documents remain readable, and profiles require MathDoc 16 because earlier readers would not preserve them. MathPage 2 remains unchanged. Keep the app at alpha.4 until the outstanding workspace gates pass.

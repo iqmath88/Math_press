@@ -1,3 +1,4 @@
+import { readChapterPublishing } from "./chapterPublishing";
 import { isBoxPaginationMode, isContinuationMode } from "./boxPagination";
 import { isFixedPageRole } from "./fixedPageRoles";
 import { readFreeLayout } from "./freeLayout";
@@ -57,6 +58,7 @@ export function validateImportedContent(input: unknown, preserve = false): JSONC
         if (depth !== 1 || typeof attrs?.id !== "string" || !/^[a-z0-9-]{1,64}$/i.test(attrs.id) ||
           sectionIds.has(attrs.id) || !readFreeLayout(attrs.design) || node.content?.length ||
           (attrs.role != null && !isFixedPageRole(attrs.role)) ||
+          (attrs.chapterPublishing != null && (attrs.role !== "chapter" || !readChapterPublishing(attrs.chapterPublishing))) ||
           (attrs.title != null && (typeof attrs.title !== "string" || attrs.title.length > 120)))
           throw new Error("Invalid fixed-layout page");
         sectionIds.add(attrs.id);

@@ -15,11 +15,11 @@ export function printedLessonHeadings(sheet: HTMLElement) {
 }
 
 export function insertPrintChapterContents(target: HTMLElement, size: number,
-  labelPage: (page: number, total: number) => string, options: PrintedIndexOptions = {}) {
+  labelPage: (page: number, total: number) => string, options: PrintedIndexOptions = {}, labelSheet?: (sheet: HTMLElement, frontCount: number) => string | undefined) {
   const bodySheets = [...target.querySelectorAll<HTMLElement>(".print-sheet")];
   const numbered = new Set(numberedPrintSheets(bodySheets));
   let logical = 0;
-  const entries: { title: string; number: number | null; lesson?: boolean }[] = [];
+  const entries: { title: string; number: number | null; lesson?: boolean; sheet?: HTMLElement }[] = [];
   let active: typeof entries[number] | undefined;
   for (const sheet of bodySheets) {
     if (sheet.querySelector('[data-fixed-role="chapter"]')) {
@@ -30,9 +30,9 @@ export function insertPrintChapterContents(target: HTMLElement, size: number,
     }
     if (!numbered.has(sheet)) continue;
     logical++;
-    if (active && active.number === null) active.number = logical;
+    if (active && active.number === null) { active.number = logical; active.sheet = sheet; }
     if (active && options.lessons) {
-      for (const title of printedLessonHeadings(sheet)) entries.push({ title, number: logical, lesson: true });
+      for (const title of printedLessonHeadings(sheet)) entries.push({ title, number: logical, lesson: true, sheet });
     }
   }
   if (!entries.length || !bodySheets[0]) return 0;
@@ -63,7 +63,7 @@ export function insertPrintChapterContents(target: HTMLElement, size: number,
       const label = document.createElement("span");
       label.textContent = entry.title;
       const number = document.createElement("bdi");
-      number.textContent = entry.number === null ? "—" : labelPage(entry.number + count, numbered.size + count);
+      number.textContent = entry.number === null ? "—" : (entry.sheet && labelSheet?.(entry.sheet, count)) ?? labelPage(entry.number + count, numbered.size + count);
       row.append(label, number);
       list.append(row);
     }

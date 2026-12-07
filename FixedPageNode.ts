@@ -12,7 +12,7 @@ export const FixedPageNode = Node.create({
   selectable: true,
   isolating: true,
   addAttributes() {
-    return { id: { default: null }, design: { default: null }, role: { default: null }, title: { default: null } };
+    return { id: { default: null }, design: { default: null }, role: { default: null }, title: { default: null }, chapterPublishing: { default: null } };
   },
   renderHTML({ node }) {
     const design = readFreeLayout(node.attrs.design);

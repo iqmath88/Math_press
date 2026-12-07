@@ -1,3 +1,4 @@
+import { readChapterPublishing, type ChapterPublishing } from "./chapterPublishing";
 import { boxPaginationModes, continuationModes } from "./boxPagination";
 import { fixedPageRoles, isFixedPageRole, type FixedPageRole } from "./fixedPageRoles";
 import DesignStudio from "./DesignStudio";
@@ -163,7 +164,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
   const [, refreshCreativeSelection] = useState(0);
   const [properties, setProperties] = useState(false);
   const [showMargins, setShowMargins] = useState(false);
-  const [fixedPage, setFixedPage] = useState<{ design?: FreeLayout; source: DocumentNode; position: number; id?: string; role?: FixedPageRole; title?: string }>();
+  const [fixedPage, setFixedPage] = useState<{ design?: FreeLayout; source: DocumentNode; position: number; id?: string; role?: FixedPageRole; title?: string; publishing?: ChapterPublishing }>();
   const printOrigin = useRef<{ block: Element | null; offset: number; x: number; y: number; stageX: number; stageY: number } | null>(null);
 
   const editor = useEditor({
@@ -180,7 +181,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
           const node = view.state.doc.nodeAt(position);
           if (node?.type.name === "fixedPage") {
             const design = readFreeLayout(node.attrs.design);
-            if (design) setFixedPage({ design, position, id: node.attrs.id, role: node.attrs.role, title: node.attrs.title, source: view.state.doc });
+            if (design) setFixedPage({ design, position, id: node.attrs.id, role: node.attrs.role, title: node.attrs.title, publishing: readChapterPublishing(node.attrs.chapterPublishing) ?? undefined, source: view.state.doc });
             return true;
           }
         }
@@ -698,7 +699,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
   });
   const editExplicitPage = (node: DocumentNode, position: number) => {
     const design = readFreeLayout(node.attrs.design);
-    if (design) setFixedPage({ design, position, id: node.attrs.id, role: node.attrs.role, title: node.attrs.title, source: editor.state.doc });
+    if (design) setFixedPage({ design, position, id: node.attrs.id, role: node.attrs.role, title: node.attrs.title, publishing: readChapterPublishing(node.attrs.chapterPublishing) ?? undefined, source: editor.state.doc });
   };
   const moveExplicitPage = (index: number, target: number) => {
     const left = explicitPages[index];
@@ -723,6 +724,27 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
               {Object.entries(fixedPageRoles).filter(([key]) => key !== "design").map(([key, name]) => <option key={key} value={key}>{name}</option>)}
             </select></label>
             <label>اسم الصفحة <input maxLength={120} value={fixedPage.title ?? ""} onChange={event => setFixedPage({ ...fixedPage, title: event.target.value })}/></label>
+            {fixedPage.role === "chapter" && <details>
+              <summary>نشر الفصل</summary>
+              <label><input type="checkbox" checked={!!fixedPage.publishing?.linked} onChange={event =>
+                setFixedPage({ ...fixedPage, publishing: { ...fixedPage.publishing, linked: event.target.checked } })}/> الارتباط بالفصل السابق</label>
+              <fieldset disabled={fixedPage.publishing?.linked}>
+                {(["header", "footer"] as const).map(key => <label key={key}>{key === "header" ? "رأس الفصل" : "تذييل الفصل"}
+                  <input maxLength={240} value={fixedPage.publishing?.[key] ?? ""} onChange={event =>
+                    setFixedPage({ ...fixedPage, publishing: { ...fixedPage.publishing, [key]: event.target.value || undefined } })}/>
+                </label>)}
+                <label>هوية الفصل <select value={fixedPage.publishing?.identity ?? ""} onChange={event =>
+                  setFixedPage({ ...fixedPage, publishing: { ...fixedPage.publishing, identity: event.target.value || undefined } })}>
+                  <option value="">هوية المستند</option>{designs.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
+                </select></label>
+                <label>بداية ترقيم الفصل <input type="number" min={1} max={9999} step={1}
+                  value={fixedPage.publishing?.start ?? ""} onChange={event => {
+                    const start = event.target.valueAsNumber;
+                    if (event.target.value === "" || Number.isInteger(start) && start >= 1 && start <= 9999)
+                      setFixedPage({ ...fixedPage, publishing: { ...fixedPage.publishing, start: Number.isNaN(start) ? undefined : start } });
+                  }}/></label>
+              </fieldset>
+            </details>}
           </div>} studio={{
         initial: fixedPage.design,
         onClose: () => setFixedPage(undefined),
@@ -733,7 +755,10 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
                 return;
               }
               const { position, id } = fixedPage;
-              const attrs = { id: id ?? crypto.randomUUID(), design, role: fixedPage.role || null, title: fixedPage.title?.trim() || null };
+              const settings = fixedPage.role === "chapter" && fixedPage.publishing;
+              const chapterPublishing = settings && Object.values(settings).some(Boolean) ? settings : null;
+              const attrs = { id: id ?? crypto.randomUUID(), design, role: fixedPage.role || null,
+                title: fixedPage.title?.trim() || null, chapterPublishing };
               const tr = id ? state.tr.setNodeMarkup(position, undefined, attrs)
                 : state.tr.insert(position, state.schema.nodes.fixedPage.create(attrs));
               editor.view.dispatch(closeHistory(tr));

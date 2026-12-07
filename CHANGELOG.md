@@ -1,6 +1,7 @@
 # سجل تغييرات MathPress
 
 ## Alpha.5 development checkpoint
+- Add chapter-specific print headers, footers, theme and numbering, including inherited chapter settings and matching index labels.
 - Add lesson entries and typography options to the printed index, and lesson and chapter-number fields to academic print furniture.
 - Restore the last document zoom or fit mode on reopen.
 - Dock contextual box, media and column controls and share design view controls across covers and fixed pages.

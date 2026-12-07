@@ -73,6 +73,11 @@ const fixedPage = (id, text, role = null) => ({ type: "fixedPage", attrs: { id, 
     const grip = dialog.getByRole("button", { name: "تحريك نص", exact: true });
     await grip.focus();
     await dialog.getByLabel("اسم الصفحة").fill("غلاف تطبيقات التفاضل");
+    await dialog.getByText("نشر الفصل", {exact:true}).click();
+    await dialog.getByLabel("رأس الفصل", {exact:true}).fill("{{chapter}}");
+    await dialog.getByLabel("تذييل الفصل", {exact:true}).fill("{{chapterNumber}} · {{page}}");
+    await dialog.getByLabel("هوية الفصل").selectOption("emerald");
+    await dialog.getByLabel("بداية ترقيم الفصل").fill("7");
     await dialog.getByLabel("نص الإطار").fill("الفصل الأول · المعدلات المرتبطة");
     await dialog.getByText("تحديد عدة عناصر", { exact: true }).click();
     await dialog.getByRole("checkbox", { name: "معادلة 3", exact: true }).check();
@@ -83,6 +88,11 @@ const fixedPage = (id, text, role = null) => ({ type: "fixedPage", attrs: { id, 
     await dialog.getByRole("button", { name: "تطبيق الصفحة في المستند", exact: true }).click();
     await fixed.getByText("الفصل الأول · المعدلات المرتبطة", { exact: true }).waitFor();
     await dialog.waitFor({ state: "hidden" });
+    await page.locator('.editor-source [data-fixed-page="integration"]').click();
+    await dialog.getByText("نشر الفصل", {exact:true}).click();
+    await dialog.getByLabel("الارتباط بالفصل السابق", {exact:true}).check();
+    await dialog.getByRole("button", {name:"تطبيق الصفحة في المستند",exact:true}).click();
+    await dialog.waitFor({state:"hidden"});
     await tab("عرض").click();
     await button("لوحة الصفحات").click();
     const ordered = () => page.locator(".editor-source [data-fixed-page]").evaluateAll(items => items.map(item => item.getAttribute("data-fixed-page")));
@@ -99,8 +109,11 @@ const fixedPage = (id, text, role = null) => ({ type: "fixedPage", attrs: { id, 
     await button("تقديم الفصل الكامل 2").click();
     assert.deepEqual(await sourceBlocks(), originalBlocks);
     await page.getByText("الفصول ومحتواها", { exact: true }).click();
+    const explicitPages = page.getByRole("region", { name: "الصفحات الصريحة" });
+    await explicitPages.locator('[data-explicit-page-index="1"]').getByRole("button", {name:"غلاف تطبيقات التفاضل",exact:true}).waitFor();
     await button("تأخير صفحة التصميم 2").click();
     assert.deepEqual((await ordered()).slice(0, 3), ["intro", "integration", "chapter"]);
+    await explicitPages.locator('[data-explicit-page-index="2"]').getByRole("button", {name:"غلاف تطبيقات التفاضل",exact:true}).waitFor();
     await button("تقديم صفحة التصميم 3").click();
     assert.deepEqual(await ordered(), originalOrder);
     if (engine === chromium) {
@@ -123,7 +136,7 @@ const fixedPage = (id, text, role = null) => ({ type: "fixedPage", attrs: { id, 
     if (!await exportMathDoc.isVisible()) await tab("ملف").click();
     const [editable] = await Promise.all([page.waitForEvent("download"), exportMathDoc.click()]);
     const exported = JSON.parse(await readFile(await editable.path(), "utf8"));
-    assert.equal(exported.schemaVersion, 15);
+    assert.equal(exported.schemaVersion, 16);
     const [savedGroup] = exported.content.content[1].attrs.design.groups;
     assert.deepEqual(savedGroup.members, ["title", "equation"]);
     assert.equal(exported.content.content[1].attrs.design.frames[2].rotation, -180);
@@ -140,7 +153,16 @@ const fixedPage = (id, text, role = null) => ({ type: "fixedPage", attrs: { id, 
       ["intro", "chapter", "flow", "integration", "flow", "differential", "flow", "worked-example", "flow", "closing", "back"]);
     const numbers = await page.locator(".print-sheet .pg-footer-num").allTextContents();
     assert.deepEqual([numbers[1], numbers[3], numbers[5], numbers[10]], ["", "", "", ""]);
-    assert.match(numbers[2], /2/);
+    assert.match(numbers[2], /7/);
+    const chapterSheet = page.locator(".print-sheet[data-chapter-identity=emerald]").filter({
+      has: page.getByRole("heading", {name:"درس المعدلات المرتبطة",exact:true})
+    });
+    assert.equal(await chapterSheet.locator(".paper-header .furniture-lead").textContent(), "غلاف تطبيقات التفاضل");
+    assert.equal(await chapterSheet.locator(".pg-footer .furniture-lead").textContent(), "1 · 7");
+    const linkedSheet = page.locator(".print-sheet[data-chapter-identity=emerald]").filter({
+      hasText: "نستخدم التكامل المحدد"
+    });
+    assert.equal(await linkedSheet.locator(".pg-footer .furniture-lead").textContent(), "2 · 8");
     if (output) {
       await mkdir(output, { recursive: true });
       await editable.saveAs(join(output, `hybrid-document-${engine.name()}.mathdoc`));
@@ -205,6 +227,10 @@ const fixedPage = (id, text, role = null) => ({ type: "fixedPage", attrs: { id, 
     assert.equal(await fresh.locator('.editor-source [data-fixed-page]').count(), 7);
     await fresh.locator('.editor-source [data-fixed-page="chapter"]').click();
     const restoredDesigner = fresh.getByRole("dialog", { name: "مصمم صفحة المستند", exact: true });
+    await restoredDesigner.getByText("نشر الفصل", {exact:true}).click();
+    assert.equal(await restoredDesigner.getByLabel("بداية ترقيم الفصل").inputValue(), "7");
+    assert.equal(await restoredDesigner.getByLabel("رأس الفصل", {exact:true}).inputValue(), "{{chapter}}");
+    await restoredDesigner.getByText("نشر الفصل", {exact:true}).click();
     await restoredDesigner.getByLabel("المجموعة", { exact: true }).selectOption(savedGroup.id);
     assert.equal(await restoredDesigner.locator('article[data-selected="true"]').count(), 2);
     await restoredDesigner.getByRole("button", { name: "فك التجميع", exact: true }).click();

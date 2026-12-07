@@ -1,3 +1,5 @@
+import type { ChapterPublishing } from "./chapterPublishing";
+import { designVariables } from "./creativeDesign";
 import type { PaginationBreak } from "./paginationDiagnostics";
 import { positionFrameElements } from "./frameGeometry";
 import { furnitureTextStyle } from "./pageFurnitureTypography";
@@ -94,12 +96,15 @@ function printableClone(source: HTMLElement): HTMLElement {
 
 export function paginateForPrint(
   source: HTMLElement, target: HTMLElement,
-  { headerText, footerText, selectedBlock, selectedOffset, watermark, furniture, hideFurniture }: { headerText: string; footerText: string; watermark?: Watermark; furniture?: PageFurniture; hideFurniture?: boolean; selectedBlock?: Element | null; selectedOffset?: number }
+  { headerText, footerText, selectedBlock, selectedOffset, watermark, furniture, hideFurniture, chapters }: { headerText: string; footerText: string; watermark?: Watermark; furniture?: PageFurniture; hideFurniture?: boolean; chapters?: ReadonlyMap<string, ChapterPublishing>; selectedBlock?: Element | null; selectedOffset?: number }
 ) {
   const sheets: HTMLElement[] = [];
   let body: HTMLElement;
   let limit = 0;
   let chapterTitle = "";
+  let settings: ChapterPublishing | undefined;
+  let series: string | undefined;
+  const chapterFooter = new WeakMap<HTMLElement, string>();
   let pendingBreak: "manual" | "fixed" | false = false;
   const breaks: PaginationBreak[] = [];
   let overflow = false;
@@ -118,11 +123,20 @@ export function paginateForPrint(
     const sheet = document.createElement("section");
     sheet.className = "print-sheet";
     if (chapterTitle) sheet.dataset.chapterTitle = chapterTitle;
+    if (settings?.identity) {
+      sheet.dataset.chapterIdentity = settings.identity;
+      for (const [key, value] of Object.entries(designVariables(settings.identity))) sheet.style.setProperty(key, value);
+    }
+    if (series && settings?.start !== undefined) {
+      sheet.dataset.chapterSeries = series;
+      sheet.dataset.chapterStart = String(settings.start);
+    }
+    if (settings?.footer !== undefined) chapterFooter.set(sheet, settings.footer);
     // Measurements on this sheet must not invalidate layout inside every previous sheet.
     sheet.style.contain = "layout";
     const header = document.createElement("header");
     header.className = "paper-header";
-    if (!hideFurniture) applyFurniture(header,headerText,furniture?.headerEnd,furniture?.rule,furniture?.headerCenter,furniture?.preset,furniture?.typography,furniture?.academic,sheets.length+1);
+    if (!hideFurniture) applyFurniture(header,settings?.header ?? headerText,furniture?.headerEnd,furniture?.rule,furniture?.headerCenter,furniture?.preset,furniture?.typography,furniture?.academic,sheets.length+1, settings?.header !== undefined ? { page: sheets.length + 1 } : undefined);
     body = document.createElement("div");
     body.className = "print-sheet-content";
     if (watermark && watermarkOnPage(watermark,sheets.length+1)) sheet.append(createWatermarkLayer(watermark));
@@ -536,8 +550,20 @@ export function paginateForPrint(
       if (body!.childElementCount) newSheet("fixed", child);
       const sheet = body!.closest<HTMLElement>(".print-sheet");
       sheet?.classList.add("print-sheet-fixed");
-      if (block.dataset.fixedRole === "chapter") chapterTitle = block.getAttribute("aria-label") ?? "";
-      if (block.dataset.fixedRole === "back") chapterTitle = "";
+      if (block.dataset.fixedRole === "chapter") {
+        chapterTitle = block.getAttribute("aria-label") ?? "";
+        const id = block.dataset.fixedPage ?? "";
+        const next = chapters?.get(id);
+        if (!next?.linked) {
+          settings = next;
+          series = next?.start === undefined ? undefined : id;
+        }
+      }
+      if (block.dataset.fixedRole === "back") {
+        chapterTitle = "";
+        settings = undefined;
+        series = undefined;
+      }
       if (sheet) sheet.dataset.chapterTitle = chapterTitle;
       body!.append(block);
       pendingBreak = "fixed";
@@ -552,7 +578,7 @@ export function paginateForPrint(
     sheet.style.removeProperty("contain");
     const footer = document.createElement("footer");
     footer.className = "pg-footer";
-    if (!hideFurniture) applyFurniture(footer,footerText,furniture?.footerEnd,furniture?.rule,furniture?.footerCenter,furniture?.preset,furniture?.typography,furniture?.academic,index+1);
+    if (!hideFurniture) applyFurniture(footer,chapterFooter.get(sheet) ?? footerText,furniture?.footerEnd,furniture?.rule,furniture?.footerCenter,furniture?.preset,furniture?.typography,furniture?.academic,index+1, chapterFooter.has(sheet) ? { page: index + 1 } : undefined);
     const num = document.createElement("span");
     num.className = "pg-footer-num";
     if (!hideFurniture) Object.assign(num.style, furnitureTextStyle(furniture?.typography?.pageNumber));

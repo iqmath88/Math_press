@@ -1,6 +1,7 @@
+import { designVariables } from "./creativeDesign";
+import { chapterSheetNumbers, readChapterPublishing, type ChapterPublishing } from "./chapterPublishing";
 import { indexFonts, insertPrintChapterContents, printedLessonHeadings, type PrintedIndexOptions } from "./printChapterContents";
 import { breakReasons, type PaginationBreak } from "./paginationDiagnostics";
-import { numberedPrintSheets } from "./fixedPageRoles";
 import { printAdvisories, type PrintAdvisory } from "./printPreflight";
 import { updateFurnitureFields } from "./furnitureFields";
 import PrintEditionDialog from "./PrintEditionDialog";
@@ -87,6 +88,16 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
         Object.values(furniture?.typography ?? {}).flatMap(({ font, bold }) =>
           font ? [`${bold ? 700 : 400} 10pt "${font}"`] : [])
       );
+      const chapters = new Map<string, ChapterPublishing>();
+      editor.state.doc.forEach(node => {
+        if (node.type.name !== "fixedPage" || node.attrs.role !== "chapter") return;
+        const settings = readChapterPublishing(node.attrs.chapterPublishing);
+        if (settings) chapters.set(node.attrs.id, settings);
+      });
+      for (const settings of chapters.values()) {
+        const font = designVariables(settings.identity)["--creative-font"];
+        if (font) for (const weight of [400, 700]) fonts.add(`${weight} 10pt "${font}"`);
+      }
       if (options.chapterContents && options.printedIndex?.font)
         fonts.add(`${options.printedIndex.size ?? 12}pt "${options.printedIndex.font}"`);
       const [, ...resourceResults] = await Promise.allSettled([
@@ -117,14 +128,17 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
       target.dataset.printDensity = options.density ?? "original";
       const { headerText } = editor.storage.pagination.layout;
       const result = paginateForPrint(source, target, {
-        headerText, footerText: editor.storage.pagination.footerText, selectedBlock, selectedOffset, watermark:printWatermark, hideFurniture:options.furniture===false, furniture
+        headerText, footerText: editor.storage.pagination.footerText, selectedBlock, selectedOffset, watermark:printWatermark, hideFurniture:options.furniture===false, furniture, chapters
       });
-      const contentsPages = options.chapterContents ? insertPrintChapterContents(target, usableHeightMm, (page, total) => pageNumber(page, total, furniture), options.printedIndex) : 0;
+      const bodySheets = [...target.querySelectorAll<HTMLElement>(".print-sheet")];
+      let indexNumbers: ReturnType<typeof chapterSheetNumbers> | undefined;
+      const contentsPages = options.chapterContents ? insertPrintChapterContents(target, usableHeightMm,
+        (page, total) => pageNumber(page, total, furniture), options.printedIndex,
+        (sheet, count) => (indexNumbers ??= chapterSheetNumbers(bodySheets, furniture, count)).get(sheet)?.label) : 0;
       const totalPages = result.pages + contentsPages;
       const sheets = [...target.querySelectorAll<HTMLElement>(".print-sheet")];
-      const numbered = new Set(numberedPrintSheets(sheets));
+      const numbered = chapterSheetNumbers(sheets, furniture);
       let chapterNumber = 0;
-      let logicalPage = 0;
       let lesson: string | undefined;
       let chapterActive = false;
       for (const sheet of sheets) {
@@ -136,13 +150,13 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
           chapterActive = false;
           lesson = undefined;
         }
-        if (!numbered.has(sheet)) continue;
-        logicalPage++;
+        const number = numbered.get(sheet);
+        if (!number) continue;
         const headings = sheet.hasAttribute("data-chapter-contents") ? [] : printedLessonHeadings(sheet);
-        if (furniture?.academic) updateFurnitureFields(sheet, {
+        updateFurnitureFields(sheet, {
           title: documentName, chapter: sheet.dataset.chapterTitle,
           chapterNumber: chapterActive ? chapterNumber : undefined, lesson: headings[0] ?? lesson,
-          page: logicalPage, total: numbered.size
+          page: number.page, total: number.total
         });
         if (headings.length) lesson = headings.at(-1);
       }
@@ -190,10 +204,10 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
     if (layoutPending) return;
     const sheets = [...(paper.current?.querySelectorAll<HTMLElement>(".print-pages .print-sheet") ?? [])];
     for (const num of paper.current?.querySelectorAll(".print-pages .pg-footer-num") ?? []) num.textContent = "";
-    const numbered = numberedPrintSheets(sheets);
-    numbered.forEach((sheet, index) => {
+    const numbered = chapterSheetNumbers(sheets, editor.storage.pagination.layout.furniture);
+    numbered.forEach(({ label }, sheet) => {
       const num = sheet.querySelector(".pg-footer-num");
-      if (num && options.numbers) num.textContent = pageNumber(index + 1, numbered.length, editor.storage.pagination.layout.furniture);
+      if (num && options.numbers) num.textContent = label;
     });
   }, [layoutPending, options.numbers, pages, paper, editor]);
 

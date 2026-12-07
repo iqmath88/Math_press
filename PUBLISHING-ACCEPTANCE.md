@@ -99,3 +99,7 @@ The contextual rail for box, media and column controls and shared design view co
 ### Printed index and chapter fields
 
 Print Preview can include top-level H2/H3 lesson titles in the printed chapter index. Font, font size, title alignment and row spacing are preview options. Index entries are derived from the new sheet order and use the same number formatter as the body footer. Academic print furniture also resolves lesson and chapter-number fields. Independent chapter header/footer, identity and numbering options remain open.
+
+### Chapter publication settings
+
+The fixed chapter cover stores an optional publication profile with header and footer text, document identity preset, local start number, and inheritance from the preceding chapter. Linked chapters share the preceding numbering sequence. The printed index and page footers resolve the same labels. MathDoc 16 is only required when chapter settings are saved. The shared design workspace and inspector remain open.

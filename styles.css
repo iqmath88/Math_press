@@ -2878,3 +2878,12 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
 .print-sheet[data-chapter-contents] li > span { flex: 1; text-align: var(--index-title-alignment, start); }
 .print-sheet[data-chapter-contents] li[data-index-lesson] { padding-inline-start: 1.5em; }
 .print-sheet[data-chapter-contents] li bdi { flex: 0 0 auto; min-width: 4ch; }
+
+.print-sheet[data-chapter-identity] .print-sheet-content {
+  font-family: var(--creative-font), serif;
+  line-height: var(--creative-leading);
+}
+.print-sheet[data-chapter-identity] .print-sheet-content :is(h1,h2,h3) {
+  color: var(--creative-accent);
+  margin-block-end: var(--creative-spacing);
+}
