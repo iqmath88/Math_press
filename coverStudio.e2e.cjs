@@ -23,6 +23,9 @@ const url=process.env.MATHPRESS_QA_URL||"http://127.0.0.1:4174/";
  let studio=await open();
  const workspace = studio.locator('[data-design-workspace="shared"]');
  await workspace.waitFor();
+ await workspace.getByRole("complementary", { name: "موارد التصميم", exact: true }).waitFor();
+ await workspace.getByRole("complementary", { name: "خصائص التصميم", exact: true })
+   .locator('[data-design-inspector="shared"]').waitFor();
  await studio.getByRole("button",{name:"تركيز التصميم",exact:true}).click();
  assert.equal(await workspace.getAttribute("data-design-focused"),"true");
  await studio.getByRole("button",{name:"إظهار اللوحات",exact:true}).click();

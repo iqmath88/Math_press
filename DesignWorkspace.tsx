@@ -1,10 +1,33 @@
-import { forwardRef, type HTMLAttributes } from "react";
+import { forwardRef, type HTMLAttributes, type ReactNode } from "react";
 
-export const DesignWorkspace = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>(
-  function DesignWorkspace({ className = "", ...props }, ref) {
-    return <div {...props} ref={ref} className={`design-workspace ${className}`} data-design-workspace="shared"/>;
+type WorkspaceProps = Omit<HTMLAttributes<HTMLDivElement>, "children"> & {
+  canvas: ReactNode;
+  library?: ReactNode;
+  inspector?: ReactNode;
+};
+
+export const DesignWorkspace = forwardRef<HTMLDivElement, WorkspaceProps>(
+  function DesignWorkspace({ className = "", canvas, library, inspector, ...props }, ref) {
+    return <div {...props} ref={ref} className={`design-workspace ${className}`} data-design-workspace="shared">
+      {library && <aside className="design-rail design-library" aria-label="موارد التصميم">{library}</aside>}
+      {canvas}
+      {inspector && <aside className="design-rail design-properties" aria-label="خصائص التصميم">{inspector}</aside>}
+    </div>;
   }
 );
+
+export function DesignStudioToolbar({ children, className }: { children: ReactNode; className?: string }) {
+  return <header className={["design-studio-toolbar", className].filter(Boolean).join(" ")}>{children}</header>;
+}
+
+export function DesignWorkspaceSection({ title, children, initiallyOpen }: {
+  title: string; children: ReactNode; initiallyOpen?: boolean;
+}) {
+  return <details className="design-workspace-section" open={initiallyOpen}>
+    <summary>{title}</summary>
+    <div>{children}</div>
+  </details>;
+}
 
 export function DesignViewTools({ undo, redo, zoom, onZoom, focused, onFocus }: {
   undo?: () => void;

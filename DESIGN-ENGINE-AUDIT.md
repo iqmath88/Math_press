@@ -46,3 +46,7 @@ Pointer handles, independent group lock/visibility, complete inspector/workspace
 Both DesignCanvas instances use DesignGroupHandles with the shared geometry and pointer transaction hook. Corner and side grips preserve aspect ratio. The rotation grip uses the shown group center, and optional 15-degree snapping. The fixed-page and cover adapters both preview transient geometry and persist a completed gesture once. MathCover and MathPage keep group lock/visibility flags independent of member flags. Full inspector and workspace parity and chapter publishing remain open.
 
 Both inspectors use the same collapsible layer section and layer-order controls. The cover's redundant layer-button list has been removed. Fixed-page layer and element properties are now in one panel, and specialized controls remain available. Full workspace/template-gallery parity is still open.
+
+### Final workspace shell checkpoint
+
+The cover and fixed-page adapters now fill the same DesignWorkspace toolbar, library, canvas and inspector slots. DesignInspector owns the same layer section and geometry disclosure in both adapters and hides individual properties during group selection. Cover templates, personal templates, export, mathematical motifs, assets and appearance stay available as format-specific sections. Fixed-page text, equations and shapes use their existing renderer and model. The scope of the fixed-page model does not include cover-only photo tools or geometric motifs; those controls stay in the cover adapter. No new element types or export changes were introduced.

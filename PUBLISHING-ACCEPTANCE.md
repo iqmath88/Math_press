@@ -103,3 +103,7 @@ Print Preview can include top-level H2/H3 lesson titles in the printed chapter i
 ### Chapter publication settings
 
 The fixed chapter cover stores an optional publication profile with header and footer text, document identity preset, local start number, and inheritance from the preceding chapter. Linked chapters share the preceding numbering sequence. The printed index and page footers resolve the same labels. MathDoc 16 is only required when chapter settings are saved. The shared design workspace and inspector remain open.
+
+### Shared design workspace validation
+
+The cover and fixed-page design adapters now mount the same toolbar, resource rail, canvas and contextual inspector layout. Browser acceptance checks the shared rails and exercises native text, MathLive, image and group commands in their supported formats. Validate the final CI run, artifacts and preview build before tagging alpha.5.

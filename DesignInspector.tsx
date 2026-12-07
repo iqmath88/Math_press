@@ -5,19 +5,20 @@ export type DesignGeometryField = {
   onChange: (value: number) => void;
 };
 
-export default function DesignInspector({ children, fields, trailing, label = "تحرير العناصر والطبقات" }: {
-  children?: ReactNode; fields: DesignGeometryField[]; trailing?: ReactNode; label?: string;
+export default function DesignInspector({ children, fields, trailing, layerTools, label = "تحرير العناصر والطبقات" }: {
+  children?: ReactNode; layerTools?: ReactNode; fields: DesignGeometryField[]; trailing?: ReactNode; label?: string;
 }) {
   return <fieldset className="cover-layer-controls design-inspector" data-design-inspector="shared">
     <legend>{label}</legend>
+    {layerTools}
     {children}
-    <details>
+    {fields.length > 0 && <details>
       <summary>القياسات الدقيقة</summary>
       {fields.map(field => <label key={field.id}>{field.label} · {Math.round(field.value)}
         <input type="range" aria-label={field.label} min={field.min} max={field.max} value={field.value}
           onChange={event => field.onChange(event.target.valueAsNumber)}/>
       </label>)}
-    </details>
+    </details>}
     {trailing}
   </fieldset>;
 }

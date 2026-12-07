@@ -2887,3 +2887,18 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
   color: var(--creative-accent);
   margin-block-end: var(--creative-spacing);
 }
+
+@media screen {
+  .design-studio-toolbar { gap: 8px; flex-wrap: wrap; }
+  .design-workspace .design-rail { min-inline-size: 0; }
+  .design-workspace-section {
+    border: 1px solid var(--studio-rule, #c3cedd);
+    border-radius: 8px;
+    padding-inline: 8px;
+  }
+  .design-workspace-section > summary { cursor: pointer; padding-block: 10px; font-weight: 600; }
+  .design-workspace-section > div { display: grid; gap: 6px; padding-block-end: 8px; min-width: 0; }
+  @media (pointer: coarse) {
+    .design-workspace-section > summary { box-sizing: border-box; min-height: 44px; }
+  }
+}

@@ -3,7 +3,7 @@ import type { GroupGeometry } from "./designScene";
 import { DesignGroupTools } from "./DesignGroupTools";
 import { groupMemberState, duplicateDesignGroup, reorderDesignGroup, withoutGroupMembers, type DesignGroup } from "./designGroups";
 import { DesignArrangementTools } from "./DesignArrangementTools";
-import { DesignViewTools, DesignWorkspace } from "./DesignWorkspace";
+import { DesignStudioToolbar, DesignViewTools, DesignWorkspace, DesignWorkspaceSection } from "./DesignWorkspace";
 import { useDesignSelection } from "./useDesignSelection";
 import { moveDesignSelection, pageDesignScene } from "./designScene";
 import { DesignCanvas } from "./DesignCanvas";
@@ -31,6 +31,8 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
   const [error, setError] = useState("");
   const surface = useRef<HTMLDivElement>(null);
   const frame = design.frames.find(item => item.id === selected);
+  const editableFrame = frame && selection.ids.length === 1 &&
+    !groupMemberState(design.groups, frame.id)?.locked ? frame : undefined;
   const commit = (next: FreeLayout) => dispatch({ type: "set", update: next, group: null, at: Date.now() });
   const groupFields = (groups: DesignGroup[], frames = design.frames) =>
     groups.length || frames.some(frame => frame.rotation)
@@ -72,14 +74,13 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
   const artwork = groupCanvas.preview ? groupFrames(groupCanvas.preview) : design.frames;
 
   return <main className="free-layout" dir="rtl">
-    <header className="free-controls">
+    <DesignStudioToolbar className="free-controls">
       <h1>مصمم الصفحة</h1>
       <bdi>MathPress {import.meta.env.VITE_APP_VERSION} · {import.meta.env.VITE_APP_BUILD}</bdi>
       {onApply
         ? <><button type="button" onClick={() => onApply(design)}>تطبيق الصفحة في المستند</button>
           <button type="button" onClick={onClose}>إلغاء</button></>
         : <a href={import.meta.env.BASE_URL}>محرر المستندات</a>}
-      {Object.entries(labels).map(([kind, label]) => <button key={kind} type="button" onClick={() => add(kind as Frame["kind"])}>إضافة {label}</button>)}
       <DesignViewTools undo={history.past.length ? () => dispatch({ type: "undo" }) : undefined}
         redo={history.future.length ? () => dispatch({ type: "redo" }) : undefined}
         zoom={zoom} onZoom={setZoom} focused={focused} onFocus={() => setFocused(value => !value)}/>
@@ -101,8 +102,12 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
       }}/></label>
       {!onApply && <button type="button" onClick={() => window.print()}>طباعة الصفحة</button>}
       {error && <p role="alert">{error}</p>}
-    </header>
-    <DesignWorkspace className="free-workspace" data-design-focused={focused}>
+    </DesignStudioToolbar>
+    <DesignWorkspace className="free-workspace" data-design-focused={focused}
+      library={<DesignWorkspaceSection title="عناصر الصفحة" initiallyOpen>
+      {Object.entries(labels).map(([kind, label]) => <button key={kind} type="button" onClick={() => add(kind as Frame["kind"])}>إضافة {label}</button>)}
+      </DesignWorkspaceSection>}
+      canvas={
       <DesignCanvas className="free-sheet" ref={surface} {...gesture.handlers} aria-label="صفحة A4"
         style={{ width: zoom === null ? "min(210mm, 38.89dvh)" : `${page.width * zoom / 100}mm`, aspectRatio: `${page.width} / ${page.height}` }}>
         {artwork.filter(item => !groupMemberState(design.groups, item.id)?.hidden).map(item => {
@@ -132,10 +137,12 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
           </article>;
         })}
         {groupCanvas.overlay}
-      </DesignCanvas>
-      {design.frames.length > 0 && <aside className="free-controls" aria-label="طبقات الصفحة">
-        <DesignLayerSection canReorder={direction => !!frame && !groupMemberState(design.groups, frame.id)?.locked &&
-          !!design.frames[design.frames.indexOf(frame) + direction]} onReorder={direction => {
+      </DesignCanvas>}
+      inspector={design.frames.length > 0 && <>
+
+        <DesignInspector label={editableFrame ? labels[editableFrame.kind] : "تحرير العناصر والطبقات"}
+          layerTools={<DesignLayerSection canReorder={direction => !!editableFrame &&
+          !!design.frames[design.frames.indexOf(editableFrame) + direction]} onReorder={direction => {
           if (!frame) return;
           const index = design.frames.indexOf(frame);
           const frames = reorderDesignLayer(design.frames, index, index + direction);
@@ -164,25 +171,25 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
             transform={applyGroupTransform}
             reorder={(group, forward) => commit({ ...design, frames: reorderDesignGroup(design.frames, item => item.id, group, forward) })}/>
           <DesignArrangementTools scene={scene} ids={selection.ids} apply={applyMove} options={{ margin: page.margin, round: true }}/>
-          {frame && !groupMemberState(design.groups, frame.id)?.locked && <button type="button" disabled={design.frames.length >= 80} onClick={() => {
-            const copy = { ...frame, id: crypto.randomUUID() };
+          {editableFrame && <button type="button" disabled={design.frames.length >= 80} onClick={() => {
+            const copy = { ...editableFrame, id: crypto.randomUUID() };
             commit({ ...design, frames: [...design.frames, placeFrame(copy, copy.x + 4, copy.y + 4)] });
             setSelected(copy.id);
           }}>تكرار العنصر</button>}
-        </DesignLayerSection>
-      {frame && !groupMemberState(design.groups, frame.id)?.locked &&
-        <DesignInspector label={labels[frame.kind]} fields={([
-          ["width", "العرض (مم)", page.width], ["height", "الارتفاع (مم)", page.height]
-        ] as const).map(([axis, label, maximum]) => ({
-          id: axis, label, min: 10, max: maximum - 2 * page.margin, value: frame[axis],
-          onChange: value => update(placeFrame({ ...frame, [axis]: value }, frame.x, frame.y))
-        }))}>
-        {frame.kind !== "shape" && <DesignTextField multiline maxLength={4000}
-          label={frame.kind === "math" ? "مصدر LaTeX" : "نص الإطار"} value={frame.value}
-          onChange={value => update({ ...frame, value })}/>}
-        <button type="button" onClick={() => { const frames = design.frames.filter(item => item.id !== frame.id); commit({ ...design, frames, ...groupFields(withoutGroupMembers(design.groups ?? [], [frame.id]), frames) }); setSelected(undefined); }}>حذف العنصر</button>
-        </DesignInspector>}
-      </aside>}
-    </DesignWorkspace>
+        </DesignLayerSection>}
+          fields={editableFrame ? ([
+            ["width", "العرض (مم)", page.width], ["height", "الارتفاع (مم)", page.height]
+          ] as const).map(([axis, label, maximum]) => ({
+            id: axis, label, min: 10, max: maximum - 2 * page.margin, value: editableFrame[axis],
+            onChange: value => update(placeFrame({ ...editableFrame, [axis]: value }, editableFrame.x, editableFrame.y))
+          })) : []}>
+        {editableFrame && <>
+        {editableFrame.kind !== "shape" && <DesignTextField multiline maxLength={4000}
+          label={editableFrame.kind === "math" ? "مصدر LaTeX" : "نص الإطار"} value={editableFrame.value}
+          onChange={value => update({ ...editableFrame, value })}/>}
+        <button type="button" onClick={() => { const frames = design.frames.filter(item => item.id !== editableFrame.id); commit({ ...design, frames, ...groupFields(withoutGroupMembers(design.groups ?? [], [editableFrame.id]), frames) }); setSelected(undefined); }}>حذف العنصر</button>
+        </>}
+        </DesignInspector>
+      </>}/>
   </main>;
 }

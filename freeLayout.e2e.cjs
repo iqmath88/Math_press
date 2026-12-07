@@ -20,6 +20,9 @@ const output = process.env.MATHPRESS_QA_OUTPUT;
     await page.getByLabel("نص الإطار").fill("درس في التفاضل");
     const workspace = page.locator('[data-design-workspace="shared"]');
     await workspace.waitFor();
+    await workspace.getByRole("complementary", { name: "موارد التصميم", exact: true }).waitFor();
+    await workspace.getByRole("complementary", { name: "خصائص التصميم", exact: true })
+   .locator('[data-design-inspector="shared"]').waitFor();
     await button("تركيز التصميم").click();
     assert.equal(await workspace.getAttribute("data-design-focused"), "true");
     await button("إظهار اللوحات").click();

@@ -624,3 +624,7 @@ PR #22 adds opt-in printed lesson titles and preview typography controls without
 ### Chapter publishing after the WebKit PDF regression
 
 CI 47869898506 passed the PDF regression on WebKit and all other required build checks. The evidence supports regression acceptance; the previous CI log did not isolate the precise reason Preflight blocked the old build. Chapter profiles are edited under نشر الفصل in the chapter cover designer. Legacy documents remain readable, and profiles require MathDoc 16 because earlier readers would not preserve them. MathPage 2 remains unchanged. Keep the app at alpha.4 until the outstanding workspace gates pass.
+
+### Shared design workspace and inspector
+
+Both editors fill the same workspace slots. The common inspector exposes layer/group commands independently of single-selection properties. Existing format-specific tools are under collapsible sections. MathDoc 16 and MathPage 2 were not changed, and the print engine was not edited. Baseline a32ec72 passed 47876638124. Verify the new commit's CI and preview before bumping the package version.
