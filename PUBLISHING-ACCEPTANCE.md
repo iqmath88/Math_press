@@ -95,3 +95,7 @@ Both design canvases expose proportional resize and rotation with preview, point
 ### Professional workspace checkpoint
 
 The contextual rail for box, media and column controls and shared design view controls are implemented. Chapter furniture and numbering, printed lesson index formatting, full inspector parity, and the long-document performance and memory targets remain open.
+
+### Printed index and chapter fields
+
+Print Preview can include top-level H2/H3 lesson titles in the printed chapter index. Font, font size, title alignment and row spacing are preview options. Index entries are derived from the new sheet order and use the same number formatter as the body footer. Academic print furniture also resolves lesson and chapter-number fields. Independent chapter header/footer, identity and numbering options remain open.

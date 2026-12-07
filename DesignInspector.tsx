@@ -21,3 +21,13 @@ export default function DesignInspector({ children, fields, trailing, label = "Ø
     {trailing}
   </fieldset>;
 }
+
+export function DesignTextField({ label, value, onChange, multiline = false, maxLength }: {
+  label: string; value: string; onChange: (value: string) => void; multiline?: boolean; maxLength?: number;
+}) {
+  return <label>{label}
+    {multiline
+      ? <textarea maxLength={maxLength} value={value} onChange={event => onChange(event.target.value)}/>
+      : <input maxLength={maxLength} value={value} onChange={event => onChange(event.target.value)}/>}
+  </label>;
+}

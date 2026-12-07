@@ -616,3 +616,7 @@ PR #22 adds shared on-canvas resize and rotation handles using useDesignGesture.
 ### Contextual properties and shared view tools
 
 At 8ca1a55, CI 47687488669 was green. The follow-up docks creative and column controls inside the publishing workspace and groups box settings into collapsible sections. DesignViewTools is shared by the cover and fixed-page studios. The workspace and inspector gates remain open. The earlier two-page ladder attachment remains the only PDF available in this workspace; the one-page 600 DPI export is user-reported.
+
+### Printed lesson index and shared text inspector
+
+PR #22 adds opt-in printed lesson titles and preview typography controls without changing MathDoc 15 or MathPage 2. Keep the bounded index row budget so page numbers do not trigger recursive pagination. Academic print fields now support {{lesson}} and {{chapterNumber}}. Cover text, fixed-page text and LaTeX reuse DesignTextField while format-specific controls remain. Independent chapter settings and complete inspector/workspace parity are outstanding.

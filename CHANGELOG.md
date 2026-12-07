@@ -1,6 +1,7 @@
 # سجل تغييرات MathPress
 
 ## Alpha.5 development checkpoint
+- Add lesson entries and typography options to the printed index, and lesson and chapter-number fields to academic print furniture.
 - Restore the last document zoom or fit mode on reopen.
 - Dock contextual box, media and column controls and share design view controls across covers and fixed pages.
 - Add shared on-canvas group resize and rotation grips, and separate group lock and visibility controls.

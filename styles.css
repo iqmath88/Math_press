@@ -2873,3 +2873,8 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
   .contextual-design-panel :is(summary, button, select, input:not([type=checkbox])) { min-block-size: 44px; }
   .contextual-design-panel summary { box-sizing: border-box; }
 }
+
+.print-sheet[data-chapter-contents] li { margin-block-end: var(--index-row-spacing, 1mm); }
+.print-sheet[data-chapter-contents] li > span { flex: 1; text-align: var(--index-title-alignment, start); }
+.print-sheet[data-chapter-contents] li[data-index-lesson] { padding-inline-start: 1.5em; }
+.print-sheet[data-chapter-contents] li bdi { flex: 0 0 auto; min-width: 4ch; }

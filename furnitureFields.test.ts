@@ -7,3 +7,9 @@ it("resolves the active chapter without changing the document title or page fiel
     .toBe("الرياضيات · التكامل · 3/7");
   expect(resolveFurnitureFields("{{chapter}}", { page: 1 })).toBe("");
 });
+
+it("resolves lesson and chapter-number placeholders without interpreting markup", () => {
+  expect(resolveFurnitureFields("{{chapterNumber}} · {{lesson}} · {{chapter}}", {
+    page: 9, chapterNumber: 2, chapter: "التكامل", lesson: "<درس>"
+  })).toBe("2 · <درس> · التكامل");
+});

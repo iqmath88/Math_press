@@ -7,7 +7,7 @@ import { DesignViewTools, DesignWorkspace } from "./DesignWorkspace";
 import { useDesignSelection } from "./useDesignSelection";
 import { moveDesignSelection, pageDesignScene } from "./designScene";
 import { DesignCanvas } from "./DesignCanvas";
-import DesignInspector from "./DesignInspector";
+import DesignInspector, { DesignTextField } from "./DesignInspector";
 import { useDesignGesture } from "./useDesignGesture";
 import DesignLayerPicker from "./DesignLayerPicker";
 import { designHistory, initialDesignHistory, reorderDesignLayer } from "./designInteractions";
@@ -179,9 +179,9 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
           id: axis, label, min: 10, max: maximum - 2 * page.margin, value: frame[axis],
           onChange: value => update(placeFrame({ ...frame, [axis]: value }, frame.x, frame.y))
         }))}>
-        {frame.kind !== "shape" && <label>{frame.kind === "math" ? "مصدر LaTeX" : "نص الإطار"}
-          <textarea maxLength={4000} value={frame.value} onChange={event => update({ ...frame, value: event.target.value })}/>
-        </label>}
+        {frame.kind !== "shape" && <DesignTextField multiline maxLength={4000}
+          label={frame.kind === "math" ? "مصدر LaTeX" : "نص الإطار"} value={frame.value}
+          onChange={value => update({ ...frame, value })}/>}
         <button type="button" onClick={() => { const frames = design.frames.filter(item => item.id !== frame.id); commit({ ...design, frames, ...groupFields(withoutGroupMembers(design.groups ?? [], [frame.id]), frames) }); setSelected(undefined); }}>حذف العنصر</button>
         </DesignInspector>
       </aside>}

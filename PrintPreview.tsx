@@ -1,4 +1,4 @@
-import { insertPrintChapterContents } from "./printChapterContents";
+import { indexFonts, insertPrintChapterContents, printedLessonHeadings, type PrintedIndexOptions } from "./printChapterContents";
 import { breakReasons, type PaginationBreak } from "./paginationDiagnostics";
 import { numberedPrintSheets } from "./fixedPageRoles";
 import { printAdvisories, type PrintAdvisory } from "./printPreflight";
@@ -12,7 +12,7 @@ import type { Editor } from "@tiptap/core";
 import { paginateForPrint } from "./PrintPagination";
 import { loadJXG } from "./graph";
 
-export type PrintOptions = { backgrounds: boolean; numbers: boolean; economical: boolean; grayscale?: boolean; watermark?: boolean; furniture?: boolean; chapterContents?: boolean; density?: "comfortable" | "balanced" | "compact" };
+export type PrintOptions = { backgrounds: boolean; numbers: boolean; economical: boolean; grayscale?: boolean; watermark?: boolean; furniture?: boolean; chapterContents?: boolean; printedIndex?: PrintedIndexOptions; density?: "comfortable" | "balanced" | "compact" };
 
 function nextFrame() {
   return new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
@@ -87,6 +87,8 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
         Object.values(furniture?.typography ?? {}).flatMap(({ font, bold }) =>
           font ? [`${bold ? 700 : 400} 10pt "${font}"`] : [])
       );
+      if (options.chapterContents && options.printedIndex?.font)
+        fonts.add(`${options.printedIndex.size ?? 12}pt "${options.printedIndex.font}"`);
       const [, ...resourceResults] = await Promise.allSettled([
         document.fonts.ready,
         ...[...fonts].map(font => document.fonts.load(font, "الرياضيات 123")),
@@ -117,12 +119,33 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
       const result = paginateForPrint(source, target, {
         headerText, footerText: editor.storage.pagination.footerText, selectedBlock, selectedOffset, watermark:printWatermark, hideFurniture:options.furniture===false, furniture
       });
-      const contentsPages = options.chapterContents ? insertPrintChapterContents(target, usableHeightMm, furniture?.numberStart) : 0;
+      const contentsPages = options.chapterContents ? insertPrintChapterContents(target, usableHeightMm, (page, total) => pageNumber(page, total, furniture), options.printedIndex) : 0;
       const totalPages = result.pages + contentsPages;
-      const numbered = numberedPrintSheets([...target.querySelectorAll<HTMLElement>(".print-sheet")]);
-      numbered.forEach((sheet, index) => {
-        if (furniture?.academic) updateFurnitureFields(sheet, { title: documentName, chapter: sheet.dataset.chapterTitle, page: index + 1, total: numbered.length });
-      });
+      const sheets = [...target.querySelectorAll<HTMLElement>(".print-sheet")];
+      const numbered = new Set(numberedPrintSheets(sheets));
+      let chapterNumber = 0;
+      let logicalPage = 0;
+      let lesson: string | undefined;
+      let chapterActive = false;
+      for (const sheet of sheets) {
+        if (sheet.querySelector('[data-fixed-role="chapter"]')) {
+          chapterNumber++;
+          chapterActive = true;
+          lesson = undefined;
+        } else if (sheet.querySelector('[data-fixed-role="back"]')) {
+          chapterActive = false;
+          lesson = undefined;
+        }
+        if (!numbered.has(sheet)) continue;
+        logicalPage++;
+        const headings = sheet.hasAttribute("data-chapter-contents") ? [] : printedLessonHeadings(sheet);
+        if (furniture?.academic) updateFurnitureFields(sheet, {
+          title: documentName, chapter: sheet.dataset.chapterTitle,
+          chapterNumber: chapterActive ? chapterNumber : undefined, lesson: headings[0] ?? lesson,
+          page: logicalPage, total: numbered.size
+        });
+        if (headings.length) lesson = headings.at(-1);
+      }
       // Safari can defer decoding the actual print nodes even when the source
       // thumbnail and the separate original-image probe are already decoded.
       const printedImages = await Promise.allSettled([...target.querySelectorAll("img")].map(image => image.decode()));
@@ -154,7 +177,7 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
     };
     void prepare();
     return () => { active = false; };
-  }, [editor, paper, usableHeightMm, selectedBlock, selectedOffset, printWatermark, options.furniture, options.density, options.chapterContents, documentName, width, height, coverImage]);
+  }, [editor, paper, usableHeightMm, selectedBlock, selectedOffset, printWatermark, options.furniture, options.density, options.chapterContents, options.printedIndex, documentName, width, height, coverImage]);
 
   useLayoutEffect(() => {
     if (layoutPending) return;
@@ -225,12 +248,29 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
           </tr>)}</tbody>
         </table>}
       </details>
-      {!layoutPending && chapterIndex.length > 0 && <details>
+      {chapterIndex.length > 0 && <details>
         <summary>فهرس الفصول في المعاينة</summary>
         <label><input type="checkbox" checked={!!options.chapterContents}
           onChange={event => onChange({ ...options, chapterContents: event.target.checked })}/> إدراج فهرس الفصول في PDF</label>
+        {options.chapterContents && <fieldset>
+          <legend>تنسيق الفهرس المطبوع</legend>
+          <label><input type="checkbox" checked={!!options.printedIndex?.lessons}
+            onChange={event => onChange({ ...options, printedIndex: { ...options.printedIndex, lessons: event.target.checked } })}/> إدراج عناوين الدروس</label>
+          <label>خط الفهرس <select value={options.printedIndex?.font ?? ""} onChange={event => {
+            const font = indexFonts.find(item => item === event.target.value);
+            onChange({ ...options, printedIndex: { ...options.printedIndex, font } });
+          }}><option value="">خط المستند</option>{indexFonts.map(font => <option key={font}>{font}</option>)}</select></label>
+          <label>حجم خط الفهرس <input type="range" min={10} max={20} value={options.printedIndex?.size ?? 12}
+            onChange={event => onChange({ ...options, printedIndex: { ...options.printedIndex, size: event.target.valueAsNumber } })}/></label>
+          <label>محاذاة الفهرس <select value={options.printedIndex?.alignment ?? "start"} onChange={event => {
+            const value = event.target.value;
+            onChange({ ...options, printedIndex: { ...options.printedIndex, alignment: value === "center" || value === "end" ? value : "start" } });
+          }}><option value="start">البداية</option><option value="center">الوسط</option><option value="end">النهاية</option></select></label>
+          <label>تباعد الفهرس <input type="range" min={0} max={5} value={options.printedIndex?.spacing ?? 1}
+            onChange={event => onChange({ ...options, printedIndex: { ...options.printedIndex, spacing: event.target.valueAsNumber } })}/></label>
+        </fieldset>}
         <ol>{chapterIndex.map(chapter => <li key={chapter.page}>
-          <button type="button" onClick={() => paper.current?.querySelectorAll(".print-sheet")[chapter.page - 1]?.scrollIntoView({ block: "start" })}>
+          <button type="button" disabled={layoutPending} onClick={() => paper.current?.querySelectorAll(".print-sheet")[chapter.page - 1]?.scrollIntoView({ block: "start" })}>
             {chapter.title} · صفحة المعاينة {chapter.page}
           </button>
         </li>)}</ol>

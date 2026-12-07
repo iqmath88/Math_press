@@ -48,6 +48,7 @@ const fixedPage = (id, text, role = null) => ({ type: "fixedPage", attrs: { id, 
       content: { type: "doc", content: [
         fixedPage("intro", "مقدمة · كيف تستخدم هذه الملزمة", "introduction"),
         fixedPage("chapter", "الفصل الأول · تطبيقات التفاضل", "chapter"),
+        { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "درس المعدلات المرتبطة" }] },
         paragraph("صفحة التدفق الأولى · المعدل اللحظي والعلاقات بين الكميات"),
         { type: "mathBlock", attrs: { latex: "A=x^2" } },
         fixedPage("integration", "الفصل الثاني · التكامل", "chapter"),
@@ -171,6 +172,13 @@ const fixedPage = (id, text, role = null) => ({ type: "fixedPage", attrs: { id, 
     await preview.getByLabel("إدراج فهرس الفصول في PDF").check();
     await preview.getByText("12 صفحة A4", { exact: true }).waitFor();
     assert.equal(await page.locator(".print-sheet[data-chapter-contents] li").count(), 3);
+    await preview.getByLabel("إدراج عناوين الدروس").check();
+    await preview.getByRole("combobox", { name: "خط الفهرس" }).selectOption("Amiri");
+    await preview.getByLabel("محاذاة الفهرس").selectOption("center");
+    const lesson = page.locator(".print-sheet[data-chapter-contents] li[data-index-lesson]");
+    await lesson.getByText("درس المعدلات المرتبطة", { exact: true }).waitFor();
+    const reference = page.locator(".print-sheet").filter({ has: page.getByRole("heading", { name: "درس المعدلات المرتبطة", exact: true }) });
+    assert.equal(await lesson.locator("bdi").textContent(), await reference.locator(".pg-footer-num").textContent());
     await preview.getByRole("button", { name: "تصدير PDF تجريبي", exact: true }).click();
     const contentsExport = page.getByRole("dialog", { name: "تصدير PDF نقطي تجريبي" });
     await contentsExport.getByLabel("الدقة").selectOption("150");
