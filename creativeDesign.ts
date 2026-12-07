@@ -106,7 +106,7 @@ export function illustratedExample(variant: "A" | "B" | "C" | "D", sample = fals
   const step = (content: JSONContent[]) => ({ ...premiumExampleSection("step"), content });
   const setText = (node: JSONContent, value: string) => { node.content = [paragraph(value)]; };
   const triangle: JSONContent = {type:"studioShape", attrs:{kind:"triangle", trianglePreset:"right",
-    widthMm:60, triangleRightRatio:8/6, triangleSideLabels:"y,10 m,x", triangleLabels:false, label:"السلم والجدار والأرض"}};
+    widthMm:60, triangleRightRatio:1, triangleConstruction:"ladder-motion", triangleSideLabels:"y,L = 10 m,x", triangleLabels:false, triangleAngles:true, label:"السلم والجدار والأرض · dx/dt = 2 m/s"}};
   const curve: JSONContent = {type:"graph", attrs:{ spec:{
     xmin:-1,xmax:5,ymin:0,ymax:10,axes:true,grid:true,equal:true,widthPct:100,caption:"النقطة الدنيا عند س = 2، ص = 1",
     items:[
@@ -117,14 +117,14 @@ export function illustratedExample(variant: "A" | "B" | "C" | "D", sample = fals
   const illustration = [paragraph("")];
   if (sample && variant === "A") {
     base.attrs = {...base.attrs, title:"السلم والانزلاق", numberingMode:"auto"};
-    setText(question,"سلم طوله 10 أمتار يستند إلى جدار عمودي. يبتعد طرفه السفلي عن الجدار بمعدل مترين في الثانية. ما معدل نزول طرفه العلوي عندما يبعد الطرف السفلي 6 أمتار عن الجدار؟");
-    setText(children[1],"طول السلم 10 أمتار، والمسافة الأفقية 6 أمتار، ومعدل ابتعاد قدمه متران في الثانية.");
+    setText(question,"سلم طوله 10 أمتار يستند إلى جدار عمودي. يبتعد طرفه السفلي عن الجدار بمعدل مترين في الثانية. ما معدل نزول طرفه العلوي عندما تكون الزاوية بين السلم والأرض π/4؟");
+    setText(children[1],"طول السلم 10 أمتار. تبتعد قدمه بمعدل مترين في الثانية، والزاوية اللحظية π/4.");
     setText(children[2],"معدل تغير الارتفاع y بالنسبة إلى الزمن.");
     solution.content = [
-      step([paragraph("بتطبيق فيثاغورس"),equation("x^2+y^2=100"),equation(String.raw`y=\sqrt{100-6^2}=8`)]),
-      step([paragraph("نشتق بالنسبة إلى الزمن ثم نعوّض."),equation(String.raw`2x\frac{dx}{dt}+2y\frac{dy}{dt}=0`),equation(String.raw`\frac{dy}{dt}=-1.5\,\mathrm{m/s}`)])
+      step([paragraph("بتطبيق فيثاغورس، وباستخدام الزاوية اللحظية:"),equation(String.raw`x^2+y^2=L^2,\qquad \tan(\pi/4)=y/x=1\Rightarrow y=x`)]),
+      step([paragraph("نشتق بالنسبة إلى الزمن ثم نعوّض."),equation(String.raw`2x\frac{dx}{dt}+2y\frac{dy}{dt}=0`),equation(String.raw`\frac{dy}{dt}=-\frac{x}{y}\frac{dx}{dt}=-2\,\mathrm{m/s}`)])
     ];
-    setText(result,"ينزل الطرف العلوي للسلم بمعدل 1.5 متر في الثانية.");
+    setText(result,"ينزلق الطرف العلوي للسلم نحو الأسفل بمعدل مترين في الثانية.");
   } else if (sample && variant === "B") {
     base.attrs = {...base.attrs,title:"القيمة الصغرى للدالة التربيعية",numberingMode:"auto"};
     setText(question,"أوجد القيمة الصغرى للدالة وعيّن نقطة تحققها.");

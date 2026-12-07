@@ -1,0 +1,33 @@
+.free-layout { min-height: 100dvh; padding: 1rem; background: #e6edf4; color: #14243a; }
+.free-controls { display: flex; flex-wrap: wrap; align-items: center; gap: .8rem; padding: .8rem; }
+.free-controls button, .free-controls input { min-height: 44px; }
+.free-workspace { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; align-items: flex-start; }
+.free-workspace aside { max-width: 18rem; background: white; flex-direction: column; }
+.free-sheet { position: relative; flex: none; max-width: 100%; background: white; box-shadow: 0 4px 18px #243a5033; container-type: inline-size; }
+.free-frame { position: absolute; box-sizing: border-box; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 2.15cqw; }
+.free-frame[data-selected=true] { outline: 2px solid #375f9d; }
+.free-frame[data-kind=shape] { background: #e7f0fb; border: 1px solid #375f9d; }
+.free-frame math-field { border: 0; background: transparent; pointer-events: none; }
+.free-grip { min-width: 44px; min-height: 44px; position: absolute; right: 0; bottom: 100%; touch-action: none; }
+@page mathpress-free-layout { size: A4; margin: 0; }
+@media print {
+  .free-controls, .free-grip { display: none !important; }
+  .free-layout, .free-workspace { display: block; margin: 0; padding: 0; background: white; }
+  .free-sheet { page: mathpress-free-layout; width: 210mm !important; height: 297mm; max-width: none; box-shadow: none; }
+  .free-frame[data-selected=true] { outline: 0; }
+}
+
+@media screen {
+  .free-workspace .design-rail {
+    flex: 0 1 15rem;
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    padding: .5rem;
+    border-radius: 8px;
+  }
+  .free-workspace .design-library button { min-height: 44px; }
+}
+@media print {
+  .free-workspace > .design-rail { display: none !important; }
+}

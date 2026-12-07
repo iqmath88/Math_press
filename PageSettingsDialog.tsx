@@ -222,7 +222,7 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
             select={preset => setFurniture({...defaultFurniture,...furniture,preset,academic:undefined,typography:preset ? furniture?.typography : undefined,numbering:preset ? furniture?.numbering : undefined})}/>
           {(furniture?.preset?.startsWith("studio:") || furniture?.academic) && <PageFurnitureTypographyControls value={furniture.typography}
             onChange={typography => setFurniture({...defaultFurniture,...furniture,typography})}/>}
-          {furniture?.academic && <p className="muted">حقول النص المتغيرة في الرأس والتذييل <code dir="ltr">{"{{title}}, {{page}}, {{total}}"}</code></p>}
+          {furniture?.academic && <p className="muted">حقول النص المتغيرة في الرأس والتذييل <code dir="ltr">{"{{title}}, {{chapter}}, {{chapterNumber}}, {{lesson}}, {{page}}, {{total}}"}</code></p>}
           <label>وسط الرأس <input maxLength={140} value={furniture?.headerCenter ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,headerCenter:westernDigits(e.target.value)})}/></label>
           <label>وسط التذييل <input maxLength={140} value={furniture?.footerCenter ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,footerCenter:westernDigits(e.target.value)})}/></label>
           <label>النص المقابل في الرأس <input maxLength={140} value={furniture?.headerEnd ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,headerEnd:westernDigits(e.target.value)})}/></label>

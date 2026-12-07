@@ -1,3 +1,7 @@
+import { readChapterPublishing } from "./chapterPublishing";
+import { isBoxPaginationMode, isContinuationMode } from "./boxPagination";
+import { isFixedPageRole } from "./fixedPageRoles";
+import { readFreeLayout } from "./freeLayout";
 import { boxGeometryFields, readBoxGeometry, readBoxWidth } from "./boxStudio";
 import {readColumnWidths} from "./layoutStudio";
 import { readIllustrationStyle } from "./illustrationStyle";
@@ -47,8 +51,18 @@ export function validateImportedContent(input: unknown, preserve = false): JSONC
   try {
     const raw = clean(input) as JSONContent;
     if (!raw || raw.type !== "doc" || !Array.isArray(raw.content)) return null;
-    const check = (node: JSONContent) => {
+    const sectionIds = new Set<string>();
+    const check = (node: JSONContent, depth = 0) => {
       const attrs = node.attrs;
+      if (node.type === "fixedPage") {
+        if (depth !== 1 || typeof attrs?.id !== "string" || !/^[a-z0-9-]{1,64}$/i.test(attrs.id) ||
+          sectionIds.has(attrs.id) || !readFreeLayout(attrs.design) || node.content?.length ||
+          (attrs.role != null && !isFixedPageRole(attrs.role)) ||
+          (attrs.chapterPublishing != null && (attrs.role !== "chapter" || !readChapterPublishing(attrs.chapterPublishing))) ||
+          (attrs.title != null && (typeof attrs.title !== "string" || attrs.title.length > 120)))
+          throw new Error("Invalid fixed-layout page");
+        sectionIds.add(attrs.id);
+      }
       if (node.type === "inkDrawing" && (!attrs || !validInk(attrs.strokes) ||
           typeof attrs.caption !== "string" || attrs.caption.length > 120 ||
           typeof attrs.widthMm !== "number" || !Number.isFinite(attrs.widthMm) || attrs.widthMm < 20 || attrs.widthMm > 190))
@@ -58,6 +72,8 @@ export function validateImportedContent(input: unknown, preserve = false): JSONC
         if (!placement || !preservesSuppliedContent(attrs.illustrationStyle,placement)) throw new Error("Invalid illustration placement");
       }
       if (node.type === "columns" && attrs?.widths != null && !readColumnWidths(attrs.widths,node.content?.length)) throw new Error("Invalid column widths");
+      if (node.type === "educationBlock" && ((attrs?.boxPagination != null && !isBoxPaginationMode(attrs.boxPagination)) ||
+        (attrs?.boxContinuation != null && !isContinuationMode(attrs.boxContinuation)))) throw new Error("Invalid box pagination policy");
       if (node.type === "educationBlock" && attrs?.widthPct != null && readBoxWidth(attrs.widthPct) === null)
         throw new Error("Invalid educational box width");
       if (node.type === "educationBlock" && boxGeometryFields.some(field => attrs?.[field] != null &&
@@ -82,7 +98,7 @@ export function validateImportedContent(input: unknown, preserve = false): JSONC
         if (mark.attrs.fontFamily && !/^[\p{L}\p{N}\s,'"-]{1,100}$/u.test(String(mark.attrs.fontFamily))) mark.attrs.fontFamily = null;
         if (mark.attrs.fontSize && !/^\d{1,3}(?:\.\d{1,2})?$/.test(String(mark.attrs.fontSize))) mark.attrs.fontSize = null;
       }
-      node.content?.forEach(check);
+      node.content?.forEach(child => check(child, depth + 1));
     };
     check(raw);
     schema ??= getSchema(buildExtensions());

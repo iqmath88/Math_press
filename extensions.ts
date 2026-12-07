@@ -1,3 +1,4 @@
+import { FixedPageNode } from "./FixedPageNode";
 import { IllustrationStyleAttributes } from "./illustrationStyle";
 import { InkDrawing } from "./InkDrawing";
 import {BoxNumbering} from "./boxNumbering";
@@ -240,6 +241,7 @@ export function buildExtensions() {
     MathInline,
     MathBlock,
     CreativeBlock,
+    FixedPageNode,
     BoxNumbering,
     GraphNode,
     IllustrationStyleAttributes,

@@ -1,3 +1,15 @@
+# Current handoff — v0.9.0-alpha.5 preview candidate
+
+Verified pre-release baseline [`4a8abfb`](https://github.com/iqmath88/Math_press/commit/4a8abfb8a764ffaed0c451d3b4332a6db526e426): [CI 47905228171](https://github.com/iqmath88/Math_press/actions/runs/47905228171) and [CI 47905160466](https://github.com/iqmath88/Math_press/actions/runs/47905160466) completed successfully. Vercel reported success for that baseline; in-app identity of the new candidate is not yet verified.
+
+- Package and lockfile version are advanced together; no application logic, schema, dependency or storage change in this release commit.
+- Shared DesignWorkspace, DesignInspector, layer and group commands, chapter publication profiles and configurable printed lesson index complete the scoped automated feature gates. Native cover-only tools remain available in their adapter; common storage or renderer replacement is not a gate.
+- MathDoc 16 maximum and MathPage 2 remain unchanged. The prior CI includes Chromium/WebKit and upgrade checks. The release commit needs its own CI result.
+- Keep PR #22 draft, PR #20 and #21 independent, and do not merge or publish production. Verify build identity and perform physical iPad approval, including sidebar scrolling, touch group handles, offline reopen and 600 DPI PDF. The reported blank pages have no reproducible source fixture yet.
+- Next independent phase after preview acceptance: benchmark identical flow and hybrid 10/50/100/200-page fixtures at 300 DPI, repeated median/P95, end-to-end timing, peak memory and size. No performance gain is claimed.
+
+The following sections are historical checkpoints, not current open gates.
+
 ## Editable covers and covered PDF export
 
 - Previous RC.7 SHA 3fd9095 failed the WebKit visual box check after padding. The update explicitly preserves NodeSelection on geometry commits. Keep the original acceptance test and check its result on the latest SHA.
@@ -557,6 +569,74 @@ The illustrated ladder exposed a raster-only issue in html2canvas 1.4. The clone
 
 WebKit draft CI previously placed a freehand drawing outside the tapped step. The editor now explicitly resolves a newly tapped educational paragraph to its own text selection before opening contextual dialogs. Follow the new full PR run before release.
 
+## Hybrid Educational Publishing Studio · alpha.1
+
+- Isolated branch based on 052ae92, verified by full RC.7 CI 47306761956. Run the fixed-page proof at ?studio=free-layout.
+- A4 frames can be added, moved by pointer or keyboard, resized via accessible sliders, edited and exported or restored as .mathpage. MathLive renders the editable LaTeX source. Browser print is an experimental path.
+- Next gates: WebKit print parity, actual iPad, shared layers with Cover Studio, cross-page anchored behavior, an integrated publishing format and quality review for complex text or formulas.
+
 ### Publishing gate follow-up
 
 Print Preflight now attaches missing image and page overflow errors to the affected page, with a jump to that page. Existing print resource blockers are preserved and low-DPI/cover-size notices remain advisory. Further contrast, numbering and overlap checks remain open.
+
+## Unified Hybrid Publishing Engine · alpha.2
+
+Base remains PR #21 at 98c84d9, stacked under PR #22. Baseline CI passed for both branches (47309168302 and 47309526701). The new root-only fixedPage atom participates in ordinary storage, history and PDF ordering. The test artifact represents two fixed pages, four flow pages and one editable front cover. See the acceptance matrix for pending print and manual-device gates. Roll back to the verified alpha.1 preview if needed; keep any MathDoc 12 backups for reopening in alpha.2 because older readers intentionally reject them.
+
+### Hybrid Page Designer alpha.3
+
+Continues PR #22 on top of da40a7d. New fixed page metadata requires MathDoc 13 to avoid older readers losing cover and numbering semantics. Keep earlier backups available for rollback. Add or edit a fixed page in the existing designer, and choose its type and name. Reorder explicit page slots in the Pages panel. The older editable front cover continues to work through Cover Studio. See PUBLISHING-ACCEPTANCE.md for remaining gates.
+
+### Alpha.4 educational pagination
+
+PR #22 continues from a539cba. Box pagination and continuation controls now use MathDoc 14 only when explicitly selected. The default paginator keeps a fitting solution step together and prints a continuation label where the example spans pages. See PRINT-ENGINE.md for the template comparison, limits of the missing reference attachment, and test coverage. The original and corrected editable fixtures are in experiments/fixtures.
+
+### Professional design and publishing — alpha.5 development checkpoint
+
+PR #22 continues from verified alpha.4 (4b75710, CI 47420707579). The package remains alpha.4 until the approved alpha.5 scope is complete. MathDoc 14 is unchanged.
+
+DesignStudio provides a common entry component while preserving the two existing renderers and MathCover resources. The chapter panel derives ranges from explicit chapter-cover nodes and moves adjacent chapter ranges in one transaction. The preface stays before the first range, and a back cover ends the active range. This checkpoint does not migrate MathCover to a shared layer schema, add independently configurable chapter layout settings, or claim parity on iPad.
+
+### Alpha.5 diagnostics and shared interactions
+
+Diagnose a reproduced split using the table under Print Diagnostics. The diagnostic snapshot concerns preview geometry, and an unavailable element height is displayed explicitly. The same rebuilt ladder fixture continues to be the comparison input; the original PDF split is not claimed fixed. Shared design history is independent of legacy asset formats. The chapter index is generated in preview and is not a persisted or printed TOC. See PUBLISHING-ACCEPTANCE.md.
+
+### Alpha.5 closure follow-up
+
+The common layer picker is now used by both cover and free layout. Preserve the remaining cover-specific inspectors until their options are migrated safely. Print-specific density and inclusion of a chapter index are opt-in preview settings; no MathDoc schema change was needed. The chapter index is generated from finished body sheets and inserted without a recursive pagination pass. See PUBLISHING-ACCEPTANCE.md for outstanding gates.
+
+### Design engine refactoring from 18b7c4d
+
+See DESIGN-ENGINE-AUDIT.md for the comparison matrix and remaining boundaries. DesignCanvas, DesignInspector, useDesignGesture and the typed design scene are shared by both authoring paths. MathCover/MathPage and MathDoc 14 storage and export formats are unchanged. Keep specialized controls and renderers until parity is established.
+
+### CI recovery and operational multi-selection on PR #22
+
+19cc405 fixes TS2352 without loosening type checks. Full CI 47642559593 passed. The next checkpoint uses DesignScene for bounded multi-layer moves, alignment and center distribution in both existing studios. Keep their native asset/source adapters and the existing schema. An unchecked multi-selection is only editor state; it is not a persisted group. See DESIGN-ENGINE-AUDIT.md and PUBLISHING-ACCEPTANCE.md for open gates. Keep alpha.4 and leave PR #20 and PR #21 independent.
+
+### Persistent grouping on PR #22
+
+The shared group editor supports grouping, selecting, moving and reordering a group, selecting individual layers, and ungrouping in both studios. Groups are flat and retain stable member IDs. Grouped MathPage files use version 2, and grouped MathDoc exports use 15 to prevent older readers from dropping metadata. Existing designs keep their format when no group metadata is used. Keep the package at alpha.4. Remaining gates are tracked in DESIGN-ENGINE-AUDIT.md.
+
+### Group transform commands
+
+PR #22 keeps MathDoc 15 and MathPage 2. Both studios use the same proportional group resize and central-rotation commands through precise controls. Fixed-page angles are persisted and rendered in the browser and publishing DOM. Duplicate/delete applies to fixed-page frames and custom-cover layers. Direct handles and group lock/visibility remain open, as do full workspace and chapter gates.
+
+### Direct group controls
+
+PR #22 adds shared on-canvas resize and rotation handles using useDesignGesture. Pointer cancellation drops the preview and keyboard arrows work on focused handles. Group lock and visibility are held in the group record, separate from individual layer flags. MathDoc 15 and MathPage 2 remain current. The complete shared inspector, chapter settings and printed-index customization are outstanding.
+
+### Contextual properties and shared view tools
+
+At 8ca1a55, CI 47687488669 was green. The follow-up docks creative and column controls inside the publishing workspace and groups box settings into collapsible sections. DesignViewTools is shared by the cover and fixed-page studios. The workspace and inspector gates remain open. The earlier two-page ladder attachment remains the only PDF available in this workspace; the one-page 600 DPI export is user-reported.
+
+### Printed lesson index and shared text inspector
+
+PR #22 adds opt-in printed lesson titles and preview typography controls without changing MathDoc 15 or MathPage 2. Keep the bounded index row budget so page numbers do not trigger recursive pagination. Academic print fields now support {{lesson}} and {{chapterNumber}}. Cover text, fixed-page text and LaTeX reuse DesignTextField while format-specific controls remain. Independent chapter settings and complete inspector/workspace parity are outstanding.
+
+### Chapter publishing after the WebKit PDF regression
+
+CI 47869898506 passed the PDF regression on WebKit and all other required build checks. The evidence supports regression acceptance; the previous CI log did not isolate the precise reason Preflight blocked the old build. Chapter profiles are edited under نشر الفصل in the chapter cover designer. Legacy documents remain readable, and profiles require MathDoc 16 because earlier readers would not preserve them. MathPage 2 remains unchanged. Keep the app at alpha.4 until the outstanding workspace gates pass.
+
+### Shared design workspace and inspector
+
+Both editors fill the same workspace slots. The common inspector exposes layer/group commands independently of single-selection properties. Existing format-specific tools are under collapsible sections. MathDoc 16 and MathPage 2 were not changed, and the print engine was not edited. Baseline a32ec72 passed 47876638124. Verify the new commit's CI and preview before bumping the package version.

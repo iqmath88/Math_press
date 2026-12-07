@@ -1,3 +1,10 @@
+import WritingGuides from "./WritingGuides";
+import { readChapterPublishing, type ChapterPublishing } from "./chapterPublishing";
+import { boxPaginationModes, continuationModes } from "./boxPagination";
+import { fixedPageRoles, isFixedPageRole, type FixedPageRole } from "./fixedPageRoles";
+import DesignStudio from "./DesignStudio";
+import { chapterRanges, swapAdjacentChapters } from "./chapterRanges";
+import { readFreeLayout, type FreeLayout } from "./freeLayout";
 import BoxDragControls from "./BoxDragControls";
 import ColumnDivider from "./ColumnDivider";
 import AcademicBandView from "./AcademicBandView";
@@ -60,6 +67,17 @@ type Props = {
 };
 
 type ZoomMode = number | "width" | "page";
+const zoomLevels = [.5, .75, 1, 1.25, 1.5, 2];
+const zoomPreferenceKey = "mathpress-view-zoom";
+function readZoomPreference(): ZoomMode {
+  try {
+    const value = localStorage.getItem(zoomPreferenceKey);
+    if (value === "width" || value === "page") return value;
+    const level = Number(value);
+    if (zoomLevels.includes(level)) return level;
+  } catch { /* The view still works with storage disabled. */ }
+  return 1;
+}
 
 function educationalBlock(selection: Selection, outermost = false) {
   const selected = selection instanceof NodeSelection && selection.node.type.name === "educationBlock"
@@ -98,7 +116,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
   };
   const [pageCount, setPageCount] = useState(1);
   const [printOptions, setPrintOptions] = useState<PrintOptions | null>(null);
-  const [zoomMode, setZoomMode] = useState<ZoomMode>(1);
+  const [zoomMode, setZoomMode] = useState<ZoomMode>(readZoomPreference);
   const [fitZoom, setFitZoom] = useState(1);
   const [focusMode, setFocusMode] = useState(false);
   const [showPages, setShowPages] = useState(false);
@@ -141,11 +159,13 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
 
   const [pageLabels, setPageLabels] = useState<string[]>([]);
   const [showCreative, setShowCreative] = useState(false);
+  const [creativeCollapsed, setCreativeCollapsed] = useState(false);
   const [showBoxGallery, setShowBoxGallery] = useState(false);
   const [galleryDock, setGalleryDock] = useState<HTMLDivElement | null>(null);
   const [, refreshCreativeSelection] = useState(0);
   const [properties, setProperties] = useState(false);
   const [showMargins, setShowMargins] = useState(false);
+  const [fixedPage, setFixedPage] = useState<{ design?: FreeLayout; source: DocumentNode; position: number; id?: string; role?: FixedPageRole; title?: string; publishing?: ChapterPublishing }>();
   const printOrigin = useRef<{ block: Element | null; offset: number; x: number; y: number; stageX: number; stageY: number } | null>(null);
 
   const editor = useEditor({
@@ -156,6 +176,16 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
       handleClick: (view,_pos,event) => {
         const target = event.target instanceof Element ? event.target : null;
         if (!target || !view.dom.contains(target)) return false;
+        const fixed = target.closest("[data-fixed-page]");
+        if (fixed instanceof HTMLElement) {
+          const position = view.posAtDOM(fixed, 0);
+          const node = view.state.doc.nodeAt(position);
+          if (node?.type.name === "fixedPage") {
+            const design = readFreeLayout(node.attrs.design);
+            if (design) setFixedPage({ design, position, id: node.attrs.id, role: node.attrs.role, title: node.attrs.title, publishing: readChapterPublishing(node.attrs.chapterPublishing) ?? undefined, source: view.state.doc });
+            return true;
+          }
+        }
         const label = target.closest(".creative-block-label");
         const box = label?.parentElement;
         if (box?.matches("section[data-education-block]")) {
@@ -359,7 +389,11 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
       const css = getComputedStyle(stage);
       const availableWidth = stage.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
       const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
-      const availableHeight = viewportHeight - Math.max(0, stage.getBoundingClientRect().top) - 56;
+      const visibleHeight = Math.min(stage.clientHeight, viewportHeight - Math.max(0, stage.getBoundingClientRect().top));
+      const navigation = stage.querySelector(".page-navigation");
+      const navigationHeight = navigation ? navigation.getBoundingClientRect().height +
+        parseFloat(getComputedStyle(navigation).marginBlockEnd) : 0;
+      const availableHeight = visibleHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom) - navigationHeight;
       setFitZoom(Math.max(.2, Math.min(2, availableWidth / width, zoomMode === "page" ? availableHeight / height : 2)));
     };
     const observer = new ResizeObserver(fit);
@@ -372,7 +406,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
       window.removeEventListener("resize", fit);
       window.visualViewport?.removeEventListener("resize", fit);
     };
-  }, [zoomMode, landscape, paperWidth, paperHeight, printOptions]);
+  }, [zoomMode, landscape, paperWidth, paperHeight, printOptions, showPages, focusMode]);
 
   useEffect(() => {
     if (!editor) return;
@@ -663,9 +697,79 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
     } catch { onNotice("تعذر تفعيل وضع ملء الشاشة."); }
   };
 
+  const chapters = showPages ? chapterRanges(editor.state.doc) : [];
+  const explicitPages: { node: DocumentNode; position: number }[] = [];
+  if (showPages) editor.state.doc.forEach((node, position) => {
+    if (node.type.name === "fixedPage") explicitPages.push({ node, position });
+  });
+  const editExplicitPage = (node: DocumentNode, position: number) => {
+    const design = readFreeLayout(node.attrs.design);
+    if (design) setFixedPage({ design, position, id: node.attrs.id, role: node.attrs.role, title: node.attrs.title, publishing: readChapterPublishing(node.attrs.chapterPublishing) ?? undefined, source: editor.state.doc });
+  };
+  const moveExplicitPage = (index: number, target: number) => {
+    const left = explicitPages[index];
+    const right = explicitPages[target];
+    const { state, view } = editor;
+    if (!left || !right || index === target || state.doc.nodeAt(left.position) !== left.node || state.doc.nodeAt(right.position) !== right.node) return;
+    const tr = state.tr.replaceWith(left.position, left.position + 1, right.node)
+      .replaceWith(right.position, right.position + 1, left.node);
+    tr.setSelection(NodeSelection.create(tr.doc, right.position));
+    view.dispatch(closeHistory(tr));
+  };
+
   return (
     <>
       <style>{styleSheet}</style>
+      {fixedPage && <DesignStudio mode="page" metadata={<div className="fixed-page-metadata">
+            <label>نوع الصفحة <select value={fixedPage.role ?? ""} onChange={event => {
+              const role = event.target.value;
+              setFixedPage({ ...fixedPage, role: isFixedPageRole(role) ? role : undefined });
+            }}>
+              <option value="">صفحة تصميم ثابتة</option>
+              {Object.entries(fixedPageRoles).filter(([key]) => key !== "design").map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+            </select></label>
+            <label>اسم الصفحة <input maxLength={120} value={fixedPage.title ?? ""} onChange={event => setFixedPage({ ...fixedPage, title: event.target.value })}/></label>
+            {fixedPage.role === "chapter" && <details>
+              <summary>نشر الفصل</summary>
+              <label><input type="checkbox" checked={!!fixedPage.publishing?.linked} onChange={event =>
+                setFixedPage({ ...fixedPage, publishing: { ...fixedPage.publishing, linked: event.target.checked } })}/> الارتباط بالفصل السابق</label>
+              <fieldset disabled={fixedPage.publishing?.linked}>
+                {(["header", "footer"] as const).map(key => <label key={key}>{key === "header" ? "رأس الفصل" : "تذييل الفصل"}
+                  <input maxLength={240} value={fixedPage.publishing?.[key] ?? ""} onChange={event =>
+                    setFixedPage({ ...fixedPage, publishing: { ...fixedPage.publishing, [key]: event.target.value || undefined } })}/>
+                </label>)}
+                <label>هوية الفصل <select value={fixedPage.publishing?.identity ?? ""} onChange={event =>
+                  setFixedPage({ ...fixedPage, publishing: { ...fixedPage.publishing, identity: event.target.value || undefined } })}>
+                  <option value="">هوية المستند</option>{designs.map(([id, title]) => <option key={id} value={id}>{title}</option>)}
+                </select></label>
+                <label>بداية ترقيم الفصل <input type="number" min={1} max={9999} step={1}
+                  value={fixedPage.publishing?.start ?? ""} onChange={event => {
+                    const start = event.target.valueAsNumber;
+                    if (event.target.value === "" || Number.isInteger(start) && start >= 1 && start <= 9999)
+                      setFixedPage({ ...fixedPage, publishing: { ...fixedPage.publishing, start: Number.isNaN(start) ? undefined : start } });
+                  }}/></label>
+              </fieldset>
+            </details>}
+          </div>} studio={{
+        initial: fixedPage.design,
+        onClose: () => setFixedPage(undefined),
+        onApply: design => {
+              const state = editor.state;
+              if (state.doc !== fixedPage.source) {
+                onNotice("تغيّر المستند أثناء التصميم. احفظ الصفحة كملف MathPage قبل إعادة المحاولة.");
+                return;
+              }
+              const { position, id } = fixedPage;
+              const settings = fixedPage.role === "chapter" && fixedPage.publishing;
+              const chapterPublishing = settings && Object.values(settings).some(Boolean) ? settings : null;
+              const attrs = { id: id ?? crypto.randomUUID(), design, role: fixedPage.role || null,
+                title: fixedPage.title?.trim() || null, chapterPublishing };
+              const tr = id ? state.tr.setNodeMarkup(position, undefined, attrs)
+                : state.tr.insert(position, state.schema.nodes.fixedPage.create(attrs));
+              editor.view.dispatch(closeHistory(tr));
+              setFixedPage(undefined);
+        }
+      }}/>}
       {printOptions && <PrintPreview paper={paperRef} editor={editor} options={printOptions}
         onChange={setPrintOptions} documentName={doc.title} paperSize={doc.page.size} paperGeometry={{ width: paperWidth, height: paperHeight, ...m }}
         watermark={doc.watermark} coverImage={doc.coverImage}
@@ -691,7 +795,10 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
         onProperties={() => setProperties(value => !value)}
         propertiesOpen={properties}
         designToggle={<button type="button" className="tb-btn compact-design-toggle" aria-label="التصميم والصناديق"
-          aria-expanded={showCreative} title="التصميم والصناديق" onClick={() => setShowCreative(value => !value)}>
+          aria-expanded={showCreative && !creativeCollapsed} title="التصميم والصناديق" onClick={() => {
+            if (properties || creativeCollapsed) { setProperties(false); setCreativeCollapsed(false); setShowCreative(true); }
+            else setShowCreative(value => !value);
+          }}>
           <Palette size={18} aria-hidden="true" />
         </button>}
         page={doc.page}
@@ -728,10 +835,20 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
               onChange={e => {
                 const value = e.target.value;
                 setZoomMode(value === "width" || value === "page" ? value : Number(value));
+                try { localStorage.setItem(zoomPreferenceKey, value); }
+                catch { /* Preference persistence is optional. */ }
               }}>
               <option value="width">ملاءمة العرض</option><option value="page">صفحة كاملة</option>
-              {[.5, .75, 1, 1.25, 1.5, 2].map(value => <option key={value} value={value}>{value * 100}%</option>)}
+              {zoomLevels.map(value => <option key={value} value={value}>{value * 100}%</option>)}
             </select></label>
+            <button type="button" onClick={() => {
+              if (doc.page.size !== "A4" || doc.page.orientation !== "portrait") {
+                onNotice("يتطلب إدراج صفحة التصميم مستند A4 عمودياً.");
+                return;
+              }
+              const { doc: source, selection: { $from } } = editor.state;
+              setFixedPage({ source, position: $from.depth ? $from.after(1) : $from.pos });
+            }}>إدراج صفحة تصميم ثابتة</button>
             <button type="button" onClick={() => setShowPages(v => !v)} aria-pressed={showPages}>لوحة الصفحات</button>
             <button type="button" onClick={() => setFocusMode(true)}>وضع التركيز</button>
             <button type="button" onClick={() => { void toggleFullscreen(); }}>ملء الشاشة</button>
@@ -739,7 +856,9 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
         </section>}
         mathTools={<MathTools editor={editor} onSource={openNewLatex} />}
         educationalTools={<>
-          <button type="button" className="primary-action" onClick={()=>{
+          <button type="button" className="primary-action ribbon-box-gallery" onClick={()=>{
+            setProperties(false);
+            setCreativeCollapsed(false);
             setShowCreative(true);
             setShowBoxGallery(true);
           }}>معرض الصناديق التعليمية</button>
@@ -766,6 +885,22 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
       {showParagraphFormat && <ParagraphFormatDialog editor={editor} close={() => setShowParagraphFormat(false)} />}
       {showStyles && <StyleManager key={doc.id} overrides={doc.educationalStyles ?? []}
         onChange={onStyles} onApply={id => applyEducationalStyle(editor, id)} onClose={() => setShowStyles(false)} />}
+      <div className="publishing-workspace">
+        <div className="gallery-dock no-print" ref={setGalleryDock} />
+        {!properties && !focusMode && !printOptions && (showCreative || selected || mediaSelected || currentLayout || showBoxGallery) &&
+          <aside className="contextual-design-panel no-print" data-collapsed={creativeCollapsed} aria-label="خصائص التصميم" onKeyDown={event => {
+            if (event.key === "Escape" && !creativeCollapsed && !event.defaultPrevented) {
+              setCreativeCollapsed(true);
+              editor.commands.focus();
+            }
+          }}>
+            <div className="contextual-design-heading">
+              <button type="button" aria-expanded={!creativeCollapsed} aria-controls="contextual-design-content"
+                onClick={() => setCreativeCollapsed(value => !value)}>
+                {creativeCollapsed ? "إظهار خصائص التصميم" : "طي خصائص التصميم"}
+              </button>
+            </div>
+            <div id="contextual-design-content" hidden={creativeCollapsed}>
       {!focusMode&&!printOptions&&currentLayout&&<section className="layout-studio-controls no-print" aria-label="خصائص توزيع المحتوى">
         <strong>Layout Studio</strong><label>نسبة الأعمدة <select value={currentLayout.node.attrs.layout} onChange={e=>updateLayout({layout:e.target.value,widths:null})}>{layoutPresets.filter(p=>p.weights.length===currentLayout.node.childCount).map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
         <label>الفاصل (px) <input type="number" min={0} max={24} value={currentLayout.node.attrs.gap} onChange={e=>{const n=e.target.valueAsNumber;if(Number.isFinite(n))updateLayout({gap:Math.min(24,Math.max(0,n))});}}/></label>
@@ -862,28 +997,59 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
           </details>}
           {selected && <fieldset className="selected-box-properties">
             <legend>خصائص الصندوق</legend>
+            <details><summary>الطباعة</summary>
+            <label>تقسيم الصندوق في الطباعة <select value={selected.node.attrs.boxPagination ?? ""}
+              onChange={event => editBlock({ boxPagination: event.target.value || null })}>
+              <option value="">تقسيم تلقائي</option>
+              {Object.entries(boxPaginationModes).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+            </select></label>
+            <label>عنوان المتابعة <select value={selected.node.attrs.boxContinuation ?? ""}
+              onChange={event => editBlock({ boxContinuation: event.target.value || null })}>
+              <option value="">تابع + عنوان الصندوق</option>
+              {Object.entries(continuationModes).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+            </select></label>
+            </details>
+            <details><summary>النمط والهوية</summary>
             <label>التصميم <select value={selected.node.attrs.appearance==="premium"?"premium":"legacy"} onChange={e=>editBlock(e.target.value==="premium"?premiumBox(selected.node.attrs.kind,"royal",selected.node.attrs.frame):{appearance:null})}><option value="legacy">التصميم السابق</option><option value="premium">Box Studio 2.1</option></select></label>
             <label>تطبيق هوية <select aria-label="تطبيق هوية الصندوق" value="" onChange={e=>{if(e.target.value)editBlock(premiumBox(selected.node.attrs.kind,e.target.value,selected.node.attrs.frame));}}><option value="">اختر هوية</option>{boxPalettes.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
             <label>النوع <select value={selected.node.attrs.kind} onChange={event=>editBlock({kind:event.target.value})}>
               {blockTypes.map(([id,label]) => <option key={id} value={id}>{label}</option>)}
             </select></label>
-            <label>العنوان <input maxLength={160} placeholder={blockLabel(selected.node.attrs.kind)} value={selected.node.attrs.title} onChange={event=>editBlock({title:event.target.value})}/></label><button type="button" onClick={()=>editBlock({title:""})}>استعادة العنوان الافتراضي</button>
             <label>بنية الصندوق <select value={selected.node.attrs.frame ?? ""} onChange={event=>editBlock({frame:event.target.value || null})}>
               <option value="">حسب النوع</option>
               {blockFrames.map((frame,index)=><option key={frame} value={frame}>{["رأس ملوّن","شريط جانبي","عنوان عائم","إطار مزدوج","خطوات","مقارنة","نتيجة","تنبيه"][index]}</option>)}
             </select></label>
+            </details>
+            <details><summary>الخط</summary>
             <label>خط الصندوق <select value={selected.node.attrs.font ?? ""} onChange={event=>editBlock({font:event.target.value || null})}>
               <option value="">خط المستند</option>
               {blockFonts.map(font=><option key={font}>{font}</option>)}
             </select></label>
             <label>حجم خط الصندوق <input type="number" min={10} max={30} value={selected.node.attrs.size ?? ""}
               onChange={event=>{const size=event.target.valueAsNumber;editBlock({size:Number.isInteger(size)?Math.max(10,Math.min(30,size)):null});}} /></label>
+            </details>
+            <details open><summary>العنوان والترقيم</summary>
+            <label>العنوان <input maxLength={160} placeholder={blockLabel(selected.node.attrs.kind)} value={selected.node.attrs.title} onChange={event=>editBlock({title:event.target.value})}/></label>
+            <button type="button" onClick={()=>editBlock({title:""})}>استعادة العنوان الافتراضي</button>
             <label>ترقيم الصندوق <select value={selected.node.attrs.numberingMode??(selected.node.attrs.exampleNumber?"manual":"none")} onChange={e=>editBlock({numberingMode:e.target.value,exampleNumber:e.target.value==="none"?null:selected.node.attrs.exampleNumber})}><option value="none">بدون رقم</option><option value="auto">تلقائي حسب النوع</option><option value="manual">يدوي</option></select></label>
             {(selected.node.attrs.numberingMode==="manual"||(!selected.node.attrs.numberingMode&&selected.node.attrs.exampleNumber))&&<label>رقم الصندوق <input inputMode="numeric" maxLength={8} value={selected.node.attrs.exampleNumber??""} onChange={e=>editBlock({numberingMode:"manual",exampleNumber:westernDigits(e.target.value).replace(/[^0-9]/g,"")||null})}/></label>}
             <button type="button" onClick={()=>{const tr=editor.state.tr;const kind=selected.node.attrs.kind;editor.state.doc.descendants((n,pos)=>{if(n.type.name==="educationBlock"&&n.attrs.kind===kind&&!["step","solution","question","given","required","result","note"].includes(n.attrs.exampleRole))tr.setNodeMarkup(pos,undefined,{...n.attrs,numberingMode:"auto"});});if(tr.docChanged)editor.view.dispatch(tr);}}>ترقيم جميع الصناديق من هذا النوع</button>
             {selected.node.attrs.appearance==="premium"&&<><label>لون العنوان <input type="color" value={selected.node.attrs.headingColor??selected.node.attrs.accent??"#17477d"} onChange={e=>editBlock({headingColor:e.target.value})}/></label><label>تعبئة العنوان <select value={selected.node.attrs.headingFinish??""} onChange={e=>editBlock({headingFinish:e.target.value||null})}><option value="">لون ثابت</option><option value="gradient">تدرج لوني</option></select></label><label>السنة والدور / الشارة <input maxLength={80} value={selected.node.attrs.sourceTag??""} onChange={e=>editBlock({sourceTag:e.target.value||null})} placeholder="2023 · التمهيدي"/></label></>}
+            </details>
+            <details><summary>المظهر</summary>
             <label>اللون <input type="color" value={selected.node.attrs.accent ?? "#193c6b"} onChange={event=>editBlock({accent:event.target.value})}/></label>
             <label>الخلفية <input type="color" value={selected.node.attrs.background ?? "#eef4fa"} onChange={event=>editBlock({background:event.target.value})}/></label>
+            <label>كثافة الخلفية <input type="number" min={20} max={100} value={selected.node.attrs.surface ?? ""}
+              onChange={event=>{const n=event.target.valueAsNumber;editBlock({surface:Number.isInteger(n)?Math.max(20,Math.min(100,n)):null});}} /></label>
+            <label>ظل الصندوق <select value={selected.node.attrs.shadow ?? ""} onChange={event=>editBlock({shadow:event.target.value || null})}>
+              <option value="">الافتراضي</option><option value="none">بلا ظل</option><option value="soft">ظل خفيف</option>
+            </select></label>
+            <label>استدارة الحواف <input type="number" min={0} max={30} value={selected.node.attrs.radius ?? ""} onChange={event=> {
+              const value = event.target.valueAsNumber;
+              editBlock({radius:Number.isInteger(value) ? Math.max(0,Math.min(30,value)) : null});
+            }}/></label>
+            </details>
+            <details><summary>التخطيط</summary>
             <details>
               <summary>إعدادات دقيقة للصندوق</summary>
               {boxGeometryFields.map(field => <label key={field}>{boxGeometry[field].label}
@@ -896,15 +1062,8 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
               const value = event.target.valueAsNumber;
               editBlock({padding:Number.isInteger(value) ? Math.max(0,Math.min(48,value)) : null});
             }}/></label>
-            <label>كثافة الخلفية <input type="number" min={20} max={100} value={selected.node.attrs.surface ?? ""}
-              onChange={event=>{const n=event.target.valueAsNumber;editBlock({surface:Number.isInteger(n)?Math.max(20,Math.min(100,n)):null});}} /></label>
-            <label>ظل الصندوق <select value={selected.node.attrs.shadow ?? ""} onChange={event=>editBlock({shadow:event.target.value || null})}>
-              <option value="">الافتراضي</option><option value="none">بلا ظل</option><option value="soft">ظل خفيف</option>
-            </select></label>
-            <label>استدارة الحواف <input type="number" min={0} max={30} value={selected.node.attrs.radius ?? ""} onChange={event=> {
-              const value = event.target.valueAsNumber;
-              editBlock({radius:Number.isInteger(value) ? Math.max(0,Math.min(30,value)) : null});
-            }}/></label>
+            </details>
+            <details><summary>إدارة الصندوق</summary>
             <label><input type="checkbox" checked={selected.node.attrs.hideTitle} onChange={event=>editBlock({hideTitle:event.target.checked})}/> إخفاء العنوان</label>
             {selected.node.attrs.exampleRole==="solution"&&<button type="button" onClick={()=>{const b=findBlock();if(b)editor.chain().focus().insertContentAt(b.pos+b.node.nodeSize-1,premiumExampleSection("step",b.node.attrs.examplePalette??"royal")).run();}}>إضافة خطوة حل</button>}
             {selected.node.attrs.exampleRole==="step"&&<button type="button" onClick={()=>{const b=findBlock();if(b)editor.chain().focus().insertContentAt(b.pos+b.node.nodeSize,premiumExampleSection("step",b.node.attrs.examplePalette??"royal")).run();}}>إضافة خطوة تالية</button>}
@@ -926,11 +1085,12 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
               const block = findBlock();
               if (block) editor.chain().focus().deleteRange({from:block.pos,to:block.pos+block.node.nodeSize}).run();
             }}>حذف الصندوق</button>
+            </details>
           </fieldset>}
         </>}
       </section>}
-      <div className="publishing-workspace">
-      <div className="gallery-dock no-print" ref={setGalleryDock} />
+            </div>
+          </aside>}
         {properties && !focusMode && !printOptions && <aside className="studio-properties no-print" aria-label="خصائص المستند" onKeyDown={event => {
           if (event.key === "Escape") { setProperties(false); editor.commands.focus(); }
         }}>
@@ -944,6 +1104,52 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
         </aside>}
       <div className={`page-stage${focusMode ? " document-focus" : ""}`} ref={stageRef}>
         {showPages && !focusMode && !printOptions && <nav className="page-navigation no-print" aria-label="التنقل بين الصفحات">
+          {chapters.length > 0 && <details className="explicit-page-list chapter-list">
+            <summary>الفصول ومحتواها</summary>
+            {chapters.map((chapter, index) => <div key={chapter.id}>
+              <button type="button" onClick={() => (editor.view.nodeDOM(chapter.from) as HTMLElement | null)?.scrollIntoView({ block: "center" })}>{chapter.title}</button>
+              {([-1, 1] as const).map(direction => <button type="button" key={direction}
+                aria-label={`${direction < 0 ? "تقديم" : "تأخير"} الفصل الكامل ${index + 1}`}
+                disabled={!chapters[index + direction]}
+                onClick={() => {
+                  const state = editor.state;
+                  const other = chapters[index + direction];
+                  const move = other && swapAdjacentChapters(state.doc, chapter.id, other.id);
+                  if (move) {
+                    const tr = state.tr.replaceWith(move.from, move.to, move.content);
+                    editor.view.dispatch(closeHistory(tr.setSelection(NodeSelection.create(tr.doc, move.from))));
+                  }
+                }}>{direction < 0 ? "↑" : "↓"}</button>)}
+            </div>)}
+          </details>}
+          {explicitPages.length > 0 && <section aria-label="الصفحات الصريحة" className="explicit-page-list">
+            {explicitPages.map(({ node, position }, index) => <div key={node.attrs.id} data-explicit-page-index={index}>
+              <button type="button" className="explicit-page-grip" aria-label={`سحب صفحة التصميم ${index + 1}`}
+                onPointerDown={event => {
+                  if (event.button === 0) event.currentTarget.setPointerCapture(event.pointerId);
+                }}
+                onPointerUp={event => {
+                  if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+                  const row = document.elementFromPoint(event.clientX, event.clientY)?.closest<HTMLElement>("[data-explicit-page-index]");
+                  if (row) moveExplicitPage(index, Number(row.dataset.explicitPageIndex));
+                }}>⠿</button>
+              <button type="button" onClick={() => editExplicitPage(node, position)}>
+                {node.attrs.title || (isFixedPageRole(node.attrs.role) ? fixedPageRoles[node.attrs.role] : "صفحة تصميم")}
+              </button>
+              <button type="button" aria-label={`الانتقال إلى صفحة التصميم ${index + 1}`}
+                onClick={() => (editor.view.nodeDOM(position) as HTMLElement | null)?.scrollIntoView({ block: "center" })}>↪</button>
+              <button type="button" aria-label={`تقديم صفحة التصميم ${index + 1}`} disabled={index === 0} onClick={() => moveExplicitPage(index, index - 1)}>↑</button>
+              <button type="button" aria-label={`تأخير صفحة التصميم ${index + 1}`} disabled={index === explicitPages.length - 1} onClick={() => moveExplicitPage(index, index + 1)}>↓</button>
+              <button type="button" aria-label={`تكرار صفحة التصميم ${index + 1}`} onClick={() => {
+                if (editor.state.doc.nodeAt(position) !== node) return;
+                editor.view.dispatch(closeHistory(editor.state.tr.insert(position + 1, node.type.create({ ...node.attrs, id: crypto.randomUUID() }))));
+              }}>＋</button>
+              <button type="button" aria-label={`حذف صفحة التصميم ${index + 1}`} onClick={() => {
+                if (editor.state.doc.nodeAt(position) !== node) return;
+                editor.view.dispatch(closeHistory(editor.state.tr.delete(position, position + 1)));
+              }}>×</button>
+            </div>)}
+          </section>}
           {Array.from({ length: pageCount }, (_, index) => <button type="button" key={index}
             aria-label={`صفحة ${index + 1}`} aria-current={currentPage === index + 1 ? "page" : undefined}
             onClick={() => goToPage(index + 1)}>
@@ -953,7 +1159,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
         </nav>}
         <article ref={paperRef} className={`paper${printOptions ? " preview-paper" : ""}${printOptions?.economical ? " economical-paper" : ""}${printOptions?.grayscale ? " grayscale-paper" : ""}`}
           id="print-document" data-creative-design={doc.publishingIdentity ? "custom" : doc.creativeDesign} style={paperStyle}>
-          <div className={`editor-source${showMargins && !printOptions ? " studio-margins" : ""}`}>
+          <div className="editor-source">
             {doc.pageFurniture?.academic ? <AcademicBandView group="header" furniture={doc.pageFurniture} text={doc.headerText} title={doc.title} total={pageCount}/> :
             <div className="paper-header" aria-hidden="true" data-furniture-rule={doc.pageFurniture?.rule || undefined} data-furniture-preset={doc.pageFurniture?.preset?.startsWith("studio:") ? undefined : doc.pageFurniture?.preset} data-furniture-template={studioFurnitureTemplates(doc.pageFurniture?.preset)?.header}>
               <span className="furniture-lead" style={furnitureTextStyle(doc.pageFurniture?.typography?.headerLead)}>{doc.headerText}</span>
@@ -967,6 +1173,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
             {!focusMode && !printOptions && currentLayout && Array.from({length:currentLayout.node.childCount-1},(_,index)=>
               <ColumnDivider key={index} index={index} editor={editor} node={currentLayout.node} position={currentLayout.pos} zoom={zoom}/>)}
           </div>
+          {showMargins && !focusMode && !printOptions && <WritingGuides editor={editor} paper={paperRef} zoom={zoom}/>}
           {!printOptions && doc.watermark && <div className="watermark-editor" aria-hidden="true" ref={watermarkRef}/>}
           {printOptions && <div className="mp-editor print-pages" />}
         </article>

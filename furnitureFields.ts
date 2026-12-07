@@ -1,7 +1,7 @@
-export type FurnitureFieldContext = { title?: string; page: number; total?: number };
+export type FurnitureFieldContext = { title?: string; chapter?: string; lesson?: string; chapterNumber?: number; page: number; total?: number };
 export function resolveFurnitureFields(value: string, context: FurnitureFieldContext): string {
-  const values = { title: context.title ?? "", page: String(context.page), total: context.total === undefined ? "" : String(context.total) };
-  return value.replace(/\{\{(title|page|total)\}\}/g, (_, key: keyof typeof values) => values[key]);
+  const values = { title: context.title ?? "", chapter: context.chapter ?? "", lesson: context.lesson ?? "", chapterNumber: String(context.chapterNumber ?? ""), page: String(context.page), total: context.total === undefined ? "" : String(context.total) };
+  return value.replace(/\{\{(title|chapter|lesson|chapterNumber|page|total)\}\}/g, (_, key: keyof typeof values) => values[key]);
 }
 
 export function updateFurnitureFields(container: HTMLElement, context: FurnitureFieldContext) {

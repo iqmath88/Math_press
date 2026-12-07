@@ -306,3 +306,21 @@ Chromium 156 on Linux, the same A4 workbook with ten body pages, rasterized at 3
 | Single PDF assembly, with cover | 2.188 s | 4.097 s | 6.285 s | 41.2 MB | 1,108 MB |
 
 On the uncovered baseline, preview plus export took 6.306 s. Export instrumentation recorded 1.552 s of HTML cloning, 0.774 s of raster work after cloning and 0.546 s of encoding. On the covered baseline, the old second read/write pass occurs outside the raster timing callback. On the candidate its replacement is included in embed and serialize timing, so those two stage values are not directly comparable. Process-tree RSS includes shared pages and is not unique memory. These samples do not establish a repeatable gain, a memory reduction, or compliance with the four-second target. The 50/100/200-page and device gates remain open.
+
+## Hybrid alpha.2
+
+The seven-page mixed fixture checks page order, dimensions and successful output in three print modes. It is not a benchmark of PDF throughput or memory. Existing RC.7 time and memory measurements remain historical, pending a controlled hybrid benchmark.
+
+### Alpha.3 validation scope
+
+The twelve-page fixture confirms ordered publishing across three print modes. It has not established 10/50/100/200-page throughput or peak memory. Existing RC.7 benchmarks are not alpha.3 evidence.
+
+One cold Chromium 156 Linux run of the alpha.3 booklet (11 body sheets plus a front cover, 300 DPI) measured 0.414 s for preview and 3.495 s for generation, 3.909 s total, excluding download and verification. The file was 993,461 bytes. Sampled peak JS heap was 22.2 MB and aggregate browser-process RSS was 958 MB. RSS includes shared pages and is not unique memory. This fixture is not comparable to the earlier RC.7 workbook. Repeats and 50/100/200-page stress runs remain pending.
+
+### Alpha.4 ladder reference run
+
+One Chromium export per variant at the same 600 DPI and color mode. Alpha.3 exported one page in 3,347 ms and 1,269,242 bytes; the first alpha.4 verification exported one page in 3,148 ms and 1,343,067 bytes. Both use different mathematical content. These measurements are not an isolated benchmark of pagination, encoding, or throughput. No file-size or memory improvement is established.
+
+### Attached ladder reconstruction comparison
+
+One sequential local Chromium export per build used the same reconstructed MathDoc and color mode at 600 DPI. Both produced two pages with 882/971 and 330/971 viewport pixels used. The baseline produced 1,734,176 bytes in 4,797 ms and the development build 1,734,134 bytes in 4,860 ms. Metadata differs between builds. No speed, compression or pagination improvement follows from this result. The 10/50/100/200-page and peak memory series remains outstanding.

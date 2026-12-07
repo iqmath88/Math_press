@@ -1,0 +1,305 @@
+{
+  "format": "mathpress",
+  "schemaVersion": 7,
+  "id": "cb4bf348-34e0-4b9d-93cb-a2b8e9c02940",
+  "title": "السلم والانزلاق",
+  "language": "ar",
+  "direction": "rtl",
+  "page": {
+    "size": "A4",
+    "orientation": "portrait",
+    "marginsMm": {
+      "top": 20,
+      "right": 18,
+      "bottom": 20,
+      "left": 18
+    }
+  },
+  "headerText": "",
+  "footerText": "",
+  "showPageNumbers": true,
+  "background": null,
+  "content": {
+    "type": "doc",
+    "content": [
+      {
+        "type": "educationBlock",
+        "attrs": {
+          "kind": "example",
+          "appearance": "premium",
+          "frame": "floating",
+          "accent": "#812B49",
+          "background": "#FCF4F6",
+          "radius": 10,
+          "padding": 10,
+          "shadow": "none",
+          "surface": 100,
+          "headingColor": null,
+          "headingFinish": "gradient",
+          "exampleNumber": "1",
+          "exampleRole": "root",
+          "examplePalette": "royal",
+          "title": "السلم والانزلاق",
+          "numberingMode": "auto"
+        },
+        "content": [
+          {
+            "type": "columns",
+            "attrs": {
+              "layout": "wide-right",
+              "gap": 12,
+              "separator": false,
+              "align": "start"
+            },
+            "content": [
+              {
+                "type": "column",
+                "content": [
+                  {
+                    "type": "educationBlock",
+                    "attrs": {
+                      "kind": "custom",
+                      "appearance": "premium",
+                      "frame": "floating",
+                      "accent": "#17477D",
+                      "background": "#EFF5FC",
+                      "radius": 10,
+                      "padding": 10,
+                      "shadow": "none",
+                      "surface": 100,
+                      "headingColor": null,
+                      "headingFinish": "gradient",
+                      "title": "السؤال",
+                      "exampleRole": "question",
+                      "examplePalette": "royal"
+                    },
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "سلم طوله 10 أمتار يستند إلى جدار عمودي. يبتعد طرفه السفلي عن الجدار بمعدل مترين في الثانية. ما معدل نزول طرفه العلوي عندما تكون الزاوية بين السلم والأرض π/4؟"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "column",
+                "content": [
+                  {
+                    "type": "studioShape",
+                    "attrs": {
+                      "kind": "triangle",
+                      "trianglePreset": "right",
+                      "widthMm": 60,
+                      "triangleRightRatio": 1,
+                      "triangleSideLabels": "y,L = 10 m,x",
+                      "triangleLabels": false,
+                      "triangleAngles": true,
+                      "label": "السلم والجدار والأرض"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "educationBlock",
+            "attrs": {
+              "kind": "definition",
+              "appearance": "premium",
+              "frame": "side",
+              "accent": "#17477D",
+              "background": "#EFF5FC",
+              "radius": 10,
+              "padding": 10,
+              "shadow": "none",
+              "surface": 100,
+              "headingColor": null,
+              "headingFinish": "gradient",
+              "title": "المعطيات",
+              "exampleRole": "given",
+              "examplePalette": "royal"
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "طول السلم 10 أمتار. تبتعد قدمه بمعدل مترين في الثانية، والزاوية اللحظية π/4."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "educationBlock",
+            "attrs": {
+              "kind": "concept",
+              "appearance": "premium",
+              "frame": "side",
+              "accent": "#17477D",
+              "background": "#EFF5FC",
+              "radius": 10,
+              "padding": 10,
+              "shadow": "none",
+              "surface": 100,
+              "headingColor": null,
+              "headingFinish": "gradient",
+              "title": "المطلوب",
+              "exampleRole": "required",
+              "examplePalette": "royal"
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "معدل تغير الارتفاع y بالنسبة إلى الزمن."
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "educationBlock",
+            "attrs": {
+              "kind": "solution",
+              "appearance": "premium",
+              "frame": "steps",
+              "accent": "#17477D",
+              "background": "#EFF5FC",
+              "radius": 10,
+              "padding": 10,
+              "shadow": "none",
+              "surface": 100,
+              "headingColor": null,
+              "headingFinish": "gradient",
+              "title": "خطوات الحل",
+              "exampleRole": "solution",
+              "examplePalette": "royal"
+            },
+            "content": [
+              {
+                "type": "educationBlock",
+                "attrs": {
+                  "kind": "solution",
+                  "appearance": "premium",
+                  "frame": "side",
+                  "accent": "#17477D",
+                  "background": "#EFF5FC",
+                  "radius": 10,
+                  "padding": 10,
+                  "shadow": "none",
+                  "surface": 100,
+                  "headingColor": null,
+                  "headingFinish": "gradient",
+                  "title": "خطوة الحل",
+                  "exampleRole": "step",
+                  "examplePalette": "royal"
+                },
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "بتطبيق فيثاغورس، وباستخدام الزاوية اللحظية:"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "mathBlock",
+                    "attrs": {
+                      "latex": "x^2+y^2=L^2,\\qquad \\tan(\\pi/4)=y/x=1\\Rightarrow y=x"
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "educationBlock",
+                "attrs": {
+                  "kind": "solution",
+                  "appearance": "premium",
+                  "frame": "side",
+                  "accent": "#17477D",
+                  "background": "#EFF5FC",
+                  "radius": 10,
+                  "padding": 10,
+                  "shadow": "none",
+                  "surface": 100,
+                  "headingColor": null,
+                  "headingFinish": "gradient",
+                  "title": "خطوة الحل",
+                  "exampleRole": "step",
+                  "examplePalette": "royal"
+                },
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "نشتق بالنسبة إلى الزمن ثم نعوّض."
+                      }
+                    ]
+                  },
+                  {
+                    "type": "mathBlock",
+                    "attrs": {
+                      "latex": "2x\\frac{dx}{dt}+2y\\frac{dy}{dt}=0"
+                    }
+                  },
+                  {
+                    "type": "mathBlock",
+                    "attrs": {
+                      "latex": "\\frac{dy}{dt}=-\\frac{x}{y}\\frac{dx}{dt}=-2\\,\\mathrm{m/s}"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "educationBlock",
+            "attrs": {
+              "kind": "summary",
+              "appearance": "premium",
+              "frame": "result",
+              "accent": "#825E1D",
+              "background": "#FCF5E5",
+              "radius": 10,
+              "padding": 10,
+              "shadow": "none",
+              "surface": 100,
+              "headingColor": null,
+              "headingFinish": "gradient",
+              "title": "النتيجة النهائية",
+              "exampleRole": "result",
+              "examplePalette": "royal"
+            },
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "ينزلق الطرف العلوي للسلم نحو الأسفل بمعدل مترين في الثانية."
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "updatedAt": "2026-12-04T20:37:59.270Z",
+  "creativeDesign": "academic"
+}

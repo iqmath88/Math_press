@@ -1,7 +1,7 @@
 import { MAX_MATHDOC_VERSION } from "./mathDocVersion";
 import { normalizeNewContent, westernDigits } from "./numerals";
 import { localizeImages, portableImages } from "./imageAssets";
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
 import { Sigma, Check, AlertTriangle, Trash2, FileText, RotateCcw, Moon, Sun, Layers } from "lucide-react";
 import type { EducationalStyle } from "./educationalStyles";
@@ -14,7 +14,7 @@ import PageSettingsDialog, { type PageDesignSection } from "./PageSettingsDialog
 import { MAX_IMPORT_BYTES, preservesSuppliedContent, validateImportedContent } from "./importValidation";
 import type { ImportResult } from "./docxImport";
 
-const CoverStudio = lazy(() => import("./CoverStudio"));
+import DesignStudio from "./DesignStudio";
 
 const VERSION = import.meta.env.VITE_APP_VERSION;
 
@@ -510,7 +510,13 @@ export default function App() {
         />
       </main>
 
-      {showCoverStudio && <Suspense fallback={<div className="modal-backdrop no-print"><div className="modal" role="status">جارٍ تحميل استوديو الأغلفة…</div></div>}><CoverStudio design={doc.coverDesign} onClose={()=>setShowCoverStudio(false)} onAttach={(image,coverDesign)=>{setDoc(old=>({...old,schemaVersion:11,coverImage:image,coverDesign}));setNotice("أضيف الغلاف إلى المستند الحالي.");}}/></Suspense>}
+      {showCoverStudio && <DesignStudio mode="cover" studio={{
+        design: doc.coverDesign, onClose: () => setShowCoverStudio(false),
+        onAttach: (image, coverDesign) => {
+          setDoc(old => protectEducationalDocument({ ...old, coverImage: image, coverDesign }));
+          setNotice("أضيف الغلاف إلى المستند الحالي.");
+        }
+      }}/>}
 
       {showPageSettings && (
         <PageSettingsDialog

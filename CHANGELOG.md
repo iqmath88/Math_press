@@ -1,5 +1,41 @@
 # سجل تغييرات MathPress
 
+## v0.9.0-alpha.5 — Unified Professional Publishing Studio (preview)
+- Close the automated workspace and chapter publishing scope on verified baseline 4a8abfb (CI 47905228171 and 47905160466). Update the version for a new preview candidate; its own CI and physical iPad approval remain required.
+- Test page-scoped writing guides against rendered header/footer boundaries instead of the retired studio-margins selector.
+- Chapter publication metadata requires MathDoc 16; MathPage 2 remains unchanged. Earlier supported documents remain readable.
+- No production merge or deployment; long-document performance optimization is the next independent phase.
+- Constrain the iPad editing workspace, isolate sidebar scrolling, and stop writing guides at page boundaries.
+- Use a shared design workspace shell, resource and inspector rails, and context-sensitive layer and geometry sections.
+- Share the collapsible layer inspector across design studios and remove the duplicate cover layer list.
+- Add chapter-specific print headers, footers, theme and numbering, including inherited chapter settings and matching index labels.
+- Add lesson entries and typography options to the printed index, and lesson and chapter-number fields to academic print furniture.
+- Restore the last document zoom or fit mode on reopen.
+- Dock contextual box, media and column controls and share design view controls across covers and fixed pages.
+- Add shared on-canvas group resize and rotation grips, and separate group lock and visibility controls.
+- Add precise group resize and rotation, and duplicate or remove groups of fixed-page frames and custom cover layers.
+- Save flat element groups in MathCover and fixed-page designs. Grouped MathDocs require format 15 and grouped standalone MathPage files use format 2.
+- Share the layer picker and optionally export chapter contents with preview-only print density.
+- Report actual preview page-break decisions, reuse design interaction history, and resolve dynamic chapter fields.
+
+- Move whole chapters in one transaction, share the design entry, and validate ladder pagination against one reconstructed source.
+
+## v0.9.0-alpha.4 — Educational Pagination Recovery
+
+- Correct the angle-based ladder template, keep fitting solution steps together, and tag PDF builds and export settings.
+
+## v0.9.0-alpha.3 — Hybrid Page Designer
+
+- Named fixed page roles, explicit page management, reusable layer controls and cover-aware numbering in MathDoc 13.
+
+## v0.9.0-alpha.2 — Unified Hybrid Publishing Engine
+
+- MathDoc 12 adds ordered, editable A4 fixed pages alongside existing flow content. The shared PDF pipeline publishes the mixed sequence with its front cover.
+
+## v0.9.0-alpha.1 — Hybrid Educational Publishing Studio
+
+- Experimental A4 design surface with editable text and equation frames and portable .mathpage files.
+
 ## v0.8.0-rc.7 — Visual Design Studio (development)
 - تحديد صفحة الصور المفقودة والكتل المتجاوزة وإتاحة الانتقال إليها من فحص الطباعة.
 

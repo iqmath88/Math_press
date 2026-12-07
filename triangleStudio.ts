@@ -1,6 +1,6 @@
 type Point = readonly [number,number];
 export const trianglePresets=[["scalene","مثلث مختلف الأضلاع"],["right","مثلث قائم الزاوية"],["isosceles","مثلث متساوي الساقين"],["equilateral","مثلث متساوي الأضلاع"]] as const;
-export const triangleConstructions=[["none","بدون خطوط مساعدة"],["altitude","ارتفاع من A"],["median","متوسط من A"],["bisector","منصف زاوية A"],["incircle","الدائرة الداخلية"],["circumcircle","الدائرة المحيطة"]] as const;
+export const triangleConstructions=[["none","بدون خطوط مساعدة"],["altitude","ارتفاع من A"],["median","متوسط من A"],["bisector","منصف زاوية A"],["incircle","الدائرة الداخلية"],["circumcircle","الدائرة المحيطة"],["ladder-motion","اتجاه حركة السلم"]] as const;
 const add=(a:Point,b:Point):Point=>[a[0]+b[0],a[1]+b[1]];
 const sub=(a:Point,b:Point):Point=>[a[0]-b[0],a[1]-b[1]];
 const mul=(a:Point,k:number):Point=>[a[0]*k,a[1]*k];
@@ -60,6 +60,17 @@ export function drawAcademicTriangle(attrs:Record<string,unknown>,ink:string,fil
  if(attrs.triangleLabels!==false)geom.vertices.forEach((v,i)=>{g.append(element("circle",{cx:v[0],cy:v[1],r:1.8,fill:ink}));text(add(v,mul(unit(sub(v,center)),10)),(names[i]??"").trim());});
  const labels=typeof attrs.triangleSideLabels==="string"?attrs.triangleSideLabels.split(/[,،]/):[];
  [[a,b],[a,c],[b,c]].forEach(([x,y],i)=>{if(!labels[i]?.trim())return;const mid=mul(add(x,y),.5);text(add(mid,mul(unit(sub(mid,center)),11)),labels[i].trim(),10);});
+ if (construction === "ladder-motion" && attrs.trianglePreset === "right") {
+   const arrow = (from: Point, to: Point) => {
+     const back = mul(unit(sub(from, to)), 5);
+     const normal: Point = [-back[1] * .55, back[0] * .55];
+     line(from, to, { "data-ladder-motion": "" });
+     line(to, add(add(to, back), normal));
+     line(to, sub(add(to, back), normal));
+   };
+   arrow([a[0] - 20, a[1]], [a[0] - 20, Math.min(a[1] + 25, b[1])]);
+   arrow([c[0] + 2, c[1]], [c[0] + 29, c[1]]);
+ }
  if(attrs.triangleAngles===true)geom.vertices.forEach((v,i)=>{
  const u=unit(sub(geom.vertices[(i+1)%3],v)),w=unit(sub(geom.vertices[(i+2)%3],v));const angle=Math.acos(Math.max(-1,Math.min(1,dot(u,w))));const dir=unit(add(u,w));text(add(v,mul(dir,25)),(angle*180/Math.PI).toFixed(1).replace(/\.0$/,"")+"°",9);
  });

@@ -1,8 +1,9 @@
+import { validDesignGroups, type DesignGroup } from "./designGroups";
 export type BuiltinLayer = "grade" | "title" | "subtitle" | "teacher" | "school" | "year" | "motif" | "logo";
 export type LayerKey = BuiltinLayer | `custom-${string}`;
 export type CustomElement = {id:LayerKey; kind:"image"|"text"|"shape"; text?:string; src?:string; processedSrc?:string; tolerance?:number; borderWidth?:number; borderColor?:string; shadow?:number; fade?:number; width:number; height:number; pixelsW?:number; pixelsH?:number; opacity:number; mask?:"rect"|"ellipse"; fit?:"meet"|"slice"; locked?:boolean; brightness?:number; contrast?:number; saturation?:number; shape?:"rect"|"ellipse"|"triangle"};
 export type Layer = { x?:number; y?:number; size?:number; rotation?:number; color?:string; font?:string; hidden?:boolean };
-export type CoverDraft = { template:string; title:string; subtitle:string; grade:string; teacher:string; year:string; school:string; phone:string; bg:string; accent:string; ink:string; logo:string; logoSize:number; logoX:number; logoY:number; motif:boolean; font:string; titleY?:number; titleSize?:number; layers?:Partial<Record<LayerKey,Layer>>; backgroundImage?:string; backgroundOpacity?:number; motifStyle?: "template" | "sculpture" | "orb" | "mesh"; geometry?: "cone" | "torus" | "sphere" | "saddle"; azimuth?:number; elevation?:number; light?:number; material?: "metal" | "matte" | "glass"; editorial?:boolean; frame?:boolean; order?:LayerKey[]; custom?:CustomElement[]; blank?:boolean };
+export type CoverDraft = { template:string; title:string; subtitle:string; grade:string; teacher:string; year:string; school:string; phone:string; bg:string; accent:string; ink:string; logo:string; logoSize:number; logoX:number; logoY:number; motif:boolean; font:string; titleY?:number; titleSize?:number; layers?:Partial<Record<LayerKey,Layer>>; backgroundImage?:string; backgroundOpacity?:number; motifStyle?: "template" | "sculpture" | "orb" | "mesh"; geometry?: "cone" | "torus" | "sphere" | "saddle"; azimuth?:number; elevation?:number; light?:number; material?: "metal" | "matte" | "glass"; editorial?:boolean; frame?:boolean; order?:LayerKey[]; custom?:CustomElement[]; blank?:boolean; groups?: DesignGroup[] };
 
 export type CoverDesign = { draft: CoverDraft; dpi: number };
 const builtinKeys = new Set(["grade", "title", "subtitle", "teacher", "school", "year", "motif", "logo"]);
@@ -43,6 +44,10 @@ export function readCoverDesign(value: unknown): CoverDesign | null {
     motifStyle: oneOf("template", "sculpture", "orb", "mesh"), geometry: oneOf("cone", "torus", "sphere", "saddle"),
     azimuth: numeric, elevation: numeric, light: numeric, material: oneOf("metal", "matte", "glass"),
     editorial: bool, frame: bool, blank: bool,
+    groups: item => validDesignGroups(item, [
+      ...(draft.blank ? [] : builtinKeys),
+      ...(Array.isArray(draft.custom) ? draft.custom.filter(record).map(element => String(element.id)) : [])
+    ]),
     layers: item => record(item) && Object.keys(item).length <= 48 &&
       Object.entries(item).every(([key, layer]) => layerKey(key) && record(layer) && validFields(layer, layerFields)),
     order: item => Array.isArray(item) && item.length <= 48 && item.every(layerKey),
