@@ -1,5 +1,11 @@
 # Cover and fixed-page design architecture
 
+## Current scope — alpha.5 preview candidate
+
+Verified pre-release baseline [`4a8abfb`](https://github.com/iqmath88/Math_press/commit/4a8abfb8a764ffaed0c451d3b4332a6db526e426): [CI 47905228171](https://github.com/iqmath88/Math_press/actions/runs/47905228171) and [CI 47905160466](https://github.com/iqmath88/Math_press/actions/runs/47905160466) completed successfully. Vercel reported success for that baseline; in-app identity of the new candidate is not yet verified.
+
+The scoped shared workspace and inspector are implemented; shared operational editing, direct group transforms, layer controls and independent group state are retained. Native storage/renderers and cover-only photo/motif/template capabilities intentionally remain adapter-specific. Built-in cover template layers are not freely duplicable/deletable. Physical touch and new-release CI acceptance remain pending. The earlier checkpoints below describe historical states, not current blockers.
+
 Reference PR #22, 18b7c4d. This checkpoint changes only design editing.
 
 | Area | MathCover at baseline | Fixed page at baseline | This revision |

@@ -1,3 +1,21 @@
+## Current acceptance — v0.9.0-alpha.5 preview candidate
+
+Verified pre-release baseline [`4a8abfb`](https://github.com/iqmath88/Math_press/commit/4a8abfb8a764ffaed0c451d3b4332a6db526e426): [CI 47905228171](https://github.com/iqmath88/Math_press/actions/runs/47905228171) and [CI 47905160466](https://github.com/iqmath88/Math_press/actions/runs/47905160466) completed successfully. Vercel reported success for that baseline; in-app identity of the new candidate is not yet verified.
+
+| Gate | State |
+| --- | --- |
+| Shared design workspace, inspector, layer/group operations | Implemented for supported native elements; automated baseline passed |
+| Chapter profiles, linked numbering and printed H2/H3 index | Implemented; baseline automated acceptance passed |
+| MathDoc 16 / MathPage 2 and upgrade safety | Unchanged in release commit; baseline CI passed |
+| iPad-size interface, independent scrolling and page-scoped guides | Baseline automated acceptance passed; physical-device approval pending |
+| Mixed PDF publishing | Baseline Chromium/WebKit CI passed; mixed A4 portrait scope retained |
+| Release commit CI and preview build identity | Pending |
+| Reported blank pages | No reproducible source fixture; not claimed resolved |
+| Long-document speed, memory, mixed paper sizes and advanced layout | Future independent phases; not claimed complete |
+| Production deployment | Not authorized; PR #22 remains draft |
+
+Historical checkpoints follow; their outstanding items reflect the state at the time of writing.
+
 # Premium Publishing Studio acceptance
 
 PR #20 stays in draft pending physical iPad approval.

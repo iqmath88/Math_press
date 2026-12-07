@@ -1,6 +1,10 @@
 # سجل تغييرات MathPress
 
-## Alpha.5 development checkpoint
+## v0.9.0-alpha.5 — Unified Professional Publishing Studio (preview)
+- Close the automated workspace and chapter publishing scope on verified baseline 4a8abfb (CI 47905228171 and 47905160466). Update the version for a new preview candidate; its own CI and physical iPad approval remain required.
+- Test page-scoped writing guides against rendered header/footer boundaries instead of the retired studio-margins selector.
+- Chapter publication metadata requires MathDoc 16; MathPage 2 remains unchanged. Earlier supported documents remain readable.
+- No production merge or deployment; long-document performance optimization is the next independent phase.
 - Constrain the iPad editing workspace, isolate sidebar scrolling, and stop writing guides at page boundaries.
 - Use a shared design workspace shell, resource and inspector rails, and context-sensitive layer and geometry sections.
 - Share the collapsible layer inspector across design studios and remove the duplicate cover layer list.

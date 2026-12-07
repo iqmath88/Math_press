@@ -1,3 +1,15 @@
+# Current handoff — v0.9.0-alpha.5 preview candidate
+
+Verified pre-release baseline [`4a8abfb`](https://github.com/iqmath88/Math_press/commit/4a8abfb8a764ffaed0c451d3b4332a6db526e426): [CI 47905228171](https://github.com/iqmath88/Math_press/actions/runs/47905228171) and [CI 47905160466](https://github.com/iqmath88/Math_press/actions/runs/47905160466) completed successfully. Vercel reported success for that baseline; in-app identity of the new candidate is not yet verified.
+
+- Package and lockfile version are advanced together; no application logic, schema, dependency or storage change in this release commit.
+- Shared DesignWorkspace, DesignInspector, layer and group commands, chapter publication profiles and configurable printed lesson index complete the scoped automated feature gates. Native cover-only tools remain available in their adapter; common storage or renderer replacement is not a gate.
+- MathDoc 16 maximum and MathPage 2 remain unchanged. The prior CI includes Chromium/WebKit and upgrade checks. The release commit needs its own CI result.
+- Keep PR #22 draft, PR #20 and #21 independent, and do not merge or publish production. Verify build identity and perform physical iPad approval, including sidebar scrolling, touch group handles, offline reopen and 600 DPI PDF. The reported blank pages have no reproducible source fixture yet.
+- Next independent phase after preview acceptance: benchmark identical flow and hybrid 10/50/100/200-page fixtures at 300 DPI, repeated median/P95, end-to-end timing, peak memory and size. No performance gain is claimed.
+
+The following sections are historical checkpoints, not current open gates.
+
 ## Editable covers and covered PDF export
 
 - Previous RC.7 SHA 3fd9095 failed the WebKit visual box check after padding. The update explicitly preserves NodeSelection on geometry commits. Keep the original acceptance test and check its result on the latest SHA.
