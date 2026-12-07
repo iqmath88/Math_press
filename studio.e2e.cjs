@@ -99,7 +99,34 @@ const samples = [
     assert.equal(await page.evaluate(() => window.getSelection().toString()), "نص ");
     await button("خصائص المستند").click();
     await page.getByLabel("حدود مساحة الكتابة").check();
-    assert.equal(await page.locator(".studio-margins").count(), 1);
+    // Writing guides are now rendered per physical editor page, not as one
+    // pseudo-element spanning the entire document.
+    await page.locator(".writing-guides").waitFor({ state: "attached" });
+    await page.waitForFunction(() => {
+      const guides = [...document.querySelectorAll(".writing-guides > span")];
+      const footers = [...document.querySelectorAll(".editor-source .tiptap > .pg-break > .pg-footer")];
+      return footers.length > 0 && guides.length === footers.length;
+    });
+    const guideGeometry = await page.evaluate(() => {
+      const guides = [...document.querySelectorAll(".writing-guides > span")].map(node => node.getBoundingClientRect());
+      const footers = [...document.querySelectorAll(".editor-source .tiptap > .pg-break > .pg-footer")].map(node => node.getBoundingClientRect());
+      const headers = [...document.querySelectorAll(".editor-source > .paper-header, .editor-source .tiptap > .pg-break > .pg-header")].map(node => node.getBoundingClientRect());
+      const gaps = [...document.querySelectorAll(".editor-source .pg-gap")].map(node => node.getBoundingClientRect());
+      return { count: guides.length, footerCount: footers.length, headerCount: headers.length,
+        aligned: guides.every((guide, index) => headers[index] && footers[index] &&
+          guide.height > 0 && guide.width > 0 &&
+          Math.abs(guide.top - headers[index].bottom) <= 2 &&
+          Math.abs(guide.bottom - footers[index].top) <= 2),
+        noGapOverlap: guides.every(guide => gaps.every(gap =>
+          guide.bottom <= gap.top + 1 || guide.top >= gap.bottom - 1)) };
+    });
+    assert.ok(guideGeometry.count > 0 && guideGeometry.count === guideGeometry.footerCount &&
+      guideGeometry.count === guideGeometry.headerCount && guideGeometry.aligned &&
+      guideGeometry.noGapOverlap, JSON.stringify(guideGeometry));
+    await page.getByLabel("حدود مساحة الكتابة").uncheck();
+    await page.locator(".writing-guides").waitFor({ state: "detached" });
+    await page.getByLabel("حدود مساحة الكتابة").check();
+    await page.locator(".writing-guides > span").first().waitFor({ state: "visible" });
     const paperColor = await page.locator(".paper").evaluate(node => getComputedStyle(node).backgroundColor);
     await button("التبديل إلى الوضع الداكن").click();
     assert.equal(await page.locator(".app-shell").getAttribute("data-theme"), "dark");
