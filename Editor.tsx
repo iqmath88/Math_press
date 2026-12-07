@@ -1,3 +1,4 @@
+import WritingGuides from "./WritingGuides";
 import { readChapterPublishing, type ChapterPublishing } from "./chapterPublishing";
 import { boxPaginationModes, continuationModes } from "./boxPagination";
 import { fixedPageRoles, isFixedPageRole, type FixedPageRole } from "./fixedPageRoles";
@@ -388,7 +389,11 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
       const css = getComputedStyle(stage);
       const availableWidth = stage.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
       const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
-      const availableHeight = viewportHeight - Math.max(0, stage.getBoundingClientRect().top) - 56;
+      const visibleHeight = Math.min(stage.clientHeight, viewportHeight - Math.max(0, stage.getBoundingClientRect().top));
+      const navigation = stage.querySelector(".page-navigation");
+      const navigationHeight = navigation ? navigation.getBoundingClientRect().height +
+        parseFloat(getComputedStyle(navigation).marginBlockEnd) : 0;
+      const availableHeight = visibleHeight - parseFloat(css.paddingTop) - parseFloat(css.paddingBottom) - navigationHeight;
       setFitZoom(Math.max(.2, Math.min(2, availableWidth / width, zoomMode === "page" ? availableHeight / height : 2)));
     };
     const observer = new ResizeObserver(fit);
@@ -401,7 +406,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
       window.removeEventListener("resize", fit);
       window.visualViewport?.removeEventListener("resize", fit);
     };
-  }, [zoomMode, landscape, paperWidth, paperHeight, printOptions]);
+  }, [zoomMode, landscape, paperWidth, paperHeight, printOptions, showPages, focusMode]);
 
   useEffect(() => {
     if (!editor) return;
@@ -851,7 +856,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
         </section>}
         mathTools={<MathTools editor={editor} onSource={openNewLatex} />}
         educationalTools={<>
-          <button type="button" className="primary-action" onClick={()=>{
+          <button type="button" className="primary-action ribbon-box-gallery" onClick={()=>{
             setProperties(false);
             setCreativeCollapsed(false);
             setShowCreative(true);
@@ -1154,7 +1159,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
         </nav>}
         <article ref={paperRef} className={`paper${printOptions ? " preview-paper" : ""}${printOptions?.economical ? " economical-paper" : ""}${printOptions?.grayscale ? " grayscale-paper" : ""}`}
           id="print-document" data-creative-design={doc.publishingIdentity ? "custom" : doc.creativeDesign} style={paperStyle}>
-          <div className={`editor-source${showMargins && !printOptions ? " studio-margins" : ""}`}>
+          <div className="editor-source">
             {doc.pageFurniture?.academic ? <AcademicBandView group="header" furniture={doc.pageFurniture} text={doc.headerText} title={doc.title} total={pageCount}/> :
             <div className="paper-header" aria-hidden="true" data-furniture-rule={doc.pageFurniture?.rule || undefined} data-furniture-preset={doc.pageFurniture?.preset?.startsWith("studio:") ? undefined : doc.pageFurniture?.preset} data-furniture-template={studioFurnitureTemplates(doc.pageFurniture?.preset)?.header}>
               <span className="furniture-lead" style={furnitureTextStyle(doc.pageFurniture?.typography?.headerLead)}>{doc.headerText}</span>
@@ -1168,6 +1173,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
             {!focusMode && !printOptions && currentLayout && Array.from({length:currentLayout.node.childCount-1},(_,index)=>
               <ColumnDivider key={index} index={index} editor={editor} node={currentLayout.node} position={currentLayout.pos} zoom={zoom}/>)}
           </div>
+          {showMargins && !focusMode && !printOptions && <WritingGuides editor={editor} paper={paperRef} zoom={zoom}/>}
           {!printOptions && doc.watermark && <div className="watermark-editor" aria-hidden="true" ref={watermarkRef}/>}
           {printOptions && <div className="mp-editor print-pages" />}
         </article>

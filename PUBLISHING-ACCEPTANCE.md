@@ -107,3 +107,7 @@ The fixed chapter cover stores an optional publication profile with header and f
 ### Shared design workspace validation
 
 The cover and fixed-page design adapters now mount the same toolbar, resource rail, canvas and contextual inspector layout. Browser acceptance checks the shared rails and exercises native text, MathLive, image and group commands in their supported formats. Validate the final CI run, artifacts and preview build before tagging alpha.5.
+
+### iPad properties panel correction
+
+The editing stage and its docked properties now scroll independently within the screen viewport. Writing guides are derived from each rendered header/footer pair and stop at visible page breaks. Regression coverage verifies expanded ribbon dimensions, sidebar scroll isolation, guide boundaries and the existing focus/zoom workflow in iPad-size touch emulation. The pagination algorithm and manual page breaks are unchanged. The reported blank pages could not be traced to a source document in this workspace.

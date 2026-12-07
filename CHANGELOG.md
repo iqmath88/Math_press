@@ -1,6 +1,7 @@
 # سجل تغييرات MathPress
 
 ## Alpha.5 development checkpoint
+- Constrain the iPad editing workspace, isolate sidebar scrolling, and stop writing guides at page boundaries.
 - Use a shared design workspace shell, resource and inspector rails, and context-sensitive layer and geometry sections.
 - Share the collapsible layer inspector across design studios and remove the duplicate cover layer list.
 - Add chapter-specific print headers, footers, theme and numbering, including inherited chapter settings and matching index labels.

@@ -1153,14 +1153,6 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
     border-radius: 12px;
   }
   .studio-properties p { margin: 0; }
-  .studio-margins::after {
-    content: "";
-    position: absolute;
-    inset: var(--pt) var(--pr) var(--pb) var(--pl);
-    border: 1px dashed #8095a8;
-    pointer-events: none;
-    z-index: 2;
-  }
   .app-shell .version { color: var(--studio-muted); border-color: var(--studio-rule); }
   .page-navigation button { min-inline-size: 72px; min-block-size: 50px; }
   .exam-outline { display: flex; align-items: center; gap: 6px; }
@@ -2901,4 +2893,89 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
   @media (pointer: coarse) {
     .design-workspace-section > summary { box-sizing: border-box; min-height: 44px; }
   }
+}
+
+@media screen {
+  /* Constrain the edit workspace, leaving preview/printing in normal flow. */
+  .app-shell:has(.editor-area .paper:not(.preview-paper)) {
+    block-size: 100dvh;
+    overflow: hidden;
+  }
+  .app-shell:has(.paper:not(.preview-paper)) .editor-area {
+    flex: 1 1 0;
+    min-block-size: 0;
+    overflow: hidden;
+  }
+  .publishing-workspace:has(.paper:not(.preview-paper)) {
+    overflow: hidden;
+  }
+  .publishing-workspace:has(.paper:not(.preview-paper)) > .page-stage {
+    overscroll-behavior: contain;
+    min-block-size: 0;
+    padding: clamp(8px, 1.5vw, 20px);
+  }
+  .publishing-workspace > :is(.contextual-design-panel,.studio-properties) {
+    position: relative;
+    inset: auto;
+    max-block-size: calc(100% - 16px);
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+  }
+  .publishing-workspace .contextual-design-heading { border-block-end: 1px solid var(--studio-rule); }
+  .publishing-workspace > .gallery-dock {
+    min-block-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .app-shell .gallery-dock .block-style-library {
+    position: relative;
+    inset: auto;
+    max-block-size: calc(100% - 16px);
+  }
+  .ribbon .ribbon-box-gallery {
+    flex: 0 0 auto;
+    inline-size: max-content;
+    max-inline-size: 100%;
+    min-block-size: 44px;
+    align-self: center;
+    padding: 4px 12px;
+    border-radius: 8px;
+  }
+  .writing-guides {
+    position: absolute;
+    inset: 0 var(--pr) 0 var(--pl);
+    z-index: 2;
+    pointer-events: none;
+  }
+  .writing-guides > span {
+    position: absolute;
+    inset-inline: 0;
+    box-sizing: border-box;
+    border: 1px dashed #8095a8;
+  }
+  .app-shell .page-stage.document-focus { padding: 4px; }
+  @media (max-width: 700px), (orientation: portrait) and (pointer: coarse) {
+    .publishing-workspace:has(> .contextual-design-panel, > .gallery-dock:not(:empty)) {
+      flex-flow: column nowrap;
+    }
+    .publishing-workspace > .contextual-design-panel {
+      flex: 0 1 auto;
+      align-self: stretch;
+      max-block-size: 24dvh;
+    }
+    .publishing-workspace > .gallery-dock { flex: 0 1 auto; max-block-size: 28dvh; }
+    .app-shell .gallery-dock .block-style-library { max-block-size: calc(28dvh - 16px); }
+    .publishing-workspace:has(> .contextual-design-panel, > .gallery-dock:not(:empty)) > .page-stage {
+      flex: 1 1 0;
+    }
+  }
+}
+@media screen and (pointer: coarse) {
+  .app-shell .rb-panel { max-block-size: min(27dvh, 180px); }
+  .app-shell .rb-panel :is(.rb-big,.tb-big,.ribbon-box-gallery) {
+    block-size: 48px;
+    min-block-size: 44px;
+    min-inline-size: 44px;
+  }
+  .app-shell .rb-panel :is(.rb-big,.tb-big) { padding-block: 3px; }
 }
