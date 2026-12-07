@@ -44,3 +44,5 @@ Pointer handles, independent group lock/visibility, complete inspector/workspace
 ## Direct visual group controls
 
 Both DesignCanvas instances use DesignGroupHandles with the shared geometry and pointer transaction hook. Corner and side grips preserve aspect ratio. The rotation grip uses the shown group center, and optional 15-degree snapping. The fixed-page and cover adapters both preview transient geometry and persist a completed gesture once. MathCover and MathPage keep group lock/visibility flags independent of member flags. Full inspector and workspace parity and chapter publishing remain open.
+
+Both inspectors use the same collapsible layer section and layer-order controls. The cover's redundant layer-button list has been removed. Fixed-page layer and element properties are now in one panel, and specialized controls remain available. Full workspace/template-gallery parity is still open.

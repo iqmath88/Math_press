@@ -1,4 +1,4 @@
-type DesignLayer = { id: string; label: string };
+type DesignLayer = { id: string; label: string; hidden?: boolean };
 
 export default function DesignLayerPicker({ layers, selected, selectedIds, onSelect, onToggle }: {
   layers: DesignLayer[];
@@ -11,7 +11,7 @@ export default function DesignLayerPicker({ layers, selected, selectedIds, onSel
     <select value={layers.some(layer => layer.id === selected) ? selected : ""}
       onChange={event => { if (event.target.value) onSelect(event.target.value); }}>
       <option value="" disabled>اختر عنصراً</option>
-      {layers.map(layer => <option key={layer.id} value={layer.id}>{layer.label}</option>)}
+      {layers.map(layer => <option key={layer.id} value={layer.id}>{layer.label}{layer.hidden ? " · مخفي" : ""}</option>)}
     </select>
   </label>
     {onToggle && <details>

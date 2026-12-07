@@ -31,3 +31,18 @@ export function DesignTextField({ label, value, onChange, multiline = false, max
       : <input maxLength={maxLength} value={value} onChange={event => onChange(event.target.value)}/>}
   </label>;
 }
+
+export function DesignLayerSection({ children, onReorder, canReorder }: {
+  children: ReactNode;
+  onReorder: (direction: -1 | 1) => void;
+  canReorder: (direction: -1 | 1) => boolean;
+}) {
+  return <details open className="design-layer-section">
+    <summary>الطبقات</summary>
+    {children}
+    <div className="cover-layer-actions">
+      <button type="button" disabled={!canReorder(1)} onClick={() => onReorder(1)}>تقديم الطبقة</button>
+      <button type="button" disabled={!canReorder(-1)} onClick={() => onReorder(-1)}>تأخير الطبقة</button>
+    </div>
+  </details>;
+}

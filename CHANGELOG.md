@@ -1,6 +1,7 @@
 # سجل تغييرات MathPress
 
 ## Alpha.5 development checkpoint
+- Share the collapsible layer inspector across design studios and remove the duplicate cover layer list.
 - Add chapter-specific print headers, footers, theme and numbering, including inherited chapter settings and matching index labels.
 - Add lesson entries and typography options to the printed index, and lesson and chapter-number fields to academic print furniture.
 - Restore the last document zoom or fit mode on reopen.

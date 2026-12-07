@@ -7,7 +7,7 @@ import { DesignViewTools, DesignWorkspace } from "./DesignWorkspace";
 import { useDesignSelection } from "./useDesignSelection";
 import { moveDesignSelection, pageDesignScene } from "./designScene";
 import { DesignCanvas } from "./DesignCanvas";
-import DesignInspector, { DesignTextField } from "./DesignInspector";
+import DesignInspector, { DesignLayerSection, DesignTextField } from "./DesignInspector";
 import { useDesignGesture } from "./useDesignGesture";
 import DesignLayerPicker from "./DesignLayerPicker";
 import { designHistory, initialDesignHistory, reorderDesignLayer } from "./designInteractions";
@@ -134,10 +134,15 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
         {groupCanvas.overlay}
       </DesignCanvas>
       {design.frames.length > 0 && <aside className="free-controls" aria-label="طبقات الصفحة">
-        <details open>
-          <summary>الطبقات</summary>
+        <DesignLayerSection canReorder={direction => !!frame && !groupMemberState(design.groups, frame.id)?.locked &&
+          !!design.frames[design.frames.indexOf(frame) + direction]} onReorder={direction => {
+          if (!frame) return;
+          const index = design.frames.indexOf(frame);
+          const frames = reorderDesignLayer(design.frames, index, index + direction);
+          if (frames) commit({ ...design, frames });
+        }}>
           <DesignLayerPicker selected={selected} onSelect={setSelected} selectedIds={selection.ids} onToggle={selection.toggle}
-            layers={scene.layers.map((item, index) => ({ id: item.id, label: `${labels[item.kind === "equation" ? "math" : item.kind === "shape" ? "shape" : "text"]} ${index + 1}` })).reverse()}/>
+            layers={scene.layers.map((item, index) => ({ id: item.id, hidden: item.hidden, label: `${labels[item.kind === "equation" ? "math" : item.kind === "shape" ? "shape" : "text"]} ${index + 1}` })).reverse()}/>
           <DesignGroupTools scene={scene} ids={selection.ids} select={ids => selection.setIds([...ids])}
             apply={groups => commit({ ...design, ...groupFields(groups) })}
             operations={group => ({
@@ -159,20 +164,13 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
             transform={applyGroupTransform}
             reorder={(group, forward) => commit({ ...design, frames: reorderDesignGroup(design.frames, item => item.id, group, forward) })}/>
           <DesignArrangementTools scene={scene} ids={selection.ids} apply={applyMove} options={{ margin: page.margin, round: true }}/>
-          {frame && !groupMemberState(design.groups, frame.id)?.locked && <div>{([1, -1] as const).map(direction => {
-            const index = design.frames.indexOf(frame);
-            return <button key={direction} type="button" disabled={!design.frames[index + direction]} onClick={() => {
-              const frames = reorderDesignLayer(design.frames, index, index + direction);
-              if (frames) commit({ ...design, frames });
-            }}>{direction === 1 ? "تقديم الطبقة" : "تأخير الطبقة"}</button>;
-          })}<button type="button" disabled={design.frames.length >= 80} onClick={() => {
+          {frame && !groupMemberState(design.groups, frame.id)?.locked && <button type="button" disabled={design.frames.length >= 80} onClick={() => {
             const copy = { ...frame, id: crypto.randomUUID() };
             commit({ ...design, frames: [...design.frames, placeFrame(copy, copy.x + 4, copy.y + 4)] });
             setSelected(copy.id);
-          }}>تكرار العنصر</button></div>}
-        </details>
-      </aside>}
-      {frame && !groupMemberState(design.groups, frame.id)?.locked && <aside className="free-controls" aria-label="خصائص العنصر">
+          }}>تكرار العنصر</button>}
+        </DesignLayerSection>
+      {frame && !groupMemberState(design.groups, frame.id)?.locked &&
         <DesignInspector label={labels[frame.kind]} fields={([
           ["width", "العرض (مم)", page.width], ["height", "الارتفاع (مم)", page.height]
         ] as const).map(([axis, label, maximum]) => ({
@@ -183,7 +181,7 @@ export default function FreeLayoutStudio({ initial = empty, onApply, onClose }: 
           label={frame.kind === "math" ? "مصدر LaTeX" : "نص الإطار"} value={frame.value}
           onChange={value => update({ ...frame, value })}/>}
         <button type="button" onClick={() => { const frames = design.frames.filter(item => item.id !== frame.id); commit({ ...design, frames, ...groupFields(withoutGroupMembers(design.groups ?? [], [frame.id]), frames) }); setSelected(undefined); }}>حذف العنصر</button>
-        </DesignInspector>
+        </DesignInspector>}
       </aside>}
     </DesignWorkspace>
   </main>;
