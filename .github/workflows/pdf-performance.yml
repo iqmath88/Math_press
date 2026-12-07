@@ -1,0 +1,46 @@
+name: MathPress PDF performance baseline
+on:
+  push:
+    branches: ['feature/high-speed-pdf-baseline']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        kind: [flow, hybrid]
+        pages: [10, 50, 100, 200]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright-core install --with-deps chromium
+      - run: sudo apt-get install -y poppler-utils
+      - name: Run repeated 300 DPI baseline
+        env:
+          MATHPRESS_EXPECT_BUILD: ${{ github.sha }}
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4174 --strictPort &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:4174/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl --fail --silent http://127.0.0.1:4174/ >/dev/null
+          node experiments/benchmarkPdfMatrix.cjs http://127.0.0.1:4174/ ${{ matrix.kind }} ${{ matrix.pages }} "$RUNNER_TEMP/pdf-baseline" 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pdf-baseline-${{ matrix.kind }}-${{ matrix.pages }}
+          path: ${{ runner.temp }}/pdf-baseline/
+          retention-days: 14

@@ -1,3 +1,15 @@
+# v0.9.0-alpha.5 High-Speed PDF baseline (pilot)
+
+Isolated branch from a76ac38, with no editor, raster engine, document schema or storage changes. The release PR stays separate. Run the new performance workflow on this branch; each of eight jobs exercises three cold-browser exports of the same deterministic fixture. The hybrid fixture uses a fixed chapter page every fifth sheet, with flow content between; these are synthetic fixtures, not a complete image-heavy real workbook. Exact page count, A4 dimensions, raster DPI, PDF SHA and aggregate image area are checked. Failure is recorded rather than silently omitted. No positional pixel/visual seam proof is implied.
+
+The existing benchmark now measures preview, dialog setup and render as one end-to-end interval and samples memory before preview through PDF readiness. Linux browser-tree RSS includes shared pages; sampled PSS apportions shared pages and is not an iPad or exact unique-memory measurement. Sampling overhead is included and must remain identical for comparisons. Report medians, raw samples and nearest-rank P95; three rounds are a pilot only. Increase repeats and compare baseline/candidate on the same host in alternating order before claiming improvements. Do not compare different hosted runners as a controlled A/B test.
+
+Run locally with a prebuilt preview, e.g. node experiments/benchmarkPdfMatrix.cjs http://127.0.0.1:4174/ hybrid 50 ./benchmark-output 3
+
+Targets at 300 DPI (end-to-end): 10 <4 s, 50 <15 s, 100 <30 s, 200 <75 s; memory reduction target 40% on a comparable measured metric. These are goals, not results. Preserve 600 DPI, visual quality and Preflight. No performance result has yet been measured for this pilot. WebKit and physical iPad require separate runs. No production deployment.
+
+Historical profiles follow.
+
 # Alpha.3 conversion profile
 
 Browser: Chromium on Linux, headless, 1440×1000. Reference: v0.6.1-rc.2. Compared the local alpha.2 build and alpha.3 on the same host. The elapsed benchmark opens the same Arabic fixture with explicit page breaks, alternates candidate order, warms up twice and measures the dollar-delimiter conversion 20 times per size. Time includes keyboard automation and waiting for the resulting math node.

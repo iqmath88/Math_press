@@ -23,6 +23,15 @@ assert.ok(url && fixture && Number.isInteger(pages) && pages > 0 && file,
     const importedTitle = JSON.parse(readFileSync(fixture, "utf8")).title;
     await page.waitForFunction(title => document.querySelector(".document-title-input")?.value === title, importedTitle);
     const prepareStart = performance.now();
+    const client=await page.context().newCDPSession(page); const base=(await client.send("Runtime.getHeapUsage")).usedSize;
+    let peak=base;
+    let peakTreeRss=0, peakTreePss=0, pssSamples=0;
+    const rootPid=server.process().pid;
+    const sampleMemory=()=>{if(platform()!=="linux")return;try{const rows=execFileSync("ps",["-eo","pid=,ppid=,rss="],{encoding:"utf8"}).trim().split("\n").map(l=>l.trim().split(/\s+/).map(Number));const ids=new Set([rootPid]);let changed=true;while(changed){changed=false;for(const [pid,ppid] of rows)if(ids.has(ppid)&&!ids.has(pid)){ids.add(pid);changed=true;}}peakTreeRss=Math.max(peakTreeRss,rows.filter(([pid])=>ids.has(pid)).reduce((sum,row)=>sum+row[2]*1024,0));let pss=0;for(const pid of ids){const match=readFileSync(`/proc/${pid}/smaps_rollup`,"utf8").match(/^Pss:\s+(\d+) kB/m);if(!match)return;pss+=Number(match[1])*1024;}peakTreePss=Math.max(peakTreePss,pss);pssSamples++;}catch{}};
+    sampleMemory();
+    const sampler=setInterval(()=>{void client.send("Runtime.getHeapUsage").then(data=>{peak=Math.max(peak,data.usedSize);}).catch(()=>{});},500);
+    const rssSampler=setInterval(sampleMemory,1000);
+    try {
     await page.getByRole("button", { name: "طباعة / PDF", exact: true }).click();
     const preview = page.getByRole("region", { name: "معاينة الطباعة" });
     await preview.getByText(pages + " صفحة A4", { exact: true }).waitFor({ timeout: 180_000 });
@@ -36,25 +45,19 @@ assert.ok(url && fixture && Number.isInteger(pages) && pages > 0 && file,
     if(includeCover) await coverOption.check();
     else if(await coverOption.count()) await coverOption.uncheck();
     const outputPages=pages+Number(includeCover);
-    const client=await page.context().newCDPSession(page); const base=(await client.send("Runtime.getHeapUsage")).usedSize;
-    let peak=base;
-    const sampler=setInterval(()=>{void client.send("Runtime.getHeapUsage").then(data=>{peak=Math.max(peak,data.usedSize);}).catch(()=>{}); },200);
-    const start=Date.now();
-    // Linux process-tree RSS: aggregate includes shared pages; not unique physical memory.
-    let peakTreeRss=0;
-    const rootPid=server.process().pid;
-    const sampleRss=()=>{if(platform()!=="linux")return;try{const rows=execFileSync("ps",["-eo","pid=,ppid=,rss="],{encoding:"utf8"}).trim().split("\n").map(l=>l.trim().split(/\s+/).map(Number));const ids=new Set([rootPid]);let changed=true;while(changed){changed=false;for(const [pid,ppid] of rows)if(ids.has(ppid)&&!ids.has(pid)){ids.add(pid);changed=true;}}peakTreeRss=Math.max(peakTreeRss,rows.filter(([pid])=>ids.has(pid)).reduce((sum,row)=>sum+row[2]*1024,0));}catch{}};
-    sampleRss();const rssSampler=setInterval(sampleRss,500);
-    try {
+    const start=performance.now();
       await dialog.getByRole("button",{name:"إنشاء PDF"}).click();
       const link=dialog.getByRole("link",{name:"تنزيل PDF"});
       await link.or(dialog.getByRole("alert")).first().waitFor({timeout});
       assert.deepEqual(await dialog.getByRole("alert").allTextContents(),[]);
-      const renderMs=Date.now()-start;
+      const renderMs=performance.now()-start;
+      const totalReadyMs=performance.now()-prepareStart;
+      clearInterval(sampler);clearInterval(rssSampler);
       const download=page.waitForEvent("download");await link.click();
       await (await download).saveAs(file);
       assert.match(execFileSync("pdfinfo",[file],{encoding:"utf8"}),new RegExp("^Pages:\\s+" + outputPages + "$", "m"));
       const pdf=await PDFDocument.load(require("node:fs").readFileSync(file));
+      if(process.env.MATHPRESS_EXPECT_BUILD)assert.ok(pdf.getSubject()?.includes('Git Commit SHA: '+process.env.MATHPRESS_EXPECT_BUILD),'unexpected PDF build identity');
       assert.equal(pdf.getPageCount(),outputPages);
       for(const p of pdf.getPages()){assert.ok(Math.abs(p.getWidth()-210/25.4*72)<.5);assert.ok(Math.abs(p.getHeight()-297/25.4*72)<.5);}
       const rows=execFileSync("pdfimages",["-list",file],{encoding:"utf8"}).split("\n").map(l=>l.trim().split(/\s+/)).filter(r=>/^\d+$/.test(r[0])&&r[2]==="image");
@@ -67,7 +70,7 @@ assert.ok(url && fixture && Number.isInteger(pages) && pages > 0 && file,
         assert.ok(area>=w*h*.999,"insufficient image area on page "+p);
         assert.ok(area<=w*h*1.15,"unexpected raster overlap on page "+p);
       }
-      const report={pages,outputPages,includeCover,dpi,previewMs,renderMs,totalReadyMs:previewMs+renderMs,timings:await page.evaluate(()=>window.benchmarkPdfTimings),bytes:statSync(file).size,sampledJsHeapBytes:{base,peak},sampledBrowserTreeRssBytes:platform()==="linux"?peakTreeRss:null,host:{platform:platform(),arch:arch(),ramBytes:totalmem(),cpu:cpus()[0]?.model},browser:browser.version(),validation:"page dimensions, image count, effective DPI, aggregate image area; not positional coverage or visual seam proof"};
+      const report={pages,outputPages,includeCover,dpi,previewMs,renderMs,totalReadyMs,dialogSetupMs:totalReadyMs-previewMs-renderMs,timings:await page.evaluate(()=>window.benchmarkPdfTimings),pdfSubject:pdf.getSubject(),bytes:statSync(file).size,sampledJsHeapBytes:{base,peak},sampledBrowserTreeRssBytes:platform()==="linux"?peakTreeRss:null,sampledBrowserTreePssBytes:pssSamples?peakTreePss:null,pssSamples,host:{platform:platform(),arch:arch(),ramBytes:totalmem(),cpu:cpus()[0]?.model},browser:browser.version(),validation:"page dimensions, image count, effective DPI, aggregate image area; not positional coverage or visual seam proof"};
       console.log(JSON.stringify(report));
       require("node:fs").writeFileSync(file+".json",JSON.stringify(report,null,2));
     } finally {clearInterval(sampler);clearInterval(rssSampler);}
