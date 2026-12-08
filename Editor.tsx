@@ -1,4 +1,4 @@
-import {layoutPresets} from "./layoutStudio";
+import {layoutPresets,normalizeLayoutWidths,defaultLayoutWidths,resizeLayoutBoundary} from "./layoutStudio";
 import {premiumBox,boxPalettes} from "./boxStudio";
 import { pageFrameUrl } from "./pageFrame";
 import { Palette } from "lucide-react";
@@ -450,6 +450,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
   const findBlock = (outermost = false) => educationalBlock(editor.state.selection, outermost);
   const selected = findBlock();
   const currentLayout=(()=>{const {$from}=editor.state.selection;for(let d=$from.depth;d>0;d--)if($from.node(d).type.name==="columns")return {node:$from.node(d),pos:$from.before(d)};return null;})();
+  const layoutWidths=currentLayout?(normalizeLayoutWidths(currentLayout.node.attrs.widths,currentLayout.node.childCount)??defaultLayoutWidths(currentLayout.node.attrs.layout,currentLayout.node.childCount)):[];
   const updateLayout=(attrs:Record<string,unknown>)=>{if(!currentLayout)return;editor.view.dispatch(editor.state.tr.setNodeMarkup(currentLayout.pos,undefined,{...currentLayout.node.attrs,...attrs}));};
 
   const mediaSelected = isMediaSelection(editor.state.selection);
@@ -635,10 +636,14 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
       {showStyles && <StyleManager key={doc.id} overrides={doc.educationalStyles ?? []}
         onChange={onStyles} onApply={id => applyEducationalStyle(editor, id)} onClose={() => setShowStyles(false)} />}
       {!focusMode&&!printOptions&&currentLayout&&<section className="layout-studio-controls no-print" aria-label="خصائص توزيع المحتوى">
-        <strong>Layout Studio</strong><label>نسبة الأعمدة <select value={currentLayout.node.attrs.layout} onChange={e=>updateLayout({layout:e.target.value})}>{layoutPresets.filter(p=>p.weights.length===currentLayout.node.childCount).map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
+        <strong>Layout Studio</strong><label>نسبة الأعمدة <select value={currentLayout.node.attrs.layout} onChange={e=>updateLayout({layout:e.target.value,widths:null})}>{layoutPresets.filter(p=>p.weights.length===currentLayout.node.childCount).map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
         <label>الفاصل (px) <input type="number" min={0} max={24} value={currentLayout.node.attrs.gap} onChange={e=>{const n=e.target.valueAsNumber;if(Number.isFinite(n))updateLayout({gap:Math.min(24,Math.max(0,n))});}}/></label>
         <label><input type="checkbox" checked={currentLayout.node.attrs.separator} onChange={e=>updateLayout({separator:e.target.checked})}/> خط بين الأعمدة</label>
-        <label>المحاذاة <select value={currentLayout.node.attrs.align} onChange={e=>updateLayout({align:e.target.value})}><option value="start">أعلى</option><option value="center">وسط</option></select></label>
+        <label>المحاذاة <select value={currentLayout.node.attrs.align} onChange={e=>updateLayout({align:e.target.value})}><option value="start">أعلى</option><option value="center">وسط</option><option value="end">أسفل</option><option value="stretch">تمدد</option></select></label>
+        <label><input type="checkbox" checked={currentLayout.node.attrs.equalHeight===true} onChange={e=>updateLayout({equalHeight:e.target.checked})}/> توحيد ارتفاع البطاقات المفردة</label>
+        <button type="button" onClick={()=>updateLayout({widths:defaultLayoutWidths("equal",currentLayout.node.childCount)})}>تساوي العرض</button>
+        <button type="button" onClick={()=>updateLayout({widths:null})}>استعادة النسب الأصلية</button>
+        <div className="layout-width-editor" dir="rtl" aria-label="تعديل نسب الأعمدة">{layoutWidths.map((w,i)=><span key={i}>عمود {i+1}: {w}%</span>)}{layoutWidths.slice(0,-1).map((w,i)=><label key={i}>فاصل {i+1}<input type="range" min={15} max={w+layoutWidths[i+1]-15} value={w} aria-label={`عرض العمود ${i+1}`} onChange={e=>updateLayout({widths:resizeLayoutBoundary(layoutWidths,i,Number(e.target.value)-w)})}/></label>)}</div>
         {currentLayout.node.attrs.layout==="mind-map"&&<>
           <label>لون الروابط <input type="color" value={currentLayout.node.attrs.connectorColor??"#a58e54"} onChange={e=>updateLayout({connectorColor:e.target.value})}/></label>
           <label>سماكة الروابط <select value={currentLayout.node.attrs.connectorWidth} onChange={e=>updateLayout({connectorWidth:Number(e.target.value)})}>{[1,2,3].map(n=><option key={n} value={n}>{n} px</option>)}</select></label>
