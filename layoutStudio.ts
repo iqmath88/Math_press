@@ -20,3 +20,20 @@ export function createLayout(preset:string="equal"):JSONContent{
 export function flattenLayout(node:JSONContent):JSONContent[]{
  return (node.content??[]).flatMap(c=>c.content??[]);
 }
+
+/** Integer percentages, minimum 15% per column. Keep the sum exactly 100. */
+export function normalizeLayoutWidths(value:unknown,count:number):number[]|null{
+ if((count!==2&&count!==3)||!Array.isArray(value)||value.length!==count||
+ value.some(v=>typeof v!=="number"||!Number.isFinite(v)||v<15||v>85))return null;
+ const rounded=value.map(v=>Math.round(v));
+ return rounded.reduce((a,b)=>a+b,0)===100?rounded:null;
+}
+export function defaultLayoutWidths(preset:unknown,count:number):number[]{
+ const weights=layoutWeights(preset,count);const sum=weights.reduce((a,b)=>a+b,0);
+ const result=weights.map(w=>Math.round(w/sum*100));result[count-1]+=100-result.reduce((a,b)=>a+b,0);return result;
+}
+export function resizeLayoutBoundary(widths:number[],boundary:number,delta:number):number[]{
+ const valid=normalizeLayoutWidths(widths,widths.length);if(!valid||!Number.isInteger(boundary)||boundary<0||boundary>=valid.length-1||!Number.isFinite(delta))return widths.slice();
+ const change=Math.max(15-valid[boundary],Math.min(valid[boundary+1]-15,Math.round(delta)));
+ valid[boundary]+=change;valid[boundary+1]-=change;return valid;
+}
