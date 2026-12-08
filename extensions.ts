@@ -135,7 +135,7 @@ const Column = Node.create({
 /** كتلة بعمودين متجاورين (مناسبة لأوراق العمل: مسائل قصيرة متشابهة). لا تُقسَّم بين صفحتين. */
 const Columns = Node.create({
   name: "columns",
-  group: "layoutBlock",
+  group: "layoutBlock compositionBlock",
   content: "column{2,3}",
   addAttributes(){return {
     layout:{default:"equal",parseHTML:el=>layoutPresets.some(p=>p.id===el.dataset.layoutPreset)?el.dataset.layoutPreset:"equal",renderHTML:attrs=>({"data-layout-preset":layoutPresets.some(p=>p.id===attrs.layout)?attrs.layout:"equal"})},
