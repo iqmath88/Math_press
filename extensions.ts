@@ -1,6 +1,6 @@
 import {BoxNumbering} from "./boxNumbering";
 import {WordShortcuts} from "./wordShortcuts";
-import {createLayout,layoutPresets,layoutGap} from "./layoutStudio";
+import {createLayout,layoutPresets,layoutGap,normalizeLayoutWidths} from "./layoutStudio";
 import { Extension, Node, mergeAttributes } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
@@ -141,20 +141,24 @@ const Columns = Node.create({
   content: "column{2,3}",
   addAttributes(){return {
     layout:{default:"equal",parseHTML:el=>layoutPresets.some(p=>p.id===el.dataset.layoutPreset)?el.dataset.layoutPreset:"equal",renderHTML:attrs=>({"data-layout-preset":layoutPresets.some(p=>p.id===attrs.layout)?attrs.layout:"equal"})},
+    widths:{default:null,parseHTML:el=>{try{const v=JSON.parse(el.dataset.layoutWidths??"null");return normalizeLayoutWidths(v,el.children.length);}catch{return null;}},renderHTML:()=>({})},
+    equalHeight:{default:false,parseHTML:el=>el.dataset.layoutEqualHeight==="true",renderHTML:attrs=>({"data-layout-equal-height":attrs.equalHeight===true?"true":"false"})},
     connectorColor:{default:null,parseHTML:el=>el.dataset.connectorColor??null,renderHTML:attrs=>typeof attrs.connectorColor==="string"&&/^#[0-9a-f]{6}$/i.test(attrs.connectorColor)?{"data-connector-color":attrs.connectorColor,style:`--connector-color:${attrs.connectorColor}`}:{}},
     connectorWidth:{default:1,parseHTML:el=>Number(el.dataset.connectorWidth??1),renderHTML:attrs=>{const n=[1,2,3].includes(attrs.connectorWidth)?attrs.connectorWidth:1;return {"data-connector-width":n,style:`--connector-width:${n}px`};}},
     connectorStyle:{default:"solid",parseHTML:el=>el.dataset.connectorStyle==="dashed"?"dashed":el.dataset.connectorStyle==="none"?"none":"solid",renderHTML:attrs=>({"data-connector-style":["solid","dashed","none"].includes(attrs.connectorStyle)?attrs.connectorStyle:"solid"})},
     gap:{default:12,parseHTML:el=>layoutGap(Number(el.dataset.layoutGap??12)),renderHTML:attrs=>({"data-layout-gap":layoutGap(attrs.gap),style:`--layout-gap:${layoutGap(attrs.gap)}px`})},
     separator:{default:false,parseHTML:el=>el.dataset.layoutSeparator==="true",renderHTML:attrs=>({"data-layout-separator":attrs.separator===true?"true":"false"})},
-    align:{default:"start",parseHTML:el=>el.dataset.layoutAlign==="center"?"center":"start",renderHTML:attrs=>({"data-layout-align":attrs.align==="center"?"center":"start"})}
+    align:{default:"start",parseHTML:el=>["center","end","stretch"].includes(el.dataset.layoutAlign??"")?el.dataset.layoutAlign:"start",renderHTML:attrs=>({"data-layout-align":["center","end","stretch"].includes(attrs.align)?attrs.align:"start"})}
   };},
   isolating: true,
   defining: true,
   parseHTML() {
     return [{ tag: "div[data-columns]" }];
   },
-  renderHTML({ HTMLAttributes }) {
-    return ["div", mergeAttributes(HTMLAttributes, { "data-columns": "", class: "columns-block" }), 0];
+  renderHTML({ node, HTMLAttributes }) {
+    const widths=normalizeLayoutWidths(node.attrs.widths,node.childCount);
+    const custom=widths?{"data-layout-widths":JSON.stringify(widths),style:`--layout-tracks:${widths.map(w=>`minmax(0,${w}fr)`).join(" ")}`} : {};
+    return ["div", mergeAttributes(HTMLAttributes, { "data-columns": "", class: "columns-block" },custom), 0];
   },
   addCommands() {
     return {
