@@ -1,3 +1,4 @@
+import {compositionPresets,createComposition} from "./compositionStudio";
 import {layoutPresets} from "./layoutStudio";
 import { Save } from "lucide-react";
 import QuickCommands, { type QuickCommand } from "./QuickCommands";
@@ -403,6 +404,7 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
               <Big label="إدراج صورة" text="صورة" onClick={() => fileRef.current?.click()}><ImagePlus size={24} /></Big>
 
             </Group>
+            <Group title="Visual Composition Studio"><select aria-label="قوالب التركيب البصري" value="" onChange={e=>{if(e.target.value&&!chain().insertContent(createComposition(e.target.value)).run())onError("تعذر الإدراج في هذا الموضع.");}}><option value="">إدراج تركيب بصري…</option>{compositionPresets.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></Group>
             <Group title="تخطيط">
               <Big label="كتلة بعمودين" text="عمودان" onClick={() => chain().insertColumns().run()}><Columns2 size={24} /></Big>
               <select aria-label="قوالب Layout Studio" value="" onChange={e=>{if(e.target.value)chain().insertColumns(e.target.value).run();}}><option value="">Layout Studio · توزيع المحتوى</option>{layoutPresets.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select>
