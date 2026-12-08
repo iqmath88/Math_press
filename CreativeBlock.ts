@@ -4,11 +4,12 @@ import { blockMark, blockLabel, blockFonts, blockFrames } from "./creativeDesign
 export const CreativeBlock = Node.create({
   name: "educationBlock",
   group: "block",
-  content: "block+",
+  content: "(block|compositionBlock)+",
   defining: true,
   isolating: true,
   addAttributes() {
     return {
+      compositionRole:{default:null,parseHTML:el=>el.dataset.compositionRole??null,renderHTML:attrs=>["container","map-center","map-card","panel"].includes(attrs.compositionRole)?{"data-composition-role":attrs.compositionRole}:{}},
       exampleRole:{default:null,parseHTML:el=>el.dataset.exampleRole??null,renderHTML:attrs=>["root","question","given","required","solution","step","result","note"].includes(attrs.exampleRole)?{"data-example-role":attrs.exampleRole}:{}},
       examplePalette:{default:null,parseHTML:el=>el.dataset.examplePalette??null,renderHTML:attrs=>["royal","emerald","burgundy","ivory","math","economy"].includes(attrs.examplePalette)?{"data-example-palette":attrs.examplePalette}:{}},
       headingColor: {default:null,parseHTML:el=>el.dataset.boxHeadingColor??null,renderHTML:attrs=>typeof attrs.headingColor==="string"&&/^#[0-9a-f]{6}$/i.test(attrs.headingColor)?{"data-box-heading-color":attrs.headingColor,style:`--box-heading:${attrs.headingColor}`}:{ }},
