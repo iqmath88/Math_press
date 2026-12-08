@@ -639,6 +639,11 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
         <label>الفاصل (px) <input type="number" min={0} max={24} value={currentLayout.node.attrs.gap} onChange={e=>{const n=e.target.valueAsNumber;if(Number.isFinite(n))updateLayout({gap:Math.min(24,Math.max(0,n))});}}/></label>
         <label><input type="checkbox" checked={currentLayout.node.attrs.separator} onChange={e=>updateLayout({separator:e.target.checked})}/> خط بين الأعمدة</label>
         <label>المحاذاة <select value={currentLayout.node.attrs.align} onChange={e=>updateLayout({align:e.target.value})}><option value="start">أعلى</option><option value="center">وسط</option></select></label>
+        {currentLayout.node.attrs.layout==="mind-map"&&<>
+          <label>لون الروابط <input type="color" value={currentLayout.node.attrs.connectorColor??"#a58e54"} onChange={e=>updateLayout({connectorColor:e.target.value})}/></label>
+          <label>سماكة الروابط <select value={currentLayout.node.attrs.connectorWidth} onChange={e=>updateLayout({connectorWidth:Number(e.target.value)})}>{[1,2,3].map(n=><option key={n} value={n}>{n} px</option>)}</select></label>
+          <label>نوع الروابط <select value={currentLayout.node.attrs.connectorStyle} onChange={e=>updateLayout({connectorStyle:e.target.value})}><option value="solid">متصل</option><option value="dashed">متقطع</option><option value="none">بدون روابط</option></select></label>
+        </>}
         <button type="button" onClick={()=>editor.chain().focus().unwrapColumns().run()}>فك التخطيط دون حذف المحتوى</button>
       </section>}
       {!focusMode && !printOptions && (showCreative || selected || mediaSelected || showBoxGallery) && <section className="creative-tools no-print" aria-label="أدوات Creative Studio">
