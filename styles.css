@@ -2327,3 +2327,13 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
 .columns-block[data-layout-preset="mind-map"][data-connector-style="none"] > .col > .creative-block::before,
 .columns-block[data-layout-preset="mind-map"][data-connector-style="none"] > .col > .creative-block::after {border-color:transparent;}
 .economical-paper .print-sheet .columns-block[data-layout-preset="mind-map"] {--map-line:#555;}
+
+/* Alignment Studio 1.2: use identical tracks in editor and print. */
+.columns-block[data-layout-widths][data-layout-preset]{grid-template-columns:var(--layout-tracks);}
+.columns-block[data-layout-align="end"]{align-items:end;}
+.columns-block[data-layout-align="stretch"],.columns-block[data-layout-equal-height="true"]{align-items:stretch;}
+.columns-block[data-layout-equal-height="true"] > .col:has(> .creative-block:only-child){display:flex;flex-direction:column;align-self:stretch;}
+.columns-block[data-layout-equal-height="true"] > .col > .creative-block:only-child{flex:1 1 auto;min-height:0;}
+.layout-width-editor{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:.85em;}
+.layout-width-editor input[type="range"]{width:110px;min-height:32px;touch-action:pan-y;}
+@media(pointer:coarse){.layout-width-editor input[type="range"]{min-height:44px;width:130px;}}
