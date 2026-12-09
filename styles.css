@@ -2366,3 +2366,13 @@ table[data-studio-table] :is(td,th)[data-cell-align="end"]{text-align:end;}
 .pg-footer-num[data-number-style="academic"] { border-radius:3px; background-color:var(--furniture-ink,#193c6b); color:white; border-color:var(--furniture-ink,#193c6b); }
 .economical-paper .pg-footer-num[data-number-style] { background-image:none; background-color:transparent; color:#161616; border-color:#555; }
 .pg-footer-num:empty { display:none; }
+
+/* Chapter Design Studio: print-safe typography for opt-in premium blocks. */
+.creative-block[data-box-appearance="premium"][data-education-block="chapter"] > .creative-block-content > h1 {
+ text-align:center; font-size:1.65em; line-height:1.35; margin-block:.55em .45em; color:var(--block-accent,#193c6b);
+}
+.creative-block[data-box-appearance="premium"][data-education-block="lesson"] > .creative-block-content > h2,
+.creative-block[data-box-appearance="premium"][data-education-block="subtitle"] > .creative-block-content > h2 {
+ font-size:1.25em; line-height:1.4; margin-block:.15em; color:var(--block-accent,#193c6b);
+}
+.economical-paper .creative-block[data-box-appearance="premium"]:is([data-education-block="chapter"],[data-education-block="lesson"],[data-education-block="subtitle"]) > .creative-block-content > :is(h1,h2) {color:#161616;}

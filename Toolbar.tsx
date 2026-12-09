@@ -1,3 +1,4 @@
+import {chapterPresets,createChapterDesign} from "./chapterStudio";
 import {createStudioTable,tableThemes,tableTemplates} from "./tableStudio";
 import {compositionPresets,createComposition} from "./compositionStudio";
 import {layoutPresets} from "./layoutStudio";
@@ -406,6 +407,7 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
               <Big label="إدراج صورة" text="صورة" onClick={() => fileRef.current?.click()}><ImagePlus size={24} /></Big>
 
             </Group>
+            <Group title="Chapter Design Studio"><select aria-label="قوالب تصميم الفصول" value="" onChange={e=>{if(e.target.value&&!chain().insertContent(createChapterDesign(e.target.value)).run())onError("تعذر إدراج تصميم الفصل في هذا الموضع.");}}><option value="">تصميم الفصول والدروس…</option>{chapterPresets.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></Group>
             <Group title="Visual Composition Studio"><select aria-label="قوالب التركيب البصري" value="" onChange={e=>{if(e.target.value&&!chain().insertContent(createComposition(e.target.value)).run())onError("تعذر الإدراج في هذا الموضع.");}}><option value="">إدراج تركيب بصري…</option>{compositionPresets.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></Group>
             <Group title="تخطيط">
               <Big label="كتلة بعمودين" text="عمودان" onClick={() => chain().insertColumns().run()}><Columns2 size={24} /></Big>
