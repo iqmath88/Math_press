@@ -1,3 +1,4 @@
+import {tableThemeVariables,tableThemes} from "./tableStudio";
 import {BoxNumbering} from "./boxNumbering";
 import {WordShortcuts} from "./wordShortcuts";
 import {createLayout,layoutPresets,layoutGap,normalizeLayoutWidths} from "./layoutStudio";
@@ -200,7 +201,15 @@ const TrailingParagraph = Extension.create({
   }
 });
 
+const StudioTable=Table.extend({addAttributes(){return {...this.parent?.(),
+ studioTheme:{default:null,parseHTML:el=>tableThemes.some(t=>t.id===el.dataset.studioTable)?el.dataset.studioTable:null,renderHTML:attrs=>tableThemeVariables(attrs.studioTheme)},
+ studioStripe:{default:true,parseHTML:el=>el.dataset.tableStripe!=="false",renderHTML:attrs=>({"data-table-stripe":attrs.studioStripe===false?"false":"true"})},
+ studioDensity:{default:"compact",parseHTML:el=>el.dataset.tableDensity==="comfortable"?"comfortable":"compact",renderHTML:attrs=>({"data-table-density":attrs.studioDensity==="comfortable"?"comfortable":"compact"})},
+ studioBorder:{default:"grid",parseHTML:el=>["horizontal","outline","none"].includes(el.dataset.tableBorder??"")?el.dataset.tableBorder:"grid",renderHTML:attrs=>({"data-table-border":["horizontal","outline","none"].includes(attrs.studioBorder)?attrs.studioBorder:"grid"})}
+};}});
 const tableCellDesign = {
+  ink:{default:null,parseHTML:(el:HTMLElement)=>el.dataset.cellInk??null,renderHTML:(attrs:Record<string,unknown>)=>typeof attrs.ink==="string"&&/^#[0-9a-f]{6}$/i.test(attrs.ink)?{"data-cell-ink":attrs.ink,style:`color:${attrs.ink}`}:{}},
+  borderWeight:{default:null,parseHTML:(el:HTMLElement)=>el.dataset.cellBorderWeight?Number(el.dataset.cellBorderWeight):null,renderHTML:(attrs:Record<string,unknown>)=>[0,1,2,3].includes(Number(attrs.borderWeight))&&attrs.borderWeight!==null?{"data-cell-border-weight":attrs.borderWeight,style:`border-width:${Number(attrs.borderWeight)}px`}:{}},
   fill: {
     default:null, parseHTML:(el:HTMLElement)=>el.dataset.cellFill ?? null,
     renderHTML:(attrs:Record<string,unknown>)=>typeof attrs.fill==="string" && /^#[0-9a-f]{6}$/i.test(attrs.fill)
@@ -234,9 +243,9 @@ export function buildExtensions() {
     Direction,
     StudioShape,
     StudioImage.configure({ inline: false, allowBase64: true }),
-    Table.configure({ resizable: false }),
+    StudioTable.configure({ resizable: false }),
     TableRow,
-    TableHeader,
+    TableHeader.extend({addAttributes(){return {...this.parent?.(),...tableCellDesign};}}),
     TableCell.extend({addAttributes(){return {...this.parent?.(),...tableCellDesign};}}),
     Placeholder.configure({ placeholder: "ابدأ الكتابة هنا…" }),
     MathInline,
