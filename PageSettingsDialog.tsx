@@ -2,7 +2,7 @@ import PublishingProfiles from "./PublishingProfiles";
 import { publishingSettings, type PublishingSettings } from "./publishingProfiles";
 import { defaultPageFrame, frameKinds, frameSafeInset, pageFrameUrl, decorationThemes } from "./pageFrame";
 import { westernDigits } from "./numerals";
-import {defaultFurniture,readPageFurniture,furniturePresets} from "./pageFurniture";
+import {defaultFurniture,readPageFurniture,furniturePresets,numberStyles,pageNumber} from "./pageFurniture";
 import WatermarkSettings from "./WatermarkSettings";
 import {readWatermark} from "./watermark";
 import { useEffect, useRef, useState } from "react";
@@ -208,6 +208,10 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
           <label>وسط التذييل <input maxLength={140} value={furniture?.footerCenter ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,footerCenter:westernDigits(e.target.value)})}/></label>
           <label>النص المقابل في الرأس <input maxLength={140} value={furniture?.headerEnd ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,headerEnd:westernDigits(e.target.value)})}/></label>
           <label>النص المقابل في التذييل <input maxLength={140} value={furniture?.footerEnd ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,footerEnd:westernDigits(e.target.value)})}/></label>
+          <label>شكل رقم الصفحة <select aria-label="شكل رقم الصفحة" value={furniture?.numberStyle ?? "classic"} onChange={e=>{const style=numberStyles.find(item=>item[0]===e.target.value);if(style)setFurniture({...defaultFurniture,...furniture,numberStyle:style[0]});}}>
+            {numberStyles.map(([id,label])=><option key={id} value={id}>{label}</option>)}
+          </select></label>
+          <div className="furniture-sample" data-furniture-preset={furniture?.preset}><span className="pg-footer-num" data-number-style={furniture?.numberStyle ?? "classic"}>{pageNumber(1,12,furniture)}</span></div>
           <label>بداية ترقيم الصفحات <input type="number" min="1" max="9999" value={furniture?.numberStart ?? 1}
             onChange={e=>{if(Number.isInteger(e.target.valueAsNumber)) setFurniture({...defaultFurniture,...furniture,numberStart:Math.max(1,Math.min(9999,e.target.valueAsNumber))});}} /></label>
           {doc.pageFurniture?.arabicDigits && <label><input type="checkbox" checked={furniture?.arabicDigits ?? false}
@@ -222,7 +226,7 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
           <div className="page-design-sample" aria-label="معاينة الإطار والعلامة المائية والهوامش"
             style={{aspectRatio: `${previewWidth} / ${previewHeight}`, backgroundImage: [frame && pageFrameUrl(frame, previewWidth, previewHeight), background && `url("${background}")`].filter(Boolean).join(", ") || undefined}}>
             <div className="page-design-safe" style={{borderColor: guides ? undefined : "transparent", top:`${(t ?? m.top)/previewHeight*100}%`,bottom:`${(b ?? m.bottom)/previewHeight*100}%`,left:`${(l ?? m.left)/previewWidth*100}%`,right:`${(r ?? m.right)/previewWidth*100}%`}}>
-              <small>{header}</small>{guides && <span>مساحة الكتابة</span>}<small>{footer} {numbers ? "1" : ""}</small>
+              <small>{header}</small>{guides && <span>مساحة الكتابة</span>}<small>{footer} {numbers && <span className="pg-footer-num" data-number-style={furniture?.numberStyle ?? "classic"}>{pageNumber(1,12,furniture)}</span>}</small>
               {watermark?.value && <div className="page-design-watermark-control" style={{width:watermark.kind==="image"?`${watermark.size}%`:"90%",top:watermark.position==="top"?"16%":watermark.position==="bottom"?"84%":"50%"}}>
                 <div className="page-design-watermark-art" style={{opacity:watermark.opacity,transform:`rotate(${watermark.rotation}deg)`,color:watermark.color,fontSize:watermark.kind==="text"?`${watermark.size*.32}px`:undefined}}>
                   {watermark.kind === "image" ? <img src={watermark.value} alt="" draggable={false}/> : watermark.value}

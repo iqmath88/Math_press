@@ -1,4 +1,4 @@
-import {applyFurniture,pageNumber,type PageFurniture} from "./pageFurniture";
+import {applyFurniture,renderPageNumber,type PageFurniture} from "./pageFurniture";
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
@@ -55,7 +55,7 @@ function buildBreak(
   const foot = el("div", "pg-footer", mb);
   applyFurniture(foot,footer,layout.furniture?.footerEnd,layout.furniture?.rule,layout.furniture?.footerCenter,layout.furniture?.preset);
   const right = el("span", "pg-footer-num");
-  right.textContent = layout.showPageNumbers ? pageNumber(page,total,layout.furniture) : "";
+  renderPageNumber(right,page,total,layout.furniture,layout.showPageNumbers);
   foot.append(right);
   root.appendChild(foot);
 

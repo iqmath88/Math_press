@@ -2354,3 +2354,15 @@ table[data-studio-table] :is(td,th)[data-cell-align="center"]{text-align:center;
 table[data-studio-table] :is(td,th)[data-cell-align="start"]{text-align:start;}
 table[data-studio-table] :is(td,th)[data-cell-align="end"]{text-align:end;}
 .economical-paper .print-sheet table[data-studio-table] :is(th,td){background:white!important;color:#222!important;border-color:#555!important;}
+
+/* Page Decoration Studio: shared editor/print page-number styles. */
+.pg-footer-num:is([data-number-style="diamond"],[data-number-style="circle"],[data-number-style="academic"]) {
+  display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box;
+  min-width:2em; min-height:1.65em; padding:0 .35em; line-height:1.15; white-space:nowrap;
+  font-weight:700; border:1px solid currentColor; color:var(--furniture-ink,#193c6b);
+}
+.pg-footer-num[data-number-style="diamond"] { border:0; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30'%3E%3Cpath d='M30 1 59 15 30 29 1 15Z' fill='none' stroke='%23a0803d'/%3E%3C/svg%3E"); background-size:100% 100%; background-repeat:no-repeat; min-width:3.4em; padding-inline:.8em; color:#795819; }
+.pg-footer-num[data-number-style="circle"] { border-radius:50%; min-height:2em; }
+.pg-footer-num[data-number-style="academic"] { border-radius:3px; background-color:var(--furniture-ink,#193c6b); color:white; border-color:var(--furniture-ink,#193c6b); }
+.economical-paper .pg-footer-num[data-number-style] { background-image:none; background-color:transparent; color:#161616; border-color:#555; }
+.pg-footer-num:empty { display:none; }
