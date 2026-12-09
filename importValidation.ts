@@ -1,4 +1,5 @@
 import { getSchema, type JSONContent } from "@tiptap/core";
+import {readMediaPlacement} from "./floatingStudio";
 import { buildExtensions } from "./extensions";
 
 export const MAX_IMPORT_BYTES = 32 * 1024 * 1024;
@@ -47,6 +48,7 @@ export function validateImportedContent(input: unknown, preserve = false): JSONC
       const attrs = node.attrs;
       if (attrs) {
         if (["graph", "image", "studioShape"].includes(node.type ?? "")) {
+          if(attrs.mediaPlacement!=null && !readMediaPlacement(attrs.mediaPlacement)) throw new Error("Invalid media placement");
           if (attrs.heightMm != null && (typeof attrs.heightMm !== "number" || !Number.isFinite(attrs.heightMm) || attrs.heightMm < 5 || attrs.heightMm > 400))
             throw new Error("Invalid media height");
           if (attrs.lockAspect != null && typeof attrs.lockAspect !== "boolean") throw new Error("Invalid media aspect lock");

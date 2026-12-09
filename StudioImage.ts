@@ -1,4 +1,5 @@
 import { mediaDimension, mediaResizeHandle, mediaSizeAttributes } from "./mediaResize";
+import {applyMediaPlacement,mediaPlacementAttribute} from "./floatingStudio";
 import Image from "@tiptap/extension-image";
 import { Plugin } from "@tiptap/pm/state";
 import { assetReference, readImageAsset, storeImage } from "./imageAssets";
@@ -8,7 +9,7 @@ export const pendingStudioImages = new WeakMap<HTMLImageElement, Promise<void>>(
 
 export const StudioImage = Image.extend({
   addAttributes() {
-    const attrs = {...this.parent?.(), ...mediaSizeAttributes};
+    const attrs = {...this.parent?.(), ...mediaSizeAttributes,mediaPlacement:mediaPlacementAttribute};
     for (const name of ["width","widthMm","rotation","opacity","border","align","crop","cropTop","cropRight","cropBottom","cropLeft","caption"]) {
       attrs[name] = {default:null,parseHTML:el=>{
         const raw = el.getAttribute("data-image-"+name);
@@ -94,6 +95,7 @@ export const StudioImage = Image.extend({
         image.style.objectFit = height ? "fill" : "";
         dom.style.marginInlineStart=attrs.align==="end" || attrs.align==="center" ? "auto" : "0";
         dom.style.marginInlineEnd=attrs.align==="start" || attrs.align==="center" ? "auto" : "0";
+        applyMediaPlacement(dom,attrs);
         image.style.rotate=typeof attrs.rotation==="number" ? Math.max(-360,Math.min(360,attrs.rotation))+"deg" : "";
         image.style.opacity=attrs.opacity==null ? "" : String(Math.max(0,Math.min(1,Number(attrs.opacity))));
         image.style.border=typeof attrs.border==="number" ? Math.max(0,Math.min(12,attrs.border))+"px solid currentColor" : "";

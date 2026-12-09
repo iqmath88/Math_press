@@ -2376,3 +2376,13 @@ table[data-studio-table] :is(td,th)[data-cell-align="end"]{text-align:end;}
  font-size:1.25em; line-height:1.4; margin-block:.15em; color:var(--block-accent,#193c6b);
 }
 .economical-paper .creative-block[data-box-appearance="premium"]:is([data-education-block="chapter"],[data-education-block="lesson"],[data-education-block="subtitle"]) > .creative-block-content > :is(h1,h2) {color:#161616;}
+
+/* Flow-preserving media placement: shared node views and printable clones. */
+:is(.studio-image,.studio-shape)[data-media-placement="start"] {margin-inline:0 auto!important;}
+:is(.studio-image,.studio-shape)[data-media-placement="center"] {margin-inline:auto!important;}
+:is(.studio-image,.studio-shape)[data-media-placement="end"] {margin-inline:auto 0!important;}
+.graph-node[data-media-placement="start"] > .graph-frame {margin-inline:0 auto;}
+.graph-node[data-media-placement="center"] > .graph-frame {margin-inline:auto;}
+.graph-node[data-media-placement="end"] > .graph-frame {margin-inline:auto 0;}
+.graph-node[data-media-placement="start"] > .graph-caption {text-align:start;}
+.graph-node[data-media-placement="end"] > .graph-caption {text-align:end;}
