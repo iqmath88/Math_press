@@ -1,3 +1,4 @@
+import type { Attributes } from "@tiptap/core";
 import { mediaDimension, mediaResizeHandle, mediaSizeAttributes } from "./mediaResize";
 import {applyMediaPlacement,mediaPlacementAttribute} from "./floatingStudio";
 import Image from "@tiptap/extension-image";
@@ -9,7 +10,7 @@ export const pendingStudioImages = new WeakMap<HTMLImageElement, Promise<void>>(
 
 export const StudioImage = Image.extend({
   addAttributes() {
-    const attrs: NonNullable<ReturnType<NonNullable<typeof this.parent>>> = {...this.parent?.(), ...mediaSizeAttributes,mediaPlacement:mediaPlacementAttribute};
+    const attrs: Attributes = {...this.parent?.(), ...mediaSizeAttributes,mediaPlacement:mediaPlacementAttribute};
     for (const name of ["width","widthMm","rotation","opacity","border","align","crop","cropTop","cropRight","cropBottom","cropLeft","caption"]) {
       attrs[name] = {default:null,parseHTML:(el:HTMLElement)=>{
         const raw = el.getAttribute("data-image-"+name);
