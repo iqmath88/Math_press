@@ -2337,3 +2337,20 @@ ol[data-educational-list] > li.educational-continuation { list-style: none; }
 .layout-width-editor{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:.85em;}
 .layout-width-editor input[type="range"]{width:110px;min-height:32px;touch-action:pan-y;}
 @media(pointer:coarse){.layout-width-editor input[type="range"]{min-height:44px;width:130px;}}
+
+/* Table Design Studio 1.3 — opt-in themes shared by editor and printable clones. */
+table[data-studio-table]{width:100%;table-layout:fixed;border-collapse:collapse;border:1px solid var(--table-border);color:#172c43;direction:rtl;}
+table[data-studio-table] :is(td,th){min-width:0;padding:4px 5px;border:1px solid var(--table-border);vertical-align:middle;overflow-wrap:anywhere;}
+table[data-studio-table] th:not([data-cell-fill]){background:var(--table-header);color:#fff;font-weight:700;}
+table[data-studio-table="economy"] th:not([data-cell-ink]){color:#222;}
+table[data-studio-table][data-table-stripe="true"] tr:nth-child(even) td:not([data-cell-fill]){background:var(--table-stripe);}
+table[data-studio-table][data-table-density="comfortable"] :is(td,th){padding:8px 7px;}
+table[data-studio-table][data-table-border="horizontal"] :is(td,th):not([data-cell-border-weight]){border-width:0 0 1px;}
+table[data-studio-table][data-table-border="outline"] :is(td,th):not([data-cell-border-weight]),table[data-studio-table][data-table-border="none"] :is(td,th):not([data-cell-border-weight]){border-width:0;}
+table[data-studio-table][data-table-border="none"]{border:0;}
+table[data-studio-table] :is(td,th) > p{margin-block:0;}
+table[data-studio-table] :is(td,th) math-field{max-width:100%;min-width:0;}
+table[data-studio-table] :is(td,th)[data-cell-align="center"]{text-align:center;}
+table[data-studio-table] :is(td,th)[data-cell-align="start"]{text-align:start;}
+table[data-studio-table] :is(td,th)[data-cell-align="end"]{text-align:end;}
+.economical-paper .print-sheet table[data-studio-table] :is(th,td){background:white!important;color:#222!important;border-color:#555!important;}
