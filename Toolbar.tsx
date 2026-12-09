@@ -1,3 +1,4 @@
+import {createStudioTable,tableThemes,tableTemplates} from "./tableStudio";
 import {compositionPresets,createComposition} from "./compositionStudio";
 import {layoutPresets} from "./layoutStudio";
 import { Save } from "lucide-react";
@@ -401,6 +402,7 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
             </Group>
             <Group title="جداول وصور">
               <Big label="إدراج جدول 3×3" text="جدول" onClick={() => chain().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}><TableIcon size={24} /></Big>
+              <select aria-label="قوالب Table Design Studio" value="" onChange={e=>{if(e.target.value&&!chain().insertContent(createStudioTable(e.target.value)).run())onError("تعذر إدراج الجدول في هذا الموضع.");}}><option value="">Table Design Studio · قوالب</option>{tableTemplates.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select>
               <Big label="إدراج صورة" text="صورة" onClick={() => fileRef.current?.click()}><ImagePlus size={24} /></Big>
 
             </Group>
@@ -433,6 +435,13 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
 
           {tab === "ctx" && ctx === "table" && (
             <Group title="الصفوف والأعمدة">
+              <label>هوية الجدول <select aria-label="هوية الجدول" value={editor.getAttributes("table").studioTheme??""} onChange={e=>chain().updateAttributes("table",{studioTheme:e.target.value||null}).run()}><option value="">التصميم السابق</option>{tableThemes.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
+              <label><input type="checkbox" checked={editor.getAttributes("table").studioStripe!==false} onChange={e=>chain().updateAttributes("table",{studioStripe:e.target.checked}).run()}/> صفوف متناوبة</label>
+              <label>كثافة الجدول <select value={editor.getAttributes("table").studioDensity??"compact"} onChange={e=>chain().updateAttributes("table",{studioDensity:e.target.value}).run()}><option value="compact">مدمج</option><option value="comfortable">مريح</option></select></label>
+              <label>حدود الجدول <select value={editor.getAttributes("table").studioBorder??"grid"} onChange={e=>chain().updateAttributes("table",{studioBorder:e.target.value}).run()}><option value="grid">شبكة</option><option value="horizontal">أفقية</option><option value="outline">إطار خارجي</option><option value="none">بلا حدود</option></select></label>
+              <label>لون النص <input type="color" aria-label="لون نص الخلايا" defaultValue="#172c43" onChange={e=>chain().setCellAttribute("ink",e.target.value).run()}/></label>
+              <label>سماكة حدود الخلية <select value="" onChange={e=>{if(e.target.value)chain().setCellAttribute("borderWeight",Number(e.target.value)).run();}}><option value="">اختر السماكة</option>{[0,1,2,3].map(n=><option key={n} value={String(n)}>{n} px</option>)}</select></label>
+
               <Btn wide label="إضافة صف بعد" onClick={() => chain().addRowAfter().run()}>+ صف</Btn>
               <Btn wide label="إضافة عمود قبل" onClick={() => chain().addColumnBefore().run()}>+ عمود قبل</Btn>
               <Btn wide label="إضافة عمود بعد" onClick={() => chain().addColumnAfter().run()}>+ عمود بعد</Btn>
