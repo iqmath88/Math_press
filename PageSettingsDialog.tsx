@@ -1,6 +1,6 @@
 import PublishingProfiles from "./PublishingProfiles";
 import { publishingSettings, type PublishingSettings } from "./publishingProfiles";
-import { defaultPageFrame, frameKinds, frameSafeInset, pageFrameUrl } from "./pageFrame";
+import { defaultPageFrame, frameKinds, frameSafeInset, pageFrameUrl, decorationThemes } from "./pageFrame";
 import { westernDigits } from "./numerals";
 import {defaultFurniture,readPageFurniture,furniturePresets} from "./pageFurniture";
 import WatermarkSettings from "./WatermarkSettings";
@@ -148,6 +148,19 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
 
         <div className="setting-block" data-page-design="background">
           <span className="setting-title">إطار الصفحة / خلفية شخصية</span>
+          <strong>معرض زخارف الصفحة</strong>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(100px,1fr))",gap:8}}>
+            {decorationThemes.map(([id,label,color,kind,preset])=>{
+              const sample={...defaultPageFrame,color,kind};
+              return <button type="button" key={id} aria-pressed={frame?.kind===kind && frame?.color===color && furniture?.preset===preset}
+                onClick={()=>{setFrame(sample);setFurniture({...defaultFurniture,...furniture,preset,rule:furniturePresets.find(item=>item[0]===preset)?.[2] ?? false});}}
+                style={{display:"grid",justifyItems:"center",gap:6,padding:8}}>
+                <span aria-hidden="true" style={{display:"block",width:70,aspectRatio:`${previewWidth} / ${previewHeight}`,backgroundColor:"#fff",backgroundImage:pageFrameUrl(sample,previewWidth,previewHeight),backgroundSize:"100% 100%",boxShadow:"0 1px 4px #0003"}}/>
+                <span>{label}</span>
+              </button>;
+            })}
+          </div>
+          <p className="muted">اختيار الهوية ينسق الإطار وقالب الرأس والتذييل مع الحفاظ على النصوص الحالية.</p>
           <label>نمط إطار الصفحة <select value={frame?.kind ?? ""} onChange={event => {
             const kind = frameKinds.find(([id]) => id === event.target.value)?.[0];
             setFrame(kind ? { ...defaultPageFrame, ...frame, kind } : undefined);
