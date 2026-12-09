@@ -9,9 +9,9 @@ export const pendingStudioImages = new WeakMap<HTMLImageElement, Promise<void>>(
 
 export const StudioImage = Image.extend({
   addAttributes() {
-    const attrs = {...this.parent?.(), ...mediaSizeAttributes,mediaPlacement:mediaPlacementAttribute};
+    const attrs: NonNullable<ReturnType<NonNullable<typeof this.parent>>> = {...this.parent?.(), ...mediaSizeAttributes,mediaPlacement:mediaPlacementAttribute};
     for (const name of ["width","widthMm","rotation","opacity","border","align","crop","cropTop","cropRight","cropBottom","cropLeft","caption"]) {
-      attrs[name] = {default:null,parseHTML:el=>{
+      attrs[name] = {default:null,parseHTML:(el:HTMLElement)=>{
         const raw = el.getAttribute("data-image-"+name);
         try { return raw === null ? (name==="width" ? el.style.width || null : null) : JSON.parse(raw); }
         catch { return null; }
