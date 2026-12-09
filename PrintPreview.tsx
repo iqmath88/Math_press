@@ -1,5 +1,5 @@
 import PrintEditionDialog from "./PrintEditionDialog";
-import {pageNumber} from "./pageFurniture";
+import {renderPageNumber} from "./pageFurniture";
 import type { Watermark } from "./watermark";
 import { pendingStudioImages, studioPrintSources } from "./StudioImage";
 import { useEffect, useLayoutEffect, useState, type RefObject } from "react";
@@ -123,7 +123,7 @@ export default function PrintPreview({ paper, editor, options, onChange, waterma
   useLayoutEffect(() => {
     if (layoutPending) return;
     paper.current?.querySelectorAll(".print-pages .pg-footer-num").forEach((num, index) => {
-      num.textContent = options.numbers ? pageNumber(index+1,pages,editor.storage.pagination.layout.furniture) : "";
+      renderPageNumber(num,index+1,pages,editor.storage.pagination.layout.furniture,options.numbers);
     });
   }, [layoutPending, options.numbers, pages, paper, editor]);
 

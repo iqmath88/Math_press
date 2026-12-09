@@ -1,5 +1,6 @@
 import {drawAcademicTriangle,triangleGeometry} from "./triangleStudio";
 import { mediaDimension, mediaResizeHandle } from "./mediaResize";
+import {applyMediaPlacement,mediaPlacementAttribute} from "./floatingStudio";
 import { Node } from "@tiptap/core";
 
 const shapes: Record<string,[string,string]> = {
@@ -106,10 +107,10 @@ export const StudioShape = Node.create({
         try {return JSON.parse(el.dataset.studioShape || "{}")[key] ?? value;} catch {return value;}
       }};
     }
-    return attrs;
+    return {...attrs,mediaPlacement:mediaPlacementAttribute};
   },
   parseHTML:()=>[{tag:"figure[data-studio-shape]"}],
-  renderHTML:({node})=>["figure",{"data-studio-shape":JSON.stringify(node.attrs)},"شكل هندسي"],
+  renderHTML:({node})=>["figure",{"data-studio-shape":JSON.stringify(node.attrs),...(node.attrs.mediaPlacement?{"data-media-placement":node.attrs.mediaPlacement}:{})},"شكل هندسي"],
   addNodeView() {
     return (props)=>{
       const {node}=props;
@@ -118,6 +119,7 @@ export const StudioShape = Node.create({
       const { handle, stopEvent, destroyResize } = mediaResizeHandle(props, dom, () => dom.querySelector("svg"));
       const draw=(attrs:Record<string,unknown>)=>{
         dom.dataset.studioShape=JSON.stringify(attrs);
+        applyMediaPlacement(dom,attrs);
         dom.style.width=bounded(attrs.widthMm,5,400,55)+"mm";
         const svg = drawShape(attrs);
         const height = mediaDimension(attrs.heightMm);

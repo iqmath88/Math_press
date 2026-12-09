@@ -1,6 +1,7 @@
+import {tableThemeVariables,tableThemes} from "./tableStudio";
 import {BoxNumbering} from "./boxNumbering";
 import {WordShortcuts} from "./wordShortcuts";
-import {createLayout,layoutPresets,layoutGap} from "./layoutStudio";
+import {createLayout,layoutPresets,layoutGap,normalizeLayoutWidths} from "./layoutStudio";
 import { Extension, Node, mergeAttributes } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import StarterKit from "@tiptap/starter-kit";
@@ -137,21 +138,28 @@ const Column = Node.create({
 /** كتلة بعمودين متجاورين (مناسبة لأوراق العمل: مسائل قصيرة متشابهة). لا تُقسَّم بين صفحتين. */
 const Columns = Node.create({
   name: "columns",
-  group: "layoutBlock",
+  group: "layoutBlock compositionBlock",
   content: "column{2,3}",
   addAttributes(){return {
     layout:{default:"equal",parseHTML:el=>layoutPresets.some(p=>p.id===el.dataset.layoutPreset)?el.dataset.layoutPreset:"equal",renderHTML:attrs=>({"data-layout-preset":layoutPresets.some(p=>p.id===attrs.layout)?attrs.layout:"equal"})},
+    widths:{default:null,parseHTML:el=>{try{const v=JSON.parse(el.dataset.layoutWidths??"null");return normalizeLayoutWidths(v,el.children.length);}catch{return null;}},renderHTML:()=>({})},
+    equalHeight:{default:false,parseHTML:el=>el.dataset.layoutEqualHeight==="true",renderHTML:attrs=>({"data-layout-equal-height":attrs.equalHeight===true?"true":"false"})},
+    connectorColor:{default:null,parseHTML:el=>el.dataset.connectorColor??null,renderHTML:attrs=>typeof attrs.connectorColor==="string"&&/^#[0-9a-f]{6}$/i.test(attrs.connectorColor)?{"data-connector-color":attrs.connectorColor,style:`--connector-color:${attrs.connectorColor}`}:{}},
+    connectorWidth:{default:1,parseHTML:el=>Number(el.dataset.connectorWidth??1),renderHTML:attrs=>{const n=[1,2,3].includes(attrs.connectorWidth)?attrs.connectorWidth:1;return {"data-connector-width":n,style:`--connector-width:${n}px`};}},
+    connectorStyle:{default:"solid",parseHTML:el=>el.dataset.connectorStyle==="dashed"?"dashed":el.dataset.connectorStyle==="none"?"none":"solid",renderHTML:attrs=>({"data-connector-style":["solid","dashed","none"].includes(attrs.connectorStyle)?attrs.connectorStyle:"solid"})},
     gap:{default:12,parseHTML:el=>layoutGap(Number(el.dataset.layoutGap??12)),renderHTML:attrs=>({"data-layout-gap":layoutGap(attrs.gap),style:`--layout-gap:${layoutGap(attrs.gap)}px`})},
     separator:{default:false,parseHTML:el=>el.dataset.layoutSeparator==="true",renderHTML:attrs=>({"data-layout-separator":attrs.separator===true?"true":"false"})},
-    align:{default:"start",parseHTML:el=>el.dataset.layoutAlign==="center"?"center":"start",renderHTML:attrs=>({"data-layout-align":attrs.align==="center"?"center":"start"})}
+    align:{default:"start",parseHTML:el=>["center","end","stretch"].includes(el.dataset.layoutAlign??"")?el.dataset.layoutAlign:"start",renderHTML:attrs=>({"data-layout-align":["center","end","stretch"].includes(attrs.align)?attrs.align:"start"})}
   };},
   isolating: true,
   defining: true,
   parseHTML() {
     return [{ tag: "div[data-columns]" }];
   },
-  renderHTML({ HTMLAttributes }) {
-    return ["div", mergeAttributes(HTMLAttributes, { "data-columns": "", class: "columns-block" }), 0];
+  renderHTML({ node, HTMLAttributes }) {
+    const widths=normalizeLayoutWidths(node.attrs.widths,node.childCount);
+    const custom=widths?{"data-layout-widths":JSON.stringify(widths),style:`--layout-tracks:${widths.map(w=>`minmax(0,${w}fr)`).join(" ")}`} : {};
+    return ["div", mergeAttributes(HTMLAttributes, { "data-columns": "", class: "columns-block" },custom), 0];
   },
   addCommands() {
     return {
@@ -193,7 +201,15 @@ const TrailingParagraph = Extension.create({
   }
 });
 
+const StudioTable=Table.extend({addAttributes(){return {...this.parent?.(),
+ studioTheme:{default:null,parseHTML:el=>tableThemes.some(t=>t.id===el.dataset.studioTable)?el.dataset.studioTable:null,renderHTML:attrs=>tableThemeVariables(attrs.studioTheme)},
+ studioStripe:{default:true,parseHTML:el=>el.dataset.tableStripe!=="false",renderHTML:attrs=>({"data-table-stripe":attrs.studioStripe===false?"false":"true"})},
+ studioDensity:{default:"compact",parseHTML:el=>el.dataset.tableDensity==="comfortable"?"comfortable":"compact",renderHTML:attrs=>({"data-table-density":attrs.studioDensity==="comfortable"?"comfortable":"compact"})},
+ studioBorder:{default:"grid",parseHTML:el=>["horizontal","outline","none"].includes(el.dataset.tableBorder??"")?el.dataset.tableBorder:"grid",renderHTML:attrs=>({"data-table-border":["horizontal","outline","none"].includes(attrs.studioBorder)?attrs.studioBorder:"grid"})}
+};}});
 const tableCellDesign = {
+  ink:{default:null,parseHTML:(el:HTMLElement)=>el.dataset.cellInk??null,renderHTML:(attrs:Record<string,unknown>)=>typeof attrs.ink==="string"&&/^#[0-9a-f]{6}$/i.test(attrs.ink)?{"data-cell-ink":attrs.ink,style:`color:${attrs.ink}`}:{}},
+  borderWeight:{default:null,parseHTML:(el:HTMLElement)=>el.dataset.cellBorderWeight?Number(el.dataset.cellBorderWeight):null,renderHTML:(attrs:Record<string,unknown>)=>[0,1,2,3].includes(Number(attrs.borderWeight))&&attrs.borderWeight!==null?{"data-cell-border-weight":attrs.borderWeight,style:`border-width:${Number(attrs.borderWeight)}px`}:{}},
   fill: {
     default:null, parseHTML:(el:HTMLElement)=>el.dataset.cellFill ?? null,
     renderHTML:(attrs:Record<string,unknown>)=>typeof attrs.fill==="string" && /^#[0-9a-f]{6}$/i.test(attrs.fill)
@@ -227,9 +243,9 @@ export function buildExtensions() {
     Direction,
     StudioShape,
     StudioImage.configure({ inline: false, allowBase64: true }),
-    Table.configure({ resizable: false }),
+    StudioTable.configure({ resizable: false }),
     TableRow,
-    TableHeader,
+    TableHeader.extend({addAttributes(){return {...this.parent?.(),...tableCellDesign};}}),
     TableCell.extend({addAttributes(){return {...this.parent?.(),...tableCellDesign};}}),
     Placeholder.configure({ placeholder: "ابدأ الكتابة هنا…" }),
     MathInline,

@@ -1,4 +1,5 @@
 import {trianglePresets,triangleConstructions} from "./triangleStudio";
+import {mediaPlacements,readMediaPlacement} from "./floatingStudio";
 import { useState } from "react";
 import { mediaDimension, mediaWidthLimit, pxPerMm } from "./mediaResize";
 import { westernDigits } from "./numerals";
@@ -135,6 +136,10 @@ export default function StudioMediaControls({editor,onNotice,showShapePicker}:{e
       </select></label>
       {dimension("widthMm", "العرض")}
       {dimension("heightMm", "الارتفاع")}
+      <label>موضع العنصر الأفقي <select aria-label="موضع العنصر الأفقي" value={readMediaPlacement(attrs.mediaPlacement)??""} onChange={e=>edit({mediaPlacement:readMediaPlacement(e.target.value)})}>
+        <option value="">الموضع الأصلي</option>{mediaPlacements.map(([id,label])=><option key={id} value={id}>{label}</option>)}
+      </select></label>
+      <small>يحافظ هذا الوضع على سطر مستقل للعنصر، ولا يفعّل التفاف النص أو الطبقات بعد.</small>
       <label><input type="checkbox" checked={attrs.lockAspect !== false}
         onChange={event => edit({ lockAspect: event.target.checked ? null : false })} /> تثبيت التناسب عند سحب الزوايا</label>
       <button type="button" onClick={resetSize}>استعادة الحجم</button>

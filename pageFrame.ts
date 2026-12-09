@@ -1,5 +1,5 @@
 export const frameKinds = [
-  ["single", "خط واحد"], ["double", "خط مزدوج"], ["academic", "أكاديمي"], ["geometric", "هندسي"], ["ornament", "زخرفة خفيفة"]
+  ["single", "خط واحد"], ["double", "خط مزدوج"], ["academic", "أكاديمي"], ["geometric", "هندسي"], ["ornament", "زخرفة خفيفة"], ["corner", "زوايا حديثة"], ["side", "شريط جانبي"]
 ] as const;
 type FrameKind = typeof frameKinds[number][0];
 export type PageFrame = { kind: FrameKind; color: string; thickness: number; inset: number; opacity: number };
@@ -17,7 +17,7 @@ export function readPageFrame(raw: unknown): PageFrame | undefined {
 }
 
 export function frameSafeInset(frame: PageFrame) {
-  const ornament = frame.kind === "geometric" || frame.kind === "ornament" ? 7 :
+  const ornament = ["geometric", "ornament", "corner"].includes(frame.kind) ? 7 : frame.kind === "side" ? 4 :
     frame.kind === "single" ? 0 : 2;
   return frame.inset + ornament + frame.thickness / 2 + 1;
 }
@@ -30,6 +30,18 @@ export function pageFrameUrl(frame: PageFrame, width: number, height: number) {
   const corners = kind === "geometric" || kind === "ornament" ? [
     [i,i,1,1], [width-i,i,-1,1], [i,height-i,1,-1], [width-i,height-i,-1,-1]
   ].map(([x,y,sx,sy]) => `<path transform="translate(${x} ${y}) scale(${sx} ${sy})" d="${kind === "geometric" ? "M 0 7 L 7 0 M 0 4 L 4 0" : "M 0 7 Q 7 7 7 0"}"/>`).join("") : "";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}mm" height="${height}mm" viewBox="0 0 ${width} ${height}"><g fill="none" stroke="${color}" stroke-width="${thickness}" opacity="${opacity}">${rect(i)}${extra}${corners}</g></svg>`;
+  const special = kind === "corner" ? [
+    [i,i,1,1], [width-i,i,-1,1], [i,height-i,1,-1], [width-i,height-i,-1,-1]
+  ].map(([x,y,sx,sy]) => `<path transform="translate(${x} ${y}) scale(${sx} ${sy})" d="M 0 7 V 0 H 7 M 2 7 V 2 H 7"/>`).join("") : kind === "side" ? `<path d="M ${width-i} ${i} V ${height-i}" stroke-width="${thickness * 2}"/><path d="M ${width-i-3} ${i} V ${height-i}"/>` : "";
+  const outline = kind === "corner" || kind === "side" ? "" : rect(i);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}mm" height="${height}mm" viewBox="0 0 ${width} ${height}"><g fill="none" stroke="${color}" stroke-width="${thickness}" opacity="${opacity}">${outline}${extra}${corners}${special}</g></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }
+
+export const decorationThemes = [
+  ["blue", "أزرق أكاديمي", "#193c6b", "academic", "academic"],
+  ["green", "أخضر تعليمي", "#375d51", "corner", "minimal"],
+  ["wine", "خمري", "#763348", "side", "book"],
+  ["gold", "عاجي وذهبي", "#a0803d", "double", "gold"],
+  ["ink", "اقتصادي", "#444444", "single", "ink"]
+] as const;
