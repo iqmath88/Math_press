@@ -2386,3 +2386,18 @@ table[data-studio-table] :is(td,th)[data-cell-align="end"]{text-align:end;}
 .graph-node[data-media-placement="end"] > .graph-frame {margin-inline:auto 0;}
 .graph-node[data-media-placement="start"] > .graph-caption {text-align:start;}
 .graph-node[data-media-placement="end"] > .graph-caption {text-align:end;}
+
+/* iPad UX Studio: keep native text selection out of atomic media only. */
+.editor-source :is(.graph-node, .studio-image, .studio-shape),
+.editor-source :is(.graph-node, .studio-image, .studio-shape) :is(button, img, svg, canvas, .studio-resize-handle) {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+@media (pointer: coarse) {
+  .ribbon .rb-panel { max-inline-size: 100%; overflow-x: auto; scrollbar-width: auto; }
+  .ribbon .rb-tabs { min-inline-size: 0; }
+  .ribbon .rb-panel :is(button, select) { min-height: 44px; }
+  .ribbon .rb-group { flex-shrink: 0; }
+  .editor-source .graph-edit { min-height: 44px; }
+}
