@@ -86,6 +86,7 @@ type ExportOptions = {
   grayscale: boolean;
   signal: AbortSignal;
   onProgress: (done: number) => void;
+  onStats?: (stats: { tiles: number; unique: number; reused: number }) => void;
   onTimings?: (timings: ExportTimings) => void;
 };
 
@@ -100,6 +101,8 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
   const pxToX = widthMm * 72 / (25.4 * pixels.width);
   const pxToY = heightMm * 72 / (25.4 * pixels.height);
   let compressedBytes = 0;
+  let unique = 0;
+  let reused = 0;
   const embeddedImages = new Map<string, PDFImage>();
   const equations = new Map<string, string>();
   const timings: ExportTimings = {
@@ -239,12 +242,13 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
             : undefined;
           let image = digest ? embeddedImages.get(digest) : undefined;
           if (!image) {
+            unique++;
             compressedBytes += bytes.byteLength;
             if (compressedBytes > 96 * 1024 * 1024)
               throw new Error("تجاوزت الصفحات ميزانية PDF. صدّر نطاقاً أقصر أو اختر دقة أقل.");
             image = await document.embedJpg(bytes);
             if (digest) embeddedImages.set(digest, image);
-          }
+          } else { reused++; }
           if (tiles.length > 1) {
             // Overdraw shared opaque pixels inside the bleed to avoid PDF-viewer
             // antialiasing seams along adjacent clipping rectangles.
@@ -289,6 +293,7 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
     data.byteLength === data.buffer.byteLength ? data.buffer : new Uint8Array(data);
   const output = new Blob([bytes], { type: "application/pdf" });
   timings.blobMs = performance.now() - blobStart;
+  options.onStats?.({ tiles: unique + reused, unique, reused });
   options.onTimings?.(timings);
   return output;
 }
