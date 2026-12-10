@@ -2444,3 +2444,8 @@ table[data-studio-table] :is(td,th)[data-cell-align="end"]{text-align:end;}
 .studio-image-move { display:none; background:#fff; color:#245ca6; border:1px solid #245ca6; border-radius:6px; }
 .studio-image.ProseMirror-selectednode .studio-image-move { display:block; }
 @media print { .studio-image-move { display:none!important; } }
+
+/* Experimental relative image stacking; selection remains accessible while editing. */
+.studio-image[data-image-layer="front"], .studio-image[data-image-layer="behind"] { position:relative; }
+.studio-image[data-image-layer="behind"].ProseMirror-selectednode { z-index:40!important; }
+.mp-editor:has(.studio-image[data-image-layer="behind"]) { isolation:isolate; }
