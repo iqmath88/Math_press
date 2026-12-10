@@ -111,14 +111,29 @@ export const StudioImage = Image.extend({
         let x=x0,y=y0;
         const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
         const old=dom.style.translate, listeners=new AbortController(), options={signal:listeners.signal}, pointer=start.pointerId;
+        const guides=[document.createElement("span"),document.createElement("span")];
+        for(const guide of guides){guide.className="no-print";guide.style.cssText="position:fixed;pointer-events:none;z-index:9999;background:#0f766e;display:none;";document.body.append(guide);}
+        const snap=(delta:number,origin:number,targets:number[])=>{
+          const nearest=targets.map(t=>({target:t,shift:(t-origin)/unit})).sort((a,b)=>Math.abs(a.shift-delta)-Math.abs(b.shift-delta))[0];
+          return nearest&&Math.abs(nearest.shift-delta)*unit<=6?nearest:null;
+        };
         const update=(e:PointerEvent)=>{
           let dx=(e.clientX-start.clientX)/unit,dy=(e.clientY-start.clientY)/unit;
+          guides.forEach(g=>g.style.display="none");
+          if(bounds&&!e.altKey){
+            const candidatesX=[[rect.left,bounds.left],[(rect.left+rect.right)/2,(bounds.left+bounds.right)/2],[rect.right,bounds.right]];
+            const candidatesY=[[rect.top,bounds.top],[(rect.top+rect.bottom)/2,(bounds.top+bounds.bottom)/2],[rect.bottom,bounds.bottom]];
+            const sx=candidatesX.map(([o,t])=>snap(dx,o,[t])).filter((v):v is NonNullable<typeof v>=>v!==null).sort((a,b)=>Math.abs(a.shift-dx)-Math.abs(b.shift-dx))[0];
+            const sy=candidatesY.map(([o,t])=>snap(dy,o,[t])).filter((v):v is NonNullable<typeof v>=>v!==null).sort((a,b)=>Math.abs(a.shift-dy)-Math.abs(b.shift-dy))[0];
+            if(sx&&Math.abs(x0+sx.shift)<=50){dx=sx.shift;Object.assign(guides[0].style,{display:"block",left:sx.target+"px",top:bounds.top+"px",width:"1px",height:bounds.height+"px"});}
+            if(sy&&Math.abs(y0+sy.shift)<=50){dy=sy.shift;Object.assign(guides[1].style,{display:"block",left:bounds.left+"px",top:sy.target+"px",width:bounds.width+"px",height:"1px"});}
+          }
           if(bounds&&rect.width<=bounds.width)dx=clamp(dx,Math.min(0,(bounds.left-rect.left)/unit),Math.max(0,(bounds.right-rect.right)/unit));
           if(bounds&&rect.height<=bounds.height)dy=clamp(dy,Math.min(0,(bounds.top-rect.top)/unit),Math.max(0,(bounds.bottom-rect.bottom)/unit));
           x=Math.round(clamp(x0+dx,-50,50)*10)/10;y=Math.round(clamp(y0+dy,-50,50)*10)/10;
           dom.style.translate=x+"mm "+y+"mm";
         };
-        const cleanup=()=>{listeners.abort();dom.style.translate=old;cancelMove=undefined;if(moveGrip.hasPointerCapture(pointer))moveGrip.releasePointerCapture(pointer);};
+        const cleanup=()=>{listeners.abort();guides.forEach(g=>g.remove());dom.style.translate=old;cancelMove=undefined;if(moveGrip.hasPointerCapture(pointer))moveGrip.releasePointerCapture(pointer);};
         cancelMove=cleanup;moveGrip.setPointerCapture(pointer);
         moveGrip.addEventListener("pointermove",e=>{if(e.pointerId===pointer)update(e);},options);
         moveGrip.addEventListener("pointerup",e=>{
