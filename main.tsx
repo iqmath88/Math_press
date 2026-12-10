@@ -24,7 +24,33 @@ createRoot(document.getElementById("root")!).render(<React.StrictMode><App /></R
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
   window.addEventListener("load", () => {
     const worker = new URL(import.meta.env.BASE_URL + "sw.js", document.baseURI);
-    navigator.serviceWorker.register(worker, {updateViaCache:"none"}).then(reg=>reg.update()).catch(console.error);
+    navigator.serviceWorker.register(worker, {updateViaCache:"none"}).then(reg => {
+      const notify = () => {
+        if (!reg.waiting || !navigator.serviceWorker.controller || document.getElementById("mp-update-notice")) return;
+        const notice = document.createElement("aside");
+        notice.id = "mp-update-notice";
+        notice.className = "no-print";
+        notice.dir = "rtl";
+        notice.setAttribute("role", "status");
+        Object.assign(notice.style, {position:"fixed",bottom:"16px",insetInlineStart:"16px",zIndex:"1000",maxWidth:"min(360px, 90vw)",padding:"12px",background:"#17365d",color:"#fff",borderRadius:"8px",boxShadow:"0 4px 16px #0003"});
+        notice.textContent = "يتوفر تحديث جديد. احفظ عملك وتأكد من اكتمال الحفظ، ثم أغلق جميع نوافذ التطبيق وافتحه مجدداً.";
+        const dismiss = document.createElement("button");
+        dismiss.type = "button";
+        dismiss.textContent = "لاحقاً";
+        dismiss.style.marginInlineStart = "8px";
+        dismiss.onclick = () => notice.remove();
+        notice.append(dismiss);
+        document.body.append(notice);
+      };
+      reg.addEventListener("updatefound", () => {
+        const installing = reg.installing;
+        installing?.addEventListener("statechange", notify);
+      });
+      notify();
+      const check = () => { if (document.visibilityState === "visible") void reg.update().catch(console.warn); };
+      document.addEventListener("visibilitychange", check);
+      void reg.update().catch(console.warn);
+    }).catch(console.error);
     setTimeout(() => { void loadJXG().catch(() => undefined); }, 4000);
   });
 }

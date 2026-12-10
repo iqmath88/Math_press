@@ -17,6 +17,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      - name: Dependency security audit
+        run: npm audit --audit-level=high
       - run: npm test
       - run: npm run build
       - name: Verify production entry
@@ -111,6 +113,14 @@ jobs:
         env:
           MATHPRESS_BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
+          if [[ "$MATHPRESS_BRANCH" == feature/release-stability-alpha2 ]]; then
+            current=$(mktemp -d)
+            git fetch --no-tags --depth=1 origin 981e0b71538108e72d26d301ed6cd03842fbbeb0
+            git archive FETCH_HEAD | tar -x -C "$current"
+            npm --prefix "$current" ci
+            npm --prefix "$current" run build
+            MATHPRESS_BASELINE_VERSION=0.8.0-rc.5 MATHPRESS_BASELINE_DIST="$current/dist" node pwaUpgrade.e2e.cjs
+          fi
           baseline=$(mktemp -d)
           git fetch --no-tags --depth=1 origin f8cc43cc3c39042d1d1388310efcb9348a87a582
           git archive FETCH_HEAD | tar -x -C "$baseline"
@@ -179,7 +189,7 @@ jobs:
         with:
           path: dist
   smart-math:
-    if: (github.head_ref || github.ref_name) == 'main' || (github.head_ref || github.ref_name) == 'release/v0.8.0-rc.4' || (github.head_ref || github.ref_name) == 'feature/v0.6.1-smart-math-input' || (github.head_ref || github.ref_name) == 'feature/v0.7.0-creative-studio' || (github.head_ref || github.ref_name) == 'feature/v0.8.0-advanced-glass-document-studio'
+    if: (github.head_ref || github.ref_name) == 'feature/release-stability-alpha2' || (github.head_ref || github.ref_name) == 'main' || (github.head_ref || github.ref_name) == 'release/v0.8.0-rc.4' || (github.head_ref || github.ref_name) == 'feature/v0.6.1-smart-math-input' || (github.head_ref || github.ref_name) == 'feature/v0.7.0-creative-studio' || (github.head_ref || github.ref_name) == 'feature/v0.8.0-advanced-glass-document-studio'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
