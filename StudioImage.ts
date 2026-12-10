@@ -12,7 +12,7 @@ export const pendingStudioImages = new WeakMap<HTMLImageElement, Promise<void>>(
 export const StudioImage = Image.extend({
   addAttributes() {
     const attrs: Attributes = {...this.parent?.(), ...mediaSizeAttributes,mediaPlacement:mediaPlacementAttribute};
-    for (const name of ["width","widthMm","rotation","opacity","border","align","crop","cropTop","cropRight","cropBottom","cropLeft","caption","wrapMode","offsetXmm","offsetYmm"]) {
+    for (const name of ["width","widthMm","rotation","opacity","border","align","crop","cropTop","cropRight","cropBottom","cropLeft","caption","wrapMode","offsetXmm","offsetYmm","layerMode","layerOrder"]) {
       attrs[name] = {default:null,parseHTML:(el:HTMLElement)=>{
         const raw = el.getAttribute("data-image-"+name);
         try { return raw === null ? (name==="width" ? el.style.width || null : null) : JSON.parse(raw); }
@@ -175,6 +175,10 @@ export const StudioImage = Image.extend({
         dom.style.marginInlineStart=attrs.align==="end" || attrs.align==="center" ? "auto" : "0";
         dom.style.marginInlineEnd=attrs.align==="start" || attrs.align==="center" ? "auto" : "0";
         applyMediaPlacement(dom,attrs);
+        const layer=attrs.layerMode==="front"||attrs.layerMode==="behind"?attrs.layerMode:"normal";
+        dom.dataset.imageLayer=layer;
+        const order=Math.max(0,Math.min(20,Math.trunc(Number(attrs.layerOrder)||0)));
+        dom.style.zIndex=layer==="front"?String(10+order):layer==="behind"?String(-21+order):"";
         const offset=(v:unknown)=>typeof v==="number"&&Number.isFinite(v)?Math.max(-50,Math.min(50,v)):0;
         const x=offset(attrs.offsetXmm),y=offset(attrs.offsetYmm);
         dom.style.translate=x||y?`${x}mm ${y}mm`:"";
