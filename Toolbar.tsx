@@ -481,6 +481,25 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
             <Group title="محاذاة الصورة">
               {(["start","center","end"] as const).map((align,i)=><Btn key={align} wide label={["بداية","وسط","نهاية"][i]} active={editor.getAttributes("image").align===align} onClick={()=>chain().updateAttributes("image",{align,mediaPlacement:align}).run()}>{["بداية","وسط","نهاية"][i]}</Btn>)}
             </Group>
+            <Group title="الدوران">
+              {([-90,90] as const).map(delta=><Btn key={delta} wide label={delta<0?"دوران عكس الساعة":"دوران مع الساعة"} onClick={()=>chain().updateAttributes("image",{rotation:((Number(editor.getAttributes("image").rotation)||0)+delta+360)%360}).run()}>{delta<0?"↶ 90°":"↷ 90°"}</Btn>)}
+              <Btn wide label="إعادة ضبط الدوران" onClick={()=>chain().updateAttributes("image",{rotation:0}).run()}>0°</Btn>
+            </Group>
+            <Group title="القص غير المتلف">
+              {([["cropTop","أعلى"],["cropRight","يمين"],["cropBottom","أسفل"],["cropLeft","يسار"]] as const).map(([key,label])=>
+                <label key={key}>{label} <select aria-label={`قص ${label}`} value={editor.getAttributes("image")[key]??editor.getAttributes("image").crop??0} onChange={e=>chain().updateAttributes("image",{[key]:Number(e.target.value)}).run()}>
+                  {[...new Set([0,5,10,15,20,25,30,35,40,45,Number(editor.getAttributes("image")[key]??editor.getAttributes("image").crop??0)])].sort((a,b)=>a-b).map(v=><option key={v} value={v}>{v}%</option>)}
+                </select></label>)}
+              <Btn wide label="استعادة كامل الصورة" onClick={()=>chain().updateAttributes("image",{crop:0,cropTop:0,cropRight:0,cropBottom:0,cropLeft:0}).run()}>إلغاء القص</Btn>
+            </Group>
+            <Group title="المظهر">
+              <label>الشفافية <select aria-label="شفافية الصورة" value={editor.getAttributes("image").opacity??1} onChange={e=>chain().updateAttributes("image",{opacity:Number(e.target.value)}).run()}>
+                {[...new Set([1,.75,.5,.25,Number(editor.getAttributes("image").opacity??1)])].map(v=><option key={v} value={v}>{Math.round(v*100)}%</option>)}
+              </select></label>
+              <label>الإطار <select aria-label="سماكة إطار الصورة" value={editor.getAttributes("image").border??0} onChange={e=>chain().updateAttributes("image",{border:Number(e.target.value)}).run()}>
+                {[...new Set([0,1,2,3,4,Number(editor.getAttributes("image").border??0)])].map(v=><option key={v} value={v}>{v} px</option>)}
+              </select></label>
+            </Group>
             <Group title="إدارة الصورة">
               <Btn wide label="حذف الصورة" onClick={() => chain().deleteSelection().run()}>حذف</Btn>
             </Group>
