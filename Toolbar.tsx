@@ -478,6 +478,25 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
                 <Btn key={w} wide label={`عرض ${w}`} onClick={() => chain().updateAttributes("image", { width: w, widthMm: null, heightMm: null }).run()}>{w}</Btn>
               ))}
             </Group>
+            <Group title="الأبعاد الدقيقة">
+              {(["widthMm","heightMm"] as const).map(key=>
+                <label key={key}>{key==="widthMm"?"العرض":"الارتفاع"} (مم)
+                  <input key={String(editor.getAttributes("image")[key])} type="number" min={5} max={400} step={0.5}
+                    aria-label={key==="widthMm"?"عرض الصورة بالملليمتر":"ارتفاع الصورة بالملليمتر"}
+                    defaultValue={editor.getAttributes("image")[key]??""}
+                    placeholder="تلقائي"
+                    onBlur={e=>{
+                      const raw=e.currentTarget.value;
+                      const value=Number(raw);
+                      if(raw!==""&&(!Number.isFinite(value)||value<5||value>400))return;
+                      chain().updateAttributes("image",{[key]:raw===""?null:value,...(key==="widthMm"?{width:null}:{})}).run();
+                    }}
+                    onKeyDown={e=>{if(e.key==="Enter")e.currentTarget.blur();}}/>
+                </label>)}
+              <label><input type="checkbox" checked={editor.getAttributes("image").lockAspect!==false}
+                onChange={e=>chain().updateAttributes("image",{lockAspect:e.target.checked}).run()}/> تثبيت النسبة عند سحب الزوايا</label>
+              <Btn wide label="استعادة الأبعاد التلقائية" onClick={()=>chain().updateAttributes("image",{width:null,widthMm:null,heightMm:null}).run()}>تلقائي</Btn>
+            </Group>
             <Group title="محاذاة الصورة">
               {(["start","center","end"] as const).map((align,i)=><Btn key={align} wide label={["بداية","وسط","نهاية"][i]} active={editor.getAttributes("image").align===align} onClick={()=>chain().updateAttributes("image",{align,mediaPlacement:align}).run()}>{["بداية","وسط","نهاية"][i]}</Btn>)}
             </Group>
