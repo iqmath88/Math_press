@@ -2401,3 +2401,24 @@ table[data-studio-table] :is(td,th)[data-cell-align="end"]{text-align:end;}
   .ribbon .rb-group { flex-shrink: 0; }
   .editor-source .graph-edit { min-height: 44px; }
 }
+
+/* Touch equation actions occupy their own row while editing, not the preceding equation. */
+@media screen and (pointer: coarse) {
+  .editor-source .math-node .math-controls { display: none; }
+  .editor-source .math-node:focus-within .math-controls {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 3px;
+    max-inline-size: 100%;
+    white-space: normal;
+    margin-block-start: 4px;
+    visibility: visible;
+  }
+  .editor-source .math-node:focus-within .math-controls button {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    padding-inline: 5px;
+  }
+}
