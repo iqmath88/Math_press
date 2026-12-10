@@ -500,6 +500,11 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
             <Group title="محاذاة الصورة">
               {(["start","center","end"] as const).map((align,i)=><Btn key={align} wide label={["بداية","وسط","نهاية"][i]} active={editor.getAttributes("image").align===align} onClick={()=>chain().updateAttributes("image",{align,mediaPlacement:align}).run()}>{["بداية","وسط","نهاية"][i]}</Btn>)}
             </Group>
+            <Group title="التفاف النص">
+              {([["none","فوق وأسفل"],["start","الصورة في البداية"],["end","الصورة في النهاية"]] as const).map(([mode,label])=>
+                <Btn key={mode} wide label={label} active={(editor.getAttributes("image").wrapMode??"none")===mode}
+                  onClick={()=>chain().updateAttributes("image",{wrapMode:mode}).run()}>{label}</Btn>)}
+            </Group>
             <Group title="الدوران">
               {([-90,90] as const).map(delta=><Btn key={delta} wide label={delta<0?"دوران عكس الساعة":"دوران مع الساعة"} onClick={()=>chain().updateAttributes("image",{rotation:((Number(editor.getAttributes("image").rotation)||0)+delta+360)%360}).run()}>{delta<0?"↶ 90°":"↷ 90°"}</Btn>)}
               <Btn wide label="إعادة ضبط الدوران" onClick={()=>chain().updateAttributes("image",{rotation:0}).run()}>0°</Btn>
