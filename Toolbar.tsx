@@ -500,6 +500,14 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
             <Group title="محاذاة الصورة">
               {(["start","center","end"] as const).map((align,i)=><Btn key={align} wide label={["بداية","وسط","نهاية"][i]} active={editor.getAttributes("image").align===align} onClick={()=>chain().updateAttributes("image",{align,mediaPlacement:align}).run()}>{["بداية","وسط","نهاية"][i]}</Btn>)}
             </Group>
+            <Group title="إزاحة الصورة عن موضعها">
+              {(["offsetXmm","offsetYmm"] as const).map(key=><label key={key}>{key==="offsetXmm"?"أفقي":"عمودي"} (مم)
+                <select aria-label={key==="offsetXmm"?"الإزاحة الأفقية":"الإزاحة العمودية"} value={editor.getAttributes("image")[key]??0}
+                  onChange={e=>chain().updateAttributes("image",{[key]:Number(e.target.value)}).run()}>
+                  {Array.from({length:21},(_,i)=>i*5-50).map(v=><option key={v} value={v}>{v}</option>)}
+                </select></label>)}
+              <Btn wide label="إلغاء إزاحة الصورة" onClick={()=>chain().updateAttributes("image",{offsetXmm:0,offsetYmm:0}).run()}>إعادة الموضع</Btn>
+            </Group>
             <Group title="التفاف النص">
               {([["none","فوق وأسفل"],["start","الصورة في البداية"],["end","الصورة في النهاية"]] as const).map(([mode,label])=>
                 <Btn key={mode} wide label={label} active={(editor.getAttributes("image").wrapMode??"none")===mode}
