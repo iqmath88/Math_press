@@ -166,12 +166,29 @@ function createMathNode(name: "mathInline" | "mathBlock") {
         controls.className = "math-controls no-print";
         const exitButton = document.createElement("button");
         exitButton.type = "button";
-        exitButton.textContent = "اعتماد والعودة إلى النص";
+        exitButton.textContent = "اعتماد";
+        exitButton.title = "اعتماد والعودة إلى النص";
+        exitButton.setAttribute("aria-label", "اعتماد والعودة إلى النص");
         const cancelButton = document.createElement("button");
         cancelButton.type = "button";
-        cancelButton.textContent = "إلغاء تعديل المعادلة";
+        cancelButton.textContent = "إلغاء";
+        cancelButton.title = "إلغاء تعديل المعادلة";
+        cancelButton.setAttribute("aria-label", "إلغاء تعديل المعادلة");
         cancelButton.className = "math-cancel";
-        controls.append(editButton, exitButton, cancelButton);
+        const keyboardButton = document.createElement("button");
+        keyboardButton.type = "button";
+        keyboardButton.textContent = "⌨";
+        keyboardButton.title = "إظهار أو إخفاء لوحة الرياضيات";
+        keyboardButton.setAttribute("aria-label", keyboardButton.title);
+        const previousButton = document.createElement("button");
+        const nextButton = document.createElement("button");
+        for (const [button, label, symbol] of [[previousButton, "المعادلة السابقة", "↑"], [nextButton, "المعادلة التالية", "↓"]] as const) {
+          button.type = "button";
+          button.textContent = symbol;
+          button.title = label;
+          button.setAttribute("aria-label", label);
+        }
+        controls.append(editButton, keyboardButton, previousButton, nextButton, exitButton, cancelButton);
         dom.append(mf, controls);
         const updateFormat = () => {
           dom.dataset.latex = current.attrs.latex;
@@ -296,7 +313,26 @@ function createMathNode(name: "mathInline" | "mathBlock") {
           return (key === "ArrowLeft") !== !!rtl;
         };
         let horizontalArrow: string | undefined;
+        const navigateMath = (direction: number) => {
+          if (!editor.isEditable || dom.closest("[inert]")) return;
+          const fields = Array.from(editor.view.dom.querySelectorAll<MathfieldElement>("math-field")).filter(field => !field.closest("[inert]"));
+          const index = fields.indexOf(mf);
+          const target = index >= 0 ? fields[index + direction] : undefined;
+          if (!target) return;
+          settleDraft(true);
+          target.scrollIntoView({block:"nearest",inline:"nearest"});
+          focusMathfield(editor, target);
+        };
+        previousButton.addEventListener("click", () => navigateMath(-1), options);
+        nextButton.addEventListener("click", () => navigateMath(1), options);
         editButton.addEventListener("click", openSource, options);
+        keyboardButton.addEventListener("click", () => {
+          if (!editor.isEditable || dom.closest("[inert]")) return;
+          const keyboard = window.mathVirtualKeyboard;
+          if (!keyboard) return;
+          if (keyboard.visible) keyboard.hide();
+          else { focusMathfield(editor, mf); keyboard.show(); }
+        }, options);
         exitButton.addEventListener("click", () => returnToText(false, true), options);
         cancelButton.addEventListener("click", () => returnToText(false, true, false), options);
         mf.addEventListener(RETURN_TO_TEXT, () => returnToText(false, true), options);

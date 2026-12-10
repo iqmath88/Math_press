@@ -435,23 +435,31 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
             </Group>
           </>)}
 
-          {tab === "ctx" && ctx === "table" && (
-            <Group title="الصفوف والأعمدة">
+          {tab === "ctx" && ctx === "table" && (<>
+            <Group title="تصميم الجدول">
               <label>هوية الجدول <select aria-label="هوية الجدول" value={editor.getAttributes("table").studioTheme??""} onChange={e=>chain().updateAttributes("table",{studioTheme:e.target.value||null}).run()}><option value="">التصميم السابق</option>{tableThemes.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
               <label><input type="checkbox" checked={editor.getAttributes("table").studioStripe!==false} onChange={e=>chain().updateAttributes("table",{studioStripe:e.target.checked}).run()}/> صفوف متناوبة</label>
               <label>كثافة الجدول <select value={editor.getAttributes("table").studioDensity??"compact"} onChange={e=>chain().updateAttributes("table",{studioDensity:e.target.value}).run()}><option value="compact">مدمج</option><option value="comfortable">مريح</option></select></label>
               <label>حدود الجدول <select value={editor.getAttributes("table").studioBorder??"grid"} onChange={e=>chain().updateAttributes("table",{studioBorder:e.target.value}).run()}><option value="grid">شبكة</option><option value="horizontal">أفقية</option><option value="outline">إطار خارجي</option><option value="none">بلا حدود</option></select></label>
+            </Group>
+            <Group title="تنسيق الخلايا">
               <label>لون النص <input type="color" aria-label="لون نص الخلايا" defaultValue="#172c43" onChange={e=>chain().setCellAttribute("ink",e.target.value).run()}/></label>
               <label>سماكة حدود الخلية <select value="" onChange={e=>{if(e.target.value)chain().setCellAttribute("borderWeight",Number(e.target.value)).run();}}><option value="">اختر السماكة</option>{[0,1,2,3].map(n=><option key={n} value={String(n)}>{n} px</option>)}</select></label>
 
+            </Group>
+            <Group title="الصفوف والأعمدة">
               <Btn wide label="إضافة صف بعد" onClick={() => chain().addRowAfter().run()}>+ صف</Btn>
               <Btn wide label="إضافة عمود قبل" onClick={() => chain().addColumnBefore().run()}>+ عمود قبل</Btn>
               <Btn wide label="إضافة عمود بعد" onClick={() => chain().addColumnAfter().run()}>+ عمود بعد</Btn>
               <Btn wide label="حذف الصف" onClick={() => chain().deleteRow().run()}>حذف صف</Btn>
               <Btn wide label="حذف العمود" onClick={() => chain().deleteColumn().run()}>حذف عمود</Btn>
               <Btn wide label="صف العناوين" onClick={() => chain().toggleHeaderRow().run()}>صف العناوين</Btn>
+            </Group>
+            <Group title="بنية الخلايا">
               <Btn wide label="دمج الخلايا المحددة" disabled={!editor.can().mergeCells()} onClick={() => chain().mergeCells().run()}>دمج</Btn>
               <Btn wide label="تقسيم الخلية" disabled={!editor.can().splitCell()} onClick={() => chain().splitCell().run()}>تقسيم</Btn>
+            </Group>
+            <Group title="ألوان ومحاذاة">
               <label>خلفية الخلايا <input type="color" aria-label="خلفية الخلايا" defaultValue="#ffffff"
                 onChange={event=>chain().setCellAttribute("fill",event.target.value).run()} /></label>
               <label>حدود الخلايا <input type="color" aria-label="حدود الخلايا" defaultValue="#94a3b8"
@@ -459,17 +467,81 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
               <select aria-label="محاذاة الخلايا" value="" onChange={event=>chain().setCellAttribute("cellAlign",event.target.value || null).run()}>
                 <option value="">محاذاة الخلايا</option><option value="start">البداية</option><option value="center">الوسط</option><option value="end">النهاية</option>
               </select>
+            </Group>
+            <Group title="إدارة الجدول">
               <Btn wide label="حذف الجدول" onClick={() => chain().deleteTable().run()}>حذف الجدول</Btn>
             </Group>
-          )}
-          {tab === "ctx" && ctx === "image" && (
+          </>)}
+          {tab === "ctx" && ctx === "image" && (<>
             <Group title="حجم الصورة">
               {["25%", "50%", "75%", "100%"].map(w => (
-                <Btn key={w} wide label={`عرض ${w}`} onClick={() => chain().updateAttributes("image", { width: w }).run()}>{w}</Btn>
+                <Btn key={w} wide label={`عرض ${w}`} onClick={() => chain().updateAttributes("image", { width: w, widthMm: null, heightMm: null }).run()}>{w}</Btn>
               ))}
+            </Group>
+            <Group title="الأبعاد الدقيقة">
+              {(["widthMm","heightMm"] as const).map(key=>
+                <label key={key}>{key==="widthMm"?"العرض":"الارتفاع"} (مم)
+                  <input key={String(editor.getAttributes("image")[key])} type="number" min={5} max={400} step={0.5}
+                    aria-label={key==="widthMm"?"عرض الصورة بالملليمتر":"ارتفاع الصورة بالملليمتر"}
+                    defaultValue={editor.getAttributes("image")[key]??""}
+                    placeholder="تلقائي"
+                    onBlur={e=>{
+                      const raw=e.currentTarget.value;
+                      const value=Number(raw);
+                      if(raw!==""&&(!Number.isFinite(value)||value<5||value>400))return;
+                      chain().updateAttributes("image",{[key]:raw===""?null:value,...(key==="widthMm"?{width:null}:{})}).run();
+                    }}
+                    onKeyDown={e=>{if(e.key==="Enter")e.currentTarget.blur();}}/>
+                </label>)}
+              <label><input type="checkbox" checked={editor.getAttributes("image").lockAspect!==false}
+                onChange={e=>chain().updateAttributes("image",{lockAspect:e.target.checked}).run()}/> تثبيت النسبة عند سحب الزوايا</label>
+              <Btn wide label="استعادة الأبعاد التلقائية" onClick={()=>chain().updateAttributes("image",{width:null,widthMm:null,heightMm:null}).run()}>تلقائي</Btn>
+            </Group>
+            <Group title="محاذاة الصورة">
+              {(["start","center","end"] as const).map((align,i)=><Btn key={align} wide label={["بداية","وسط","نهاية"][i]} active={editor.getAttributes("image").align===align} onClick={()=>chain().updateAttributes("image",{align,mediaPlacement:align}).run()}>{["بداية","وسط","نهاية"][i]}</Btn>)}
+            </Group>
+            <Group title="إزاحة الصورة عن موضعها">
+              {(["offsetXmm","offsetYmm"] as const).map(key=><label key={key}>{key==="offsetXmm"?"أفقي":"عمودي"} (مم)
+                <select aria-label={key==="offsetXmm"?"الإزاحة الأفقية":"الإزاحة العمودية"} value={editor.getAttributes("image")[key]??0}
+                  onChange={e=>chain().updateAttributes("image",{[key]:Number(e.target.value)}).run()}>
+                  {Array.from({length:21},(_,i)=>i*5-50).map(v=><option key={v} value={v}>{v}</option>)}
+                </select></label>)}
+              <Btn wide label="إلغاء إزاحة الصورة" onClick={()=>chain().updateAttributes("image",{offsetXmm:0,offsetYmm:0}).run()}>إعادة الموضع</Btn>
+            </Group>
+            <Group title="طبقات الصورة">
+              {([["normal","عادي"],["front","أمام النص"],["behind","خلف النص"]] as const).map(([mode,label])=>
+                <Btn key={mode} wide label={label} active={(editor.getAttributes("image").layerMode??"normal")===mode}
+                  onClick={()=>chain().updateAttributes("image",{layerMode:mode}).run()}>{label}</Btn>)}
+              {([-1,1] as const).map(delta=><Btn key={delta} wide label={delta>0?"تقديم طبقة":"تأخير طبقة"} onClick={()=>chain().updateAttributes("image",{layerOrder:Math.max(0,Math.min(20,(Number(editor.getAttributes("image").layerOrder)||0)+delta))}).run()}>{delta>0?"تقديم":"تأخير"}</Btn>)}
+            </Group>
+            <Group title="التفاف النص">
+              {([["none","فوق وأسفل"],["start","الصورة في البداية"],["end","الصورة في النهاية"]] as const).map(([mode,label])=>
+                <Btn key={mode} wide label={label} active={(editor.getAttributes("image").wrapMode??"none")===mode}
+                  onClick={()=>chain().updateAttributes("image",{wrapMode:mode}).run()}>{label}</Btn>)}
+            </Group>
+            <Group title="الدوران">
+              {([-90,90] as const).map(delta=><Btn key={delta} wide label={delta<0?"دوران عكس الساعة":"دوران مع الساعة"} onClick={()=>chain().updateAttributes("image",{rotation:((Number(editor.getAttributes("image").rotation)||0)+delta+360)%360}).run()}>{delta<0?"↶ 90°":"↷ 90°"}</Btn>)}
+              <Btn wide label="إعادة ضبط الدوران" onClick={()=>chain().updateAttributes("image",{rotation:0}).run()}>0°</Btn>
+            </Group>
+            <Group title="القص غير المتلف">
+              {([["cropTop","أعلى"],["cropRight","يمين"],["cropBottom","أسفل"],["cropLeft","يسار"]] as const).map(([key,label])=>
+                <label key={key}>{label} <select aria-label={`قص ${label}`} value={editor.getAttributes("image")[key]??editor.getAttributes("image").crop??0} onChange={e=>chain().updateAttributes("image",{[key]:Number(e.target.value)}).run()}>
+                  {[...new Set([0,5,10,15,20,25,30,35,40,45,Number(editor.getAttributes("image")[key]??editor.getAttributes("image").crop??0)])].sort((a,b)=>a-b).map(v=><option key={v} value={v}>{v}%</option>)}
+                </select></label>)}
+              <Btn wide label="استعادة كامل الصورة" onClick={()=>chain().updateAttributes("image",{crop:0,cropTop:0,cropRight:0,cropBottom:0,cropLeft:0}).run()}>إلغاء القص</Btn>
+            </Group>
+            <Group title="المظهر">
+              <label>الشفافية <select aria-label="شفافية الصورة" value={editor.getAttributes("image").opacity??1} onChange={e=>chain().updateAttributes("image",{opacity:Number(e.target.value)}).run()}>
+                {[...new Set([1,.75,.5,.25,Number(editor.getAttributes("image").opacity??1)])].map(v=><option key={v} value={v}>{Math.round(v*100)}%</option>)}
+              </select></label>
+              <label>الإطار <select aria-label="سماكة إطار الصورة" value={editor.getAttributes("image").border??0} onChange={e=>chain().updateAttributes("image",{border:Number(e.target.value)}).run()}>
+                {[...new Set([0,1,2,3,4,Number(editor.getAttributes("image").border??0)])].map(v=><option key={v} value={v}>{v} px</option>)}
+              </select></label>
+            </Group>
+            <Group title="إدارة الصورة">
               <Btn wide label="حذف الصورة" onClick={() => chain().deleteSelection().run()}>حذف</Btn>
             </Group>
-          )}
+          </>)}
           {tab === "ctx" && ctx === "graph" && (
             <Group title="الرسم">
               <Btn wide primary label="تعديل الرسم" onClick={() => onGraph(editor.state.selection.from)}>تعديل الرسم</Btn>

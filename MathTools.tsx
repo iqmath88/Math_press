@@ -148,6 +148,19 @@ export default function MathTools({ editor, onSource }: {
           {groups.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
         </select>
       </div>
+      {editing && <div className="rb-line" role="group" aria-label="تنسيق أجزاء المعادلة">
+        {([["#174b85","أزرق"],["#b42318","أحمر"],["#167047","أخضر"],["#172c43","داكن"]] as const).map(([color,label]) =>
+          <button key={color} type="button" title={`تلوين الجزء المحدد: ${label}`} aria-label={`تلوين الجزء المحدد: ${label}`}
+            onMouseDown={e=>e.preventDefault()} onClick={()=>{
+              const field=activeField();
+              if (!field || field.selectionIsCollapsed) return;
+              field.applyStyle({color});
+            }}><span style={{color}}>●</span> {label}</button>)}
+        {catalog.filter(entry=>["fraction","root","power","integral","indefinite","derivative"].includes(entry[0])).map(entry=>
+          <button key={entry[0]} type="button" title={entry[1]} aria-label={`اختصار: ${entry[1]}`}
+            onMouseDown={e=>e.preventDefault()} onClick={()=>select(entry)}><span dir="ltr">{entry[2]}</span></button>)}
+        <small>حدد جزءاً من المعادلة لتلوينه.</small>
+      </div>}
       <div className="rb-line math-templates">
         {!visible.length && <span role="status" className="muted">لا توجد نتائج.</span>}
         {visible.map(entry => {
