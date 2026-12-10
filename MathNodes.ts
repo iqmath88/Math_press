@@ -166,12 +166,21 @@ function createMathNode(name: "mathInline" | "mathBlock") {
         controls.className = "math-controls no-print";
         const exitButton = document.createElement("button");
         exitButton.type = "button";
-        exitButton.textContent = "اعتماد والعودة إلى النص";
+        exitButton.textContent = "اعتماد";
+        exitButton.title = "اعتماد والعودة إلى النص";
+        exitButton.setAttribute("aria-label", "اعتماد والعودة إلى النص");
         const cancelButton = document.createElement("button");
         cancelButton.type = "button";
-        cancelButton.textContent = "إلغاء تعديل المعادلة";
+        cancelButton.textContent = "إلغاء";
+        cancelButton.title = "إلغاء تعديل المعادلة";
+        cancelButton.setAttribute("aria-label", "إلغاء تعديل المعادلة");
         cancelButton.className = "math-cancel";
-        controls.append(editButton, exitButton, cancelButton);
+        const keyboardButton = document.createElement("button");
+        keyboardButton.type = "button";
+        keyboardButton.textContent = "⌨";
+        keyboardButton.title = "إظهار أو إخفاء لوحة الرياضيات";
+        keyboardButton.setAttribute("aria-label", keyboardButton.title);
+        controls.append(editButton, keyboardButton, exitButton, cancelButton);
         dom.append(mf, controls);
         const updateFormat = () => {
           dom.dataset.latex = current.attrs.latex;
@@ -297,6 +306,13 @@ function createMathNode(name: "mathInline" | "mathBlock") {
         };
         let horizontalArrow: string | undefined;
         editButton.addEventListener("click", openSource, options);
+        keyboardButton.addEventListener("click", () => {
+          if (!editor.isEditable || dom.closest("[inert]")) return;
+          const keyboard = window.mathVirtualKeyboard;
+          if (!keyboard) return;
+          if (keyboard.visible) keyboard.hide();
+          else { focusMathfield(editor, mf); keyboard.show(); }
+        }, options);
         exitButton.addEventListener("click", () => returnToText(false, true), options);
         cancelButton.addEventListener("click", () => returnToText(false, true, false), options);
         mf.addEventListener(RETURN_TO_TEXT, () => returnToText(false, true), options);
