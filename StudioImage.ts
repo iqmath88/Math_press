@@ -94,7 +94,45 @@ export const StudioImage = Image.extend({
           grip.addEventListener("lostpointercapture",cleanup,options);
         });
       }
-      frame.append(image, handle,cropHandles);
+      const moveGrip=document.createElement("button");
+      moveGrip.type="button";moveGrip.className="studio-image-move no-print";
+      moveGrip.textContent="↔";moveGrip.title="تحريك الصورة";moveGrip.setAttribute("aria-label",moveGrip.title);
+      moveGrip.style.cssText="position:absolute;top:12px;left:12px;z-index:6;touch-action:none;cursor:move;width:36px;height:36px;";
+      let cancelMove:(()=>void)|undefined;
+      moveGrip.addEventListener("pointerdown",start=>{
+        const {editor,getPos}=props, pos=getPos(), selection=editor.state.selection;
+        if(start.button!==0||typeof pos!=="number"||!(selection instanceof NodeSelection)||selection.from!==pos)return;
+        start.preventDefault();start.stopPropagation();cancelMove?.();
+        const paper=dom.closest<HTMLElement>(".paper"), rect=dom.getBoundingClientRect();
+        const scale=paper?.offsetWidth?paper.getBoundingClientRect().width/paper.offsetWidth:1;
+        if(!Number.isFinite(scale)||scale<=0)return;
+        const unit=96/25.4*scale, bounds=paper?.getBoundingClientRect();
+        const x0=Number(selection.node.attrs.offsetXmm)||0,y0=Number(selection.node.attrs.offsetYmm)||0;
+        let x=x0,y=y0;
+        const clamp=(v:number,min:number,max:number)=>Math.max(min,Math.min(max,v));
+        const old=dom.style.translate, listeners=new AbortController(), options={signal:listeners.signal}, pointer=start.pointerId;
+        const update=(e:PointerEvent)=>{
+          let dx=(e.clientX-start.clientX)/unit,dy=(e.clientY-start.clientY)/unit;
+          if(bounds&&rect.width<=bounds.width)dx=clamp(dx,Math.min(0,(bounds.left-rect.left)/unit),Math.max(0,(bounds.right-rect.right)/unit));
+          if(bounds&&rect.height<=bounds.height)dy=clamp(dy,Math.min(0,(bounds.top-rect.top)/unit),Math.max(0,(bounds.bottom-rect.bottom)/unit));
+          x=Math.round(clamp(x0+dx,-50,50)*10)/10;y=Math.round(clamp(y0+dy,-50,50)*10)/10;
+          dom.style.translate=x+"mm "+y+"mm";
+        };
+        const cleanup=()=>{listeners.abort();dom.style.translate=old;cancelMove=undefined;if(moveGrip.hasPointerCapture(pointer))moveGrip.releasePointerCapture(pointer);};
+        cancelMove=cleanup;moveGrip.setPointerCapture(pointer);
+        moveGrip.addEventListener("pointermove",e=>{if(e.pointerId===pointer)update(e);},options);
+        moveGrip.addEventListener("pointerup",e=>{
+          if(e.pointerId!==pointer)return;update(e);cleanup();
+          const {state,view}=editor;
+          if(getPos()!==pos||!(state.selection instanceof NodeSelection)||state.selection.from!==pos||state.selection.node!==selection.node||(x===x0&&y===y0))return;
+          const tr=closeHistory(state.tr.setNodeMarkup(pos,undefined,{...selection.node.attrs,offsetXmm:x,offsetYmm:y}));
+          view.dispatch(tr.setSelection(NodeSelection.create(tr.doc,pos)));
+          view.dispatch(closeHistory(view.state.tr).setMeta("addToHistory",false));
+        },options);
+        moveGrip.addEventListener("pointercancel",cleanup,options);
+        moveGrip.addEventListener("lostpointercapture",cleanup,options);
+      });
+      frame.append(image, handle,cropHandles,moveGrip);
       dom.append(frame, caption);
       let previous="", url="", printUrl="", destroyed=false;
       const releaseImages = () => {
@@ -151,7 +189,8 @@ export const StudioImage = Image.extend({
         image.style.clipPath=edges.some(Boolean) ? `inset(${edges.map(edge=>edge+"%").join(" ")})` : "";
       };
       put(node.attrs);
-      return {dom,stopEvent:event=>stopEvent(event)||(event.target instanceof globalThis.Node&&cropHandles.contains(event.target)),update:updated=>{if(updated.type!==node.type)return false;put(updated.attrs);return true;},destroy:()=>{
+      return {dom,stopEvent:event=>stopEvent(event)||(event.target instanceof globalThis.Node&&(cropHandles.contains(event.target)||moveGrip.contains(event.target))),update:updated=>{if(updated.type!==node.type)return false;put(updated.attrs);return true;},destroy:()=>{
+        cancelMove?.();
         cancelCrop?.();
         destroyResize();
         destroyed=true;
