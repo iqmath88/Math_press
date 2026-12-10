@@ -1,4 +1,4 @@
-import { DEFAULT_PRINT_DPI, PRINT_RESOLUTIONS, canvasPixelLimit, pagePixels, printTileEdge } from "./printEditionQuality";
+import { DEFAULT_PRINT_DPI, PRINT_RESOLUTIONS, canvasPixelLimit, pagePixels, printTileEdge, printTiles } from "./printEditionQuality";
 import type { PrintOptions } from "./PrintPreview";
 import { useEffect, useRef, useState } from "react";
 
@@ -27,7 +27,7 @@ export default function PrintEditionDialog({ paper, pages, widthMm, heightMm, pa
   const [dpi, setDpi] = useState(DEFAULT_PRINT_DPI);
   const [filename, setFilename] = useState(documentName || "MathPress");
   const [progress, setProgress] = useState<number>();
-  const [result, setResult] = useState<{ file: File; url: string; count: number }>();
+  const [result, setResult] = useState<{ file: File; url: string; count: number; dpi: number; elapsed: number; tiles: number; unique: number; reused: number; cover: boolean }>();
   const [error, setError] = useState("");
   const busy = progress !== undefined;
   const valid = Number.isInteger(first) && Number.isInteger(last) && first >= 1 && last >= first && last <= pages;
@@ -35,6 +35,9 @@ export default function PrintEditionDialog({ paper, pages, widthMm, heightMm, pa
   const pixels = pagePixels(widthMm, heightMm, dpi);
   const edge = printTileEdge(pixels.width, pixels.height, dpi, canvasPixelLimit(navigator));
   const tiled = edge < Math.max(pixels.width, pixels.height);
+  const tileCount = [...printTiles(pixels.width, pixels.height, edge)].length;
+  const rawMiB = pixels.width * pixels.height * 4 / 1048576;
+  const bufferMiB = Math.min(pixels.width, edge + 16) * Math.min(pixels.height, edge + 16) * 4 / 1048576;
   const mode = options.economical ? "economy" : options.grayscale ? "gray" : "color";
 
   useEffect(() => {
@@ -50,17 +53,20 @@ export default function PrintEditionDialog({ paper, pages, widthMm, heightMm, pa
     setProgress(0);
     setError("");
     setResult(undefined);
+    const started = performance.now();
+    let stats = { tiles: 0, unique: 0, reused: 0 };
     try {
       const { renderPrintEdition } = await import("./printEditionRaster");
       let blob = await renderPrintEdition(paper, {
         widthMm, heightMm, first, last, dpi, grayscale: !!options.grayscale, signal: controller.signal, onProgress: setProgress,
+        onStats: value => { stats = value; },
         onTimings: timings => window.dispatchEvent(new CustomEvent("mathpress-pdf-timings", { detail: timings })),
       });
       controller.signal.throwIfAborted();
       if(coverImage&&includeCover){const {PDFDocument}=await import("pdf-lib");const pdf=await PDFDocument.load(await blob.arrayBuffer());const image=await pdf.embedPng(coverImage);const page=pdf.insertPage(0,[210/25.4*72,297/25.4*72]);page.drawImage(image,{x:0,y:0,width:page.getWidth(),height:page.getHeight()});blob=new Blob([new Uint8Array(await pdf.save()).buffer],{type:"application/pdf"});controller.signal.throwIfAborted();}
       const name = filename.trim().replace(/[\\/:*?"<>|]/g, "-").replace(/\.pdf$/i, "") || "MathPress";
       const file = new File([blob], name + ".pdf", { type: blob.type });
-      setResult({ file, url: URL.createObjectURL(file), count: last - first + 1 + (coverImage&&includeCover?1:0) });
+      setResult({ file, url: URL.createObjectURL(file), count: last - first + 1 + (coverImage&&includeCover?1:0), dpi, elapsed: (performance.now()-started)/1000, ...stats, cover: !!(coverImage&&includeCover) });
     } catch (cause) {
       setError(controller.signal.aborted ? "أُلغي التصدير." : cause instanceof Error ? cause.message : "تعذر إنشاء PDF.");
     } finally {
@@ -97,9 +103,22 @@ export default function PrintEditionDialog({ paper, pages, widthMm, heightMm, pa
       {hasWatermark && <label><input type="checkbox" checked={options.watermark !== false && !options.economical}
         disabled={busy || options.economical} onChange={e => onOptions({ ...options, watermark: e.target.checked })} /> العلامة المائية</label>}
     </div>
-    <p><bdi>{pixels.width} × {pixels.height}</bdi> بكسل لكل صفحة
-      {" · "}{(Math.min(pixels.width, edge + 16) * Math.min(pixels.height, edge + 16) * 4 / 1048576).toFixed(1)} ميبيبايت لمخزن الرسم {tiled ? "المجزّأ" : "للصفحة"}</p>
-    {result && <p>حجم الملف الناتج: {(result.file.size / 1024).toFixed(0)} كيلوبايت</p>}
+    <section aria-label="تشخيص جودة PDF" style={{border:"1px solid #a9b8ca",borderRadius:8,padding:12,marginBlock:12}}>
+      <h3>معلومات الدقة والذاكرة</h3>
+      <p>أبعاد الصفحة: <bdi>{pixels.width} × {pixels.height}</bdi> بكسل · {dpi} DPI</p>
+      <p>ذاكرة الصفحة الخام نظرياً: {rawMiB.toFixed(1)} MiB</p>
+      <p>الحد التقريبي لمخزن الرسم الواحد: {bufferMiB.toFixed(1)} MiB</p>
+      <p>نمط الرسم: {tiled ? "مجزّأ" : "صفحة كاملة"} · {tileCount} جزء لكل صفحة</p>
+      <small>هذه تقديرات لمخزن البكسلات وليست حجم PDF أو إجمالي ذاكرة التطبيق. حجم الملف يُحسب بعد التصدير.</small>
+    </section>
+    {result && <section aria-live="polite" aria-label="تقرير التصدير" style={{border:"1px solid #a9b8ca",borderRadius:8,padding:12,marginBlock:12}}>
+      <h3>تقرير التصدير المكتمل</h3>
+      <p>حجم الملف النهائي: {(result.file.size / 1048576).toFixed(2)} MiB · {result.file.size.toLocaleString()} بايت</p>
+      <p>عدد الصفحات: {result.count} · دقة الرسم المطلوبة: {result.dpi} DPI · الزمن: {result.elapsed.toFixed(1)} ثانية</p>
+      <p>الأجزاء المرسومة: {result.tiles} · الصور الفريدة: {result.unique} · الأجزاء المعاد استخدامها: {result.reused}</p>
+      {result.cover && <small>الغلاف مستقل عن إحصاءات الرسم وقد تختلف دقته.</small>}
+      <p><small>الإحصاءات تصف عملية الرسم ولا تثبت وحدها سلامة المحتوى أو الدقة الفعلية لكل صورة داخل الملف.</small></p>
+    </section>}
     {busy && <div aria-live="polite">
       <progress max={last - first + 1} value={progress} aria-label="تقدم التصدير" />
       <p>{progress === 0 ? "جارٍ تجهيز التصدير…" : progress === last - first + 1
