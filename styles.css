@@ -2422,3 +2422,16 @@ table[data-studio-table] :is(td,th)[data-cell-align="end"]{text-align:end;}
     padding-inline: 5px;
   }
 }
+
+/* Crop grips sit inside the image, separate from outer resize handles. */
+.studio-image-frame { position: relative; }
+.studio-crop-handles { display:none; position:absolute; inset:0; pointer-events:none; z-index:5; }
+.studio-image.ProseMirror-selectednode .studio-crop-handles:not([hidden]) { display:block; }
+.studio-crop-handles button { position:absolute; pointer-events:auto; touch-action:none; width:30px; height:30px; padding:0; border:0; background:transparent; }
+.studio-crop-handles button::after { content:""; display:block; width:18px; height:5px; border-radius:2px; background:#0f766e; border:1px solid white; margin:auto; }
+.studio-crop-handles [data-crop-edge="top"] { top:12px; left:50%; transform:translateX(-50%); cursor:ns-resize; }
+.studio-crop-handles [data-crop-edge="bottom"] { bottom:12px; left:50%; transform:translateX(-50%); cursor:ns-resize; }
+.studio-crop-handles [data-crop-edge="left"] { left:12px; top:50%; transform:translateY(-50%); cursor:ew-resize; }
+.studio-crop-handles [data-crop-edge="right"] { right:12px; top:50%; transform:translateY(-50%); cursor:ew-resize; }
+.studio-crop-handles :is([data-crop-edge="left"],[data-crop-edge="right"])::after { width:5px; height:18px; }
+@media print { .studio-crop-handles { display:none!important; } }
