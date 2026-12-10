@@ -435,23 +435,31 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
             </Group>
           </>)}
 
-          {tab === "ctx" && ctx === "table" && (
-            <Group title="الصفوف والأعمدة">
+          {tab === "ctx" && ctx === "table" && (<>
+            <Group title="تصميم الجدول">
               <label>هوية الجدول <select aria-label="هوية الجدول" value={editor.getAttributes("table").studioTheme??""} onChange={e=>chain().updateAttributes("table",{studioTheme:e.target.value||null}).run()}><option value="">التصميم السابق</option>{tableThemes.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
               <label><input type="checkbox" checked={editor.getAttributes("table").studioStripe!==false} onChange={e=>chain().updateAttributes("table",{studioStripe:e.target.checked}).run()}/> صفوف متناوبة</label>
               <label>كثافة الجدول <select value={editor.getAttributes("table").studioDensity??"compact"} onChange={e=>chain().updateAttributes("table",{studioDensity:e.target.value}).run()}><option value="compact">مدمج</option><option value="comfortable">مريح</option></select></label>
               <label>حدود الجدول <select value={editor.getAttributes("table").studioBorder??"grid"} onChange={e=>chain().updateAttributes("table",{studioBorder:e.target.value}).run()}><option value="grid">شبكة</option><option value="horizontal">أفقية</option><option value="outline">إطار خارجي</option><option value="none">بلا حدود</option></select></label>
+            </Group>
+            <Group title="تنسيق الخلايا">
               <label>لون النص <input type="color" aria-label="لون نص الخلايا" defaultValue="#172c43" onChange={e=>chain().setCellAttribute("ink",e.target.value).run()}/></label>
               <label>سماكة حدود الخلية <select value="" onChange={e=>{if(e.target.value)chain().setCellAttribute("borderWeight",Number(e.target.value)).run();}}><option value="">اختر السماكة</option>{[0,1,2,3].map(n=><option key={n} value={String(n)}>{n} px</option>)}</select></label>
 
+            </Group>
+            <Group title="الصفوف والأعمدة">
               <Btn wide label="إضافة صف بعد" onClick={() => chain().addRowAfter().run()}>+ صف</Btn>
               <Btn wide label="إضافة عمود قبل" onClick={() => chain().addColumnBefore().run()}>+ عمود قبل</Btn>
               <Btn wide label="إضافة عمود بعد" onClick={() => chain().addColumnAfter().run()}>+ عمود بعد</Btn>
               <Btn wide label="حذف الصف" onClick={() => chain().deleteRow().run()}>حذف صف</Btn>
               <Btn wide label="حذف العمود" onClick={() => chain().deleteColumn().run()}>حذف عمود</Btn>
               <Btn wide label="صف العناوين" onClick={() => chain().toggleHeaderRow().run()}>صف العناوين</Btn>
+            </Group>
+            <Group title="بنية الخلايا">
               <Btn wide label="دمج الخلايا المحددة" disabled={!editor.can().mergeCells()} onClick={() => chain().mergeCells().run()}>دمج</Btn>
               <Btn wide label="تقسيم الخلية" disabled={!editor.can().splitCell()} onClick={() => chain().splitCell().run()}>تقسيم</Btn>
+            </Group>
+            <Group title="ألوان ومحاذاة">
               <label>خلفية الخلايا <input type="color" aria-label="خلفية الخلايا" defaultValue="#ffffff"
                 onChange={event=>chain().setCellAttribute("fill",event.target.value).run()} /></label>
               <label>حدود الخلايا <input type="color" aria-label="حدود الخلايا" defaultValue="#94a3b8"
@@ -459,17 +467,24 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
               <select aria-label="محاذاة الخلايا" value="" onChange={event=>chain().setCellAttribute("cellAlign",event.target.value || null).run()}>
                 <option value="">محاذاة الخلايا</option><option value="start">البداية</option><option value="center">الوسط</option><option value="end">النهاية</option>
               </select>
+            </Group>
+            <Group title="إدارة الجدول">
               <Btn wide label="حذف الجدول" onClick={() => chain().deleteTable().run()}>حذف الجدول</Btn>
             </Group>
-          )}
-          {tab === "ctx" && ctx === "image" && (
+          </>)}
+          {tab === "ctx" && ctx === "image" && (<>
             <Group title="حجم الصورة">
               {["25%", "50%", "75%", "100%"].map(w => (
-                <Btn key={w} wide label={`عرض ${w}`} onClick={() => chain().updateAttributes("image", { width: w }).run()}>{w}</Btn>
+                <Btn key={w} wide label={`عرض ${w}`} onClick={() => chain().updateAttributes("image", { width: w, widthMm: null, heightMm: null }).run()}>{w}</Btn>
               ))}
+            </Group>
+            <Group title="محاذاة الصورة">
+              {(["start","center","end"] as const).map((align,i)=><Btn key={align} wide label={["بداية","وسط","نهاية"][i]} active={editor.getAttributes("image").align===align} onClick={()=>chain().updateAttributes("image",{align,mediaPlacement:align}).run()}>{["بداية","وسط","نهاية"][i]}</Btn>)}
+            </Group>
+            <Group title="إدارة الصورة">
               <Btn wide label="حذف الصورة" onClick={() => chain().deleteSelection().run()}>حذف</Btn>
             </Group>
-          )}
+          </>)}
           {tab === "ctx" && ctx === "graph" && (
             <Group title="الرسم">
               <Btn wide primary label="تعديل الرسم" onClick={() => onGraph(editor.state.selection.from)}>تعديل الرسم</Btn>
