@@ -17,8 +17,15 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - name: Dependency security audit (report only)
-        run: npm audit --audit-level=high || echo "::warning::Dependency audit reported issues; review before release"
+      - name: Resolve vulnerable transitive dependencies (temporary validation)
+        run: npm audit fix --ignore-scripts --no-fund
+      - name: Dependency security audit
+        run: npm audit --audit-level=high
+      - name: Upload corrected dependency lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: security-fixed-lockfile
+          path: package-lock.json
       - run: npm test
       - run: npm run build
       - name: Verify production entry
