@@ -12,7 +12,7 @@ export const pendingStudioImages = new WeakMap<HTMLImageElement, Promise<void>>(
 export const StudioImage = Image.extend({
   addAttributes() {
     const attrs: Attributes = {...this.parent?.(), ...mediaSizeAttributes,mediaPlacement:mediaPlacementAttribute};
-    for (const name of ["width","widthMm","rotation","opacity","border","align","crop","cropTop","cropRight","cropBottom","cropLeft","caption","wrapMode"]) {
+    for (const name of ["width","widthMm","rotation","opacity","border","align","crop","cropTop","cropRight","cropBottom","cropLeft","caption","wrapMode","offsetXmm","offsetYmm"]) {
       attrs[name] = {default:null,parseHTML:(el:HTMLElement)=>{
         const raw = el.getAttribute("data-image-"+name);
         try { return raw === null ? (name==="width" ? el.style.width || null : null) : JSON.parse(raw); }
@@ -137,6 +137,9 @@ export const StudioImage = Image.extend({
         dom.style.marginInlineStart=attrs.align==="end" || attrs.align==="center" ? "auto" : "0";
         dom.style.marginInlineEnd=attrs.align==="start" || attrs.align==="center" ? "auto" : "0";
         applyMediaPlacement(dom,attrs);
+        const offset=(v:unknown)=>typeof v==="number"&&Number.isFinite(v)?Math.max(-50,Math.min(50,v)):0;
+        const x=offset(attrs.offsetXmm),y=offset(attrs.offsetYmm);
+        dom.style.translate=x||y?`${x}mm ${y}mm`:"";
         if(attrs.wrapMode==="start"||attrs.wrapMode==="end")dom.dataset.imageWrap=attrs.wrapMode;else delete dom.dataset.imageWrap;
         cropHandles.hidden=Number(attrs.rotation||0)%360!==0;
         image.style.rotate=typeof attrs.rotation==="number" ? Math.max(-360,Math.min(360,attrs.rotation))+"deg" : "";
