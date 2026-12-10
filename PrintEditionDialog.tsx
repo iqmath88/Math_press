@@ -118,7 +118,7 @@ export default function PrintEditionDialog({ paper, pages, widthMm, heightMm, pa
       <p>الأجزاء المرسومة: {result.tiles} · الصور الفريدة: {result.unique} · الأجزاء المعاد استخدامها: {result.reused}</p>
       {result.cover && <small>الغلاف مستقل عن إحصاءات الرسم وقد تختلف دقته.</small>}
       <p><small>الإحصاءات تصف عملية الرسم ولا تثبت وحدها سلامة المحتوى أو الدقة الفعلية لكل صورة داخل الملف.</small></p>
-    </section>
+    </section>}
     {busy && <div aria-live="polite">
       <progress max={last - first + 1} value={progress} aria-label="تقدم التصدير" />
       <p>{progress === 0 ? "جارٍ تجهيز التصدير…" : progress === last - first + 1
