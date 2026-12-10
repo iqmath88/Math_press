@@ -2435,3 +2435,8 @@ table[data-studio-table] :is(td,th)[data-cell-align="end"]{text-align:end;}
 .studio-crop-handles [data-crop-edge="right"] { right:12px; top:50%; transform:translateY(-50%); cursor:ew-resize; }
 .studio-crop-handles :is([data-crop-edge="left"],[data-crop-edge="right"])::after { width:5px; height:18px; }
 @media print { .studio-crop-handles { display:none!important; } }
+
+/* Experimental image wrapping: logical sides respect RTL and LTR. */
+.studio-image[data-image-wrap="start"] { float:inline-start; max-inline-size:60%; margin-inline:0 12px!important; margin-block:4px 8px; }
+.studio-image[data-image-wrap="end"] { float:inline-end; max-inline-size:60%; margin-inline:12px 0!important; margin-block:4px 8px; }
+:is(td,th) .studio-image[data-image-wrap] { float:none; max-inline-size:100%; }
