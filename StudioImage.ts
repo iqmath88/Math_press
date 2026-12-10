@@ -2,7 +2,8 @@ import type { Attributes } from "@tiptap/core";
 import { mediaDimension, mediaResizeHandle, mediaSizeAttributes } from "./mediaResize";
 import {applyMediaPlacement,mediaPlacementAttribute} from "./floatingStudio";
 import Image from "@tiptap/extension-image";
-import { Plugin } from "@tiptap/pm/state";
+import { closeHistory } from "@tiptap/pm/history";
+import { NodeSelection, Plugin } from "@tiptap/pm/state";
 import { assetReference, readImageAsset, storeImage } from "./imageAssets";
 
 export const studioPrintSources = new WeakMap<HTMLImageElement, string>();
@@ -54,7 +55,46 @@ export const StudioImage = Image.extend({
       const frame = document.createElement("div");
       frame.className = "studio-image-frame";
       const { handle, stopEvent, destroyResize } = mediaResizeHandle(props, frame, () => image);
-      frame.append(image, handle);
+      const cropHandles=document.createElement("span");
+      cropHandles.className="studio-crop-handles no-print";
+      let cancelCrop: (()=>void)|undefined;
+      for(const [key,edge,label] of [["cropTop","top","أعلى"],["cropRight","right","يمين"],["cropBottom","bottom","أسفل"],["cropLeft","left","يسار"]] as const){
+        const grip=document.createElement("button");
+        grip.type="button";grip.dataset.cropEdge=edge;grip.title="قص "+label;grip.setAttribute("aria-label",grip.title);
+        cropHandles.append(grip);
+        grip.addEventListener("pointerdown",start=>{
+          const {editor,getPos}=props;
+          const pos=getPos(), selection=editor.state.selection;
+          if(start.button!==0||typeof pos!=="number"||!(selection instanceof NodeSelection)||selection.from!==pos)return;
+          const rect=image.getBoundingClientRect();
+          if(!rect.width||!rect.height||Number(selection.node.attrs.rotation||0)%360!==0)return;
+          start.preventDefault();start.stopPropagation();cancelCrop?.();
+          const keys=["cropTop","cropRight","cropBottom","cropLeft"];
+          const values=keys.map(k=>Math.max(0,Math.min(45,Number(selection.node.attrs[k]??selection.node.attrs.crop??0)||0)));
+          const index=keys.indexOf(key), initial=values[index], old=image.style.clipPath;
+          const listeners=new AbortController(), options={signal:listeners.signal};
+          const pointer=start.pointerId;
+          const update=(e:PointerEvent)=>{
+            const delta=edge==="top"?(e.clientY-start.clientY)/rect.height:edge==="bottom"?(start.clientY-e.clientY)/rect.height:edge==="left"?(e.clientX-start.clientX)/rect.width:(start.clientX-e.clientX)/rect.width;
+            values[index]=Math.round(Math.max(0,Math.min(45,initial+delta*100)));
+            image.style.clipPath="inset("+values.map(v=>v+"%").join(" ")+")";
+          };
+          const cleanup=()=>{listeners.abort();image.style.clipPath=old;cancelCrop=undefined;if(grip.hasPointerCapture(pointer))grip.releasePointerCapture(pointer);};
+          cancelCrop=cleanup;grip.setPointerCapture(pointer);
+          grip.addEventListener("pointermove",e=>{if(e.pointerId===pointer)update(e);},options);
+          grip.addEventListener("pointerup",e=>{
+            if(e.pointerId!==pointer)return;update(e);cleanup();
+            const {state,view}=editor;
+            if(getPos()!==pos||!(state.selection instanceof NodeSelection)||state.selection.from!==pos||state.selection.node!==selection.node||values[index]===initial)return;
+            const tr=closeHistory(state.tr.setNodeMarkup(pos,undefined,{...selection.node.attrs,[key]:values[index]}));
+            view.dispatch(tr.setSelection(NodeSelection.create(tr.doc,pos)));
+            view.dispatch(closeHistory(view.state.tr).setMeta("addToHistory",false));
+          },options);
+          grip.addEventListener("pointercancel",cleanup,options);
+          grip.addEventListener("lostpointercapture",cleanup,options);
+        });
+      }
+      frame.append(image, handle,cropHandles);
       dom.append(frame, caption);
       let previous="", url="", printUrl="", destroyed=false;
       const releaseImages = () => {
@@ -97,6 +137,7 @@ export const StudioImage = Image.extend({
         dom.style.marginInlineStart=attrs.align==="end" || attrs.align==="center" ? "auto" : "0";
         dom.style.marginInlineEnd=attrs.align==="start" || attrs.align==="center" ? "auto" : "0";
         applyMediaPlacement(dom,attrs);
+        cropHandles.hidden=Number(attrs.rotation||0)%360!==0;
         image.style.rotate=typeof attrs.rotation==="number" ? Math.max(-360,Math.min(360,attrs.rotation))+"deg" : "";
         image.style.opacity=attrs.opacity==null ? "" : String(Math.max(0,Math.min(1,Number(attrs.opacity))));
         image.style.border=typeof attrs.border==="number" ? Math.max(0,Math.min(12,attrs.border))+"px solid currentColor" : "";
@@ -106,7 +147,8 @@ export const StudioImage = Image.extend({
         image.style.clipPath=edges.some(Boolean) ? `inset(${edges.map(edge=>edge+"%").join(" ")})` : "";
       };
       put(node.attrs);
-      return {dom,stopEvent,update:updated=>{if(updated.type!==node.type)return false;put(updated.attrs);return true;},destroy:()=>{
+      return {dom,stopEvent:event=>stopEvent(event)||(event.target instanceof globalThis.Node&&cropHandles.contains(event.target)),update:updated=>{if(updated.type!==node.type)return false;put(updated.attrs);return true;},destroy:()=>{
+        cancelCrop?.();
         destroyResize();
         destroyed=true;
         releaseImages();
