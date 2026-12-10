@@ -180,7 +180,15 @@ function createMathNode(name: "mathInline" | "mathBlock") {
         keyboardButton.textContent = "⌨";
         keyboardButton.title = "إظهار أو إخفاء لوحة الرياضيات";
         keyboardButton.setAttribute("aria-label", keyboardButton.title);
-        controls.append(editButton, keyboardButton, exitButton, cancelButton);
+        const previousButton = document.createElement("button");
+        const nextButton = document.createElement("button");
+        for (const [button, label, symbol] of [[previousButton, "المعادلة السابقة", "↑"], [nextButton, "المعادلة التالية", "↓"]] as const) {
+          button.type = "button";
+          button.textContent = symbol;
+          button.title = label;
+          button.setAttribute("aria-label", label);
+        }
+        controls.append(editButton, keyboardButton, previousButton, nextButton, exitButton, cancelButton);
         dom.append(mf, controls);
         const updateFormat = () => {
           dom.dataset.latex = current.attrs.latex;
@@ -305,6 +313,18 @@ function createMathNode(name: "mathInline" | "mathBlock") {
           return (key === "ArrowLeft") !== !!rtl;
         };
         let horizontalArrow: string | undefined;
+        const navigateMath = (direction: number) => {
+          if (!editor.isEditable || dom.closest("[inert]")) return;
+          const fields = Array.from(editor.view.dom.querySelectorAll<MathfieldElement>("math-field")).filter(field => !field.closest("[inert]"));
+          const index = fields.indexOf(mf);
+          const target = index >= 0 ? fields[index + direction] : undefined;
+          if (!target) return;
+          settleDraft(true);
+          target.scrollIntoView({block:"nearest",inline:"nearest"});
+          focusMathfield(editor, target);
+        };
+        previousButton.addEventListener("click", () => navigateMath(-1), options);
+        nextButton.addEventListener("click", () => navigateMath(1), options);
         editButton.addEventListener("click", openSource, options);
         keyboardButton.addEventListener("click", () => {
           if (!editor.isEditable || dom.closest("[inert]")) return;
