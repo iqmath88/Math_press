@@ -508,6 +508,12 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
                 </select></label>)}
               <Btn wide label="إلغاء إزاحة الصورة" onClick={()=>chain().updateAttributes("image",{offsetXmm:0,offsetYmm:0}).run()}>إعادة الموضع</Btn>
             </Group>
+            <Group title="طبقات الصورة">
+              {([["normal","عادي"],["front","أمام النص"],["behind","خلف النص"]] as const).map(([mode,label])=>
+                <Btn key={mode} wide label={label} active={(editor.getAttributes("image").layerMode??"normal")===mode}
+                  onClick={()=>chain().updateAttributes("image",{layerMode:mode}).run()}>{label}</Btn>)}
+              {([-1,1] as const).map(delta=><Btn key={delta} wide label={delta>0?"تقديم طبقة":"تأخير طبقة"} onClick={()=>chain().updateAttributes("image",{layerOrder:Math.max(0,Math.min(20,(Number(editor.getAttributes("image").layerOrder)||0)+delta))}).run()}>{delta>0?"تقديم":"تأخير"}</Btn>)}
+            </Group>
             <Group title="التفاف النص">
               {([["none","فوق وأسفل"],["start","الصورة في البداية"],["end","الصورة في النهاية"]] as const).map(([mode,label])=>
                 <Btn key={mode} wide label={label} active={(editor.getAttributes("image").wrapMode??"none")===mode}
