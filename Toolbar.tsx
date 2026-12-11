@@ -458,6 +458,14 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
               <Btn wide label="عمود العناوين" disabled={!editor.can().toggleHeaderColumn()} onClick={()=>chain().toggleHeaderColumn().run()}>عمود العناوين</Btn>
               <Btn wide label="تبديل نوع الخلية" disabled={!editor.can().toggleHeaderCell()} onClick={()=>chain().toggleHeaderCell().run()}>خلية عنوان</Btn>
             </Group>
+            <Group title="أبعاد الجدول">
+              <label>عرض الخلية (مم) <select aria-label="عرض الخلية" value="" onChange={e=>{if(e.target.value==="auto")chain().setCellAttribute("colwidth",null).run();else if(e.target.value){const attrs=editor.getAttributes(editor.isActive("tableHeader")?"tableHeader":"tableCell");if(Number(attrs.colspan??1)===1)chain().setCellAttribute("colwidth",[Math.round(Number(e.target.value)*96/25.4)]).run();}}}>
+                <option value="">اختر العرض</option><option value="auto">تلقائي</option>{[10,15,20,25,30,40,50,60].map(v=><option key={v} value={v}>{v}</option>)}
+              </select></label>
+              <label>ارتفاع الصف الأدنى (مم) <select aria-label="ارتفاع الصف الأدنى" value={editor.getAttributes("tableRow").minHeightMm??""} onChange={e=>chain().updateAttributes("tableRow",{minHeightMm:e.target.value?Number(e.target.value):null}).run()}>
+                <option value="">تلقائي</option>{[5,8,10,12,15,20,25,30,40,50].map(v=><option key={v} value={v}>{v}</option>)}
+              </select></label>
+            </Group>
             <Group title="بنية الخلايا">
               <Btn wide label="دمج الخلايا المحددة" disabled={!editor.can().mergeCells()} onClick={() => chain().mergeCells().run()}>دمج</Btn>
               <Btn wide label="تقسيم الخلية" disabled={!editor.can().splitCell()} onClick={() => chain().splitCell().run()}>تقسيم</Btn>
