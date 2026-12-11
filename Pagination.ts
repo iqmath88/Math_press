@@ -4,7 +4,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { EditorView } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
-import { planTablePages, type TablePageSegment } from "./tablePagination";
+import { planTablePages, safeRowBoundaries, type TablePageSegment } from "./tablePagination";
 import { computeBreaks, type PageItem, type PaginationResult } from "./paginate";
 
 declare module "@tiptap/core" {
@@ -20,14 +20,9 @@ const PX_PER_MM = 96 / 25.4;
 
 /** Row boundaries that do not intersect a vertically merged cell. */
 export function safeTableRowBoundaries(table:PMNode):number[]{
-  const blocked=new Set<number>();
-  table.forEach((row,_offset,index)=>{
-    row.forEach(cell=>{
-      const span=Math.max(1,Number(cell.attrs.rowspan)||1);
-      for(let boundary=index+1;boundary<Math.min(table.childCount,index+span);boundary++)blocked.add(boundary);
-    });
-  });
-  return Array.from({length:Math.max(0,table.childCount-1)},(_,i)=>i+1).filter(i=>!blocked.has(i));
+  const spans:number[][]=[];
+  table.forEach(row=>{const values:number[]=[];row.forEach(cell=>values.push(Number(cell.attrs.rowspan)||1));spans.push(values);});
+  return safeRowBoundaries(spans);
 }
 
 function measureTableRows(dom:HTMLElement,table:PMNode,zoom:number){
