@@ -315,7 +315,8 @@ function createMathNode(name: "mathInline" | "mathBlock") {
         let horizontalArrow: string | undefined;
         const navigateMath = (direction: number) => {
           if (!editor.isEditable || dom.closest("[inert]")) return;
-          const fields = Array.from(editor.view.dom.querySelectorAll<MathfieldElement>("math-field")).filter(field => !field.closest("[inert]"));
+          const scope = dom.closest("table") ?? editor.view.dom;
+          const fields = Array.from(scope.querySelectorAll<MathfieldElement>("math-field")).filter(field => !field.closest("[inert]") && (!dom.closest("table") || field.closest("table") === scope));
           const index = fields.indexOf(mf);
           const target = index >= 0 ? fields[index + direction] : undefined;
           if (!target) return;

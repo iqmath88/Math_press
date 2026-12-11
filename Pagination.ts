@@ -4,6 +4,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { EditorView } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
+import { planTablePages, safeRowBoundaries, type TablePageSegment } from "./tablePagination";
 import { computeBreaks, type PageItem, type PaginationResult } from "./paginate";
 
 declare module "@tiptap/core" {
@@ -16,6 +17,23 @@ declare module "@tiptap/core" {
 }
 
 const PX_PER_MM = 96 / 25.4;
+
+/** Row boundaries that do not intersect a vertically merged cell. */
+export function safeTableRowBoundaries(table:PMNode):number[]{
+  const spans:number[][]=[];
+  table.forEach(row=>{const values:number[]=[];row.forEach(cell=>values.push(Number(cell.attrs.rowspan)||1));spans.push(values);});
+  return safeRowBoundaries(spans);
+}
+
+function measureTableRows(dom:HTMLElement,table:PMNode,zoom:number){
+  const element=dom.matches("table")?dom:dom.querySelector("table");
+  if(!(element instanceof HTMLTableElement))return null;
+  const rows=Array.from(element.rows);
+  if(rows.length!==table.childCount)return null;
+  let headerRows=0;
+  table.forEach((row,_offset,index)=>{if(index===headerRows&&row.childCount>0&&Array.from({length:row.childCount},(_,i)=>row.child(i)).every(cell=>cell.type.name==="tableHeader"))headerRows++;});
+  return {headerRows,heightsMm:rows.map(row=>row.getBoundingClientRect().height/zoom/PX_PER_MM),safeBoundaries:safeTableRowBoundaries(table)};
+}
 
 export type PageLayout = {
   pageHeightMm: number;
@@ -118,6 +136,8 @@ export const Pagination = Extension.create({
       } as PageLayout,
       pages: 1,
       pageStarts: [] as number[],
+      oversizedTables: [] as {pos:number;heightMm:number;rows:number;rowMetrics:ReturnType<typeof measureTableRows>}[],
+      tablePagePlans: [] as {pos:number;segments:TablePageSegment[]}[],
       onPages: null as ((pages: number) => void) | null
     };
   },
@@ -143,6 +163,7 @@ export const Pagination = Extension.create({
       const zoom = Number(getComputedStyle(view.dom).getPropertyValue("--editor-zoom")) || 1;
       const items: PageItem[] = [];
       const positions: number[] = [];
+      const oversizedTables: {pos:number;heightMm:number;rows:number;rowMetrics:ReturnType<typeof measureTableRows>}[] = [];
       doc.forEach((node, offset) => {
         const dom = view.nodeDOM(offset);
         const isBreak = node.type.name === "pageBreak";
@@ -154,10 +175,12 @@ export const Pagination = Extension.create({
         visit?.(dom);
         const previous = measurements.get(dom);
         if (previous?.node === node) {
+          if(node.type.name==="table"&&previous.item.height>usable)oversizedTables.push({pos:offset,heightMm:previous.item.height/PX_PER_MM,rows:node.childCount,rowMetrics:measureTableRows(dom,node,zoom)});
           items.push(previous.item);
           return;
         }
         const height = isBreak ? 0 : dom.getBoundingClientRect().height / zoom;
+        if(node.type.name==="table"&&height>usable)oversizedTables.push({pos:offset,heightMm:height/PX_PER_MM,rows:node.childCount,rowMetrics:measureTableRows(dom,node,zoom)});
         const placement = dom.matches("[data-educational-style], [data-paragraph-format], [data-education-block]") ? getComputedStyle(dom) : null;
         const item = {
           height, breakAfter: isBreak,
@@ -167,7 +190,17 @@ export const Pagination = Extension.create({
         measurements.set(dom, { node, item });
         items.push(item);
       });
+      ext.storage.oversizedTables=oversizedTables;
       const result = computeBreaks(items, usable);
+      // Advisory plans only: existing page widgets and document remain unchanged.
+      const plans:{pos:number;segments:TablePageSegment[]}[]=[];
+      if(usable>0)for(const table of oversizedTables){
+        const metrics=table.rowMetrics;
+        if(!metrics||metrics.heightsMm.some(h=>!Number.isFinite(h)||h<0))continue;
+        // Existing block pagination starts oversized tables on a fresh page.
+        plans.push({pos:table.pos,segments:planTablePages(metrics.heightsMm,metrics.safeBoundaries,usable/PX_PER_MM,usable/PX_PER_MM,metrics.headerRows)});
+      }
+      ext.storage.tablePagePlans=plans;
       const footer = String(ext.storage.footerText ?? "");
       const sig = JSON.stringify([
         result.breaks.map(b => [b.index, Math.round(b.filler)]),

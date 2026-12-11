@@ -1,3 +1,4 @@
+import {safeRowBoundaries} from "./tablePagination";
 import {applyFurniture,type PageFurniture} from "./pageFurniture";
 import {createWatermarkLayer,watermarkOnPage,type Watermark} from "./watermark";
 import { studioPrintSources } from "./StudioImage";
@@ -256,10 +257,13 @@ export function paginateForPrint(
   const placeTable = (table: HTMLTableElement) => {
     const rows = [...table.rows];
     const headerCount = rows.findIndex(row => !row.cells.length || [...row.cells].some(cell => cell.tagName !== "TH"));
+    // Header-only tables must still be measured and placed as ordinary content.
+    if (headerCount === -1 || rows.length === 0) { place(table); return; }
     const headerRows = headerCount > 0 ? rows.slice(0, headerCount) : [];
     const headers = headerRows.some((row, index) =>
       [...row.cells].some(cell => !cell.rowSpan || index + cell.rowSpan > headerCount)
     ) ? [] : headerRows;
+    const ends=[...safeRowBoundaries(rows.map(row=>Array.from(row.cells,cell=>cell.rowSpan))),rows.length];
     let fragment: HTMLTableElement;
     let rowBody: HTMLTableSectionElement;
     const startTable = () => {
@@ -272,12 +276,7 @@ export function paginateForPrint(
     startTable();
     for (let i = headers.length; i < rows.length;) {
       // A rowspan and all rows it touches belong to the same fragment.
-      let end = i + 1;
-      for (let row = i; row < end; row++) {
-        for (const cell of rows[row].cells) {
-          end = Math.max(end, Math.min(rows.length, row + (cell.rowSpan || rows.length)));
-        }
-      }
+      const end = ends.find(boundary=>boundary>i) ?? rows.length;
       const group = rows.slice(i, end);
       rowBody!.append(...group);
       if (!fits(fragment!)) {
@@ -421,6 +420,7 @@ export function paginateForPrint(
     if (block.matches(".creative-block")) placeCreativeBlock(block);
     else if (block.tagName === "P") placeParagraph(block);
     else if (block instanceof HTMLTableElement) placeTable(block);
+    else if (block.matches(".tableWrapper") && block.querySelector(":scope > table") instanceof HTMLTableElement) placeTable(block.querySelector(":scope > table") as HTMLTableElement);
     else if (block instanceof HTMLOListElement || block instanceof HTMLUListElement) placeList(block);
     else place(block);
   }
