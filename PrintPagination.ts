@@ -256,6 +256,8 @@ export function paginateForPrint(
   const placeTable = (table: HTMLTableElement) => {
     const rows = [...table.rows];
     const headerCount = rows.findIndex(row => !row.cells.length || [...row.cells].some(cell => cell.tagName !== "TH"));
+    // Header-only tables must still be measured and placed as ordinary content.
+    if (headerCount === -1 || rows.length === 0) { place(table); return; }
     const headerRows = headerCount > 0 ? rows.slice(0, headerCount) : [];
     const headers = headerRows.some((row, index) =>
       [...row.cells].some(cell => !cell.rowSpan || index + cell.rowSpan > headerCount)
@@ -421,6 +423,7 @@ export function paginateForPrint(
     if (block.matches(".creative-block")) placeCreativeBlock(block);
     else if (block.tagName === "P") placeParagraph(block);
     else if (block instanceof HTMLTableElement) placeTable(block);
+    else if (block.matches(".tableWrapper") && block.querySelector(":scope > table") instanceof HTMLTableElement) placeTable(block.querySelector(":scope > table") as HTMLTableElement);
     else if (block instanceof HTMLOListElement || block instanceof HTMLUListElement) placeList(block);
     else place(block);
   }
