@@ -220,17 +220,6 @@ const tableCellDesign = {
     renderHTML:(attrs:Record<string,unknown>)=>typeof attrs.borderInk==="string" && /^#[0-9a-f]{6}$/i.test(attrs.borderInk)
       ? {"data-cell-border":attrs.borderInk,style:`border-color:${attrs.borderInk}`} : {}
   },
-  ...Object.fromEntries(["Top","Right","Bottom","Left"].map(side=>[`border${side}Mode`,{
-    default:null,
-    parseHTML:(el:HTMLElement)=>{const v=el.getAttribute(`data-border-${side.toLowerCase()}-mode`);return v&&["none","solid","dashed","dotted","double"].includes(v)?v:null;},
-    renderHTML:(attrs:Record<string,unknown>)=>{const v=String(attrs[`border${side}Mode`]);return ["none","solid","dashed","dotted","double"].includes(v)?{[`data-border-${side.toLowerCase()}-mode`]:v,style:`border-${side.toLowerCase()}-style:${v}`}:{};}
-  }])),
-  cellVerticalAlign: {
-    default:null,
-    parseHTML:(el:HTMLElement)=>["top","middle","bottom"].includes(el.dataset.cellVerticalAlign??"")?el.dataset.cellVerticalAlign:null,
-    renderHTML:(attrs:Record<string,unknown>)=>["top","middle","bottom"].includes(String(attrs.cellVerticalAlign))
-      ? {"data-cell-vertical-align":attrs.cellVerticalAlign,style:`vertical-align:${attrs.cellVerticalAlign}`} : {}
-  },
   cellAlign: {
     default:null, parseHTML:(el:HTMLElement)=>el.dataset.cellAlign ?? null,
     renderHTML:(attrs:Record<string,unknown>)=>["start","center","end"].includes(String(attrs.cellAlign))
@@ -255,7 +244,7 @@ export function buildExtensions() {
     StudioShape,
     StudioImage.configure({ inline: false, allowBase64: true }),
     StudioTable.configure({ resizable: false }),
-    TableRow.extend({addAttributes(){return {...this.parent?.(),minHeightMm:{default:null,parseHTML:(el:HTMLElement)=>{const v=Number(el.dataset.rowHeight);return v>=5&&v<=100?v:null;},renderHTML:(attrs:Record<string,unknown>)=>typeof attrs.minHeightMm==="number"&&attrs.minHeightMm>=5&&attrs.minHeightMm<=100?{"data-row-height":attrs.minHeightMm,style:`height:${attrs.minHeightMm}mm`}:{}}};}}),
+    TableRow,
     TableHeader.extend({addAttributes(){return {...this.parent?.(),...tableCellDesign};}}),
     TableCell.extend({addAttributes(){return {...this.parent?.(),...tableCellDesign};}}),
     Placeholder.configure({ placeholder: "ابدأ الكتابة هنا…" }),
