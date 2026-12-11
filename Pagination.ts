@@ -4,6 +4,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { EditorView } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
+import { planTablePages, type TablePageSegment } from "./tablePagination";
 import { computeBreaks, type PageItem, type PaginationResult } from "./paginate";
 
 declare module "@tiptap/core" {
@@ -34,7 +35,9 @@ function measureTableRows(dom:HTMLElement,table:PMNode,zoom:number){
   if(!(element instanceof HTMLTableElement))return null;
   const rows=Array.from(element.rows);
   if(rows.length!==table.childCount)return null;
-  return {heightsMm:rows.map(row=>row.getBoundingClientRect().height/zoom/PX_PER_MM),safeBoundaries:safeTableRowBoundaries(table)};
+  let headerRows=0;
+  table.forEach((row,_offset,index)=>{if(index===headerRows&&row.childCount>0&&Array.from({length:row.childCount},(_,i)=>row.child(i)).every(cell=>cell.type.name==="tableHeader"))headerRows++;});
+  return {headerRows,heightsMm:rows.map(row=>row.getBoundingClientRect().height/zoom/PX_PER_MM),safeBoundaries:safeTableRowBoundaries(table)};
 }
 
 export type PageLayout = {
@@ -139,6 +142,7 @@ export const Pagination = Extension.create({
       pages: 1,
       pageStarts: [] as number[],
       oversizedTables: [] as {pos:number;heightMm:number;rows:number;rowMetrics:ReturnType<typeof measureTableRows>}[],
+      tablePagePlans: [] as {pos:number;segments:TablePageSegment[]}[],
       onPages: null as ((pages: number) => void) | null
     };
   },
@@ -193,6 +197,15 @@ export const Pagination = Extension.create({
       });
       ext.storage.oversizedTables=oversizedTables;
       const result = computeBreaks(items, usable);
+      // Advisory plans only: existing page widgets and document remain unchanged.
+      const plans:{pos:number;segments:TablePageSegment[]}[]=[];
+      if(usable>0)for(const table of oversizedTables){
+        const metrics=table.rowMetrics;
+        if(!metrics||metrics.heightsMm.some(h=>!Number.isFinite(h)||h<0))continue;
+        // Existing block pagination starts oversized tables on a fresh page.
+        plans.push({pos:table.pos,segments:planTablePages(metrics.heightsMm,metrics.safeBoundaries,usable/PX_PER_MM,usable/PX_PER_MM,metrics.headerRows)});
+      }
+      ext.storage.tablePagePlans=plans;
       const footer = String(ext.storage.footerText ?? "");
       const sig = JSON.stringify([
         result.breaks.map(b => [b.index, Math.round(b.filler)]),
