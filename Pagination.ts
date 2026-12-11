@@ -118,6 +118,7 @@ export const Pagination = Extension.create({
       } as PageLayout,
       pages: 1,
       pageStarts: [] as number[],
+      oversizedTables: [] as {pos:number;heightMm:number;rows:number}[],
       onPages: null as ((pages: number) => void) | null
     };
   },
@@ -143,6 +144,7 @@ export const Pagination = Extension.create({
       const zoom = Number(getComputedStyle(view.dom).getPropertyValue("--editor-zoom")) || 1;
       const items: PageItem[] = [];
       const positions: number[] = [];
+      const oversizedTables: {pos:number;heightMm:number;rows:number}[] = [];
       doc.forEach((node, offset) => {
         const dom = view.nodeDOM(offset);
         const isBreak = node.type.name === "pageBreak";
@@ -154,10 +156,12 @@ export const Pagination = Extension.create({
         visit?.(dom);
         const previous = measurements.get(dom);
         if (previous?.node === node) {
+          if(node.type.name==="table"&&previous.item.height>usable)oversizedTables.push({pos:offset,heightMm:previous.item.height/PX_PER_MM,rows:node.childCount});
           items.push(previous.item);
           return;
         }
         const height = isBreak ? 0 : dom.getBoundingClientRect().height / zoom;
+        if(node.type.name==="table"&&height>usable)oversizedTables.push({pos:offset,heightMm:height/PX_PER_MM,rows:node.childCount});
         const placement = dom.matches("[data-educational-style], [data-paragraph-format], [data-education-block]") ? getComputedStyle(dom) : null;
         const item = {
           height, breakAfter: isBreak,
@@ -167,6 +171,7 @@ export const Pagination = Extension.create({
         measurements.set(dom, { node, item });
         items.push(item);
       });
+      ext.storage.oversizedTables=oversizedTables;
       const result = computeBreaks(items, usable);
       const footer = String(ext.storage.footerText ?? "");
       const sig = JSON.stringify([
