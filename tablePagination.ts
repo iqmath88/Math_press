@@ -24,3 +24,10 @@ export function planTablePages(heights:readonly number[],safe:readonly number[],
  }
  return out;
 }
+
+/** Shared row grouping for editor and print; zero span extends to the end. */
+export function safeRowBoundaries(spans:readonly (readonly number[])[]):number[]{
+ const blocked=new Set<number>();
+ spans.forEach((row,i)=>row.forEach(span=>{const end=span===0?spans.length:Math.min(spans.length,i+Math.max(1,Math.floor(span)||1));for(let j=i+1;j<end;j++)blocked.add(j);}));
+ return Array.from({length:Math.max(0,spans.length-1)},(_,i)=>i+1).filter(i=>!blocked.has(i));
+}
