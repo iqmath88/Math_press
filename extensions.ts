@@ -220,6 +220,11 @@ const tableCellDesign = {
     renderHTML:(attrs:Record<string,unknown>)=>typeof attrs.borderInk==="string" && /^#[0-9a-f]{6}$/i.test(attrs.borderInk)
       ? {"data-cell-border":attrs.borderInk,style:`border-color:${attrs.borderInk}`} : {}
   },
+  ...Object.fromEntries(["Top","Right","Bottom","Left"].map(side=>[`border${side}Mode`,{
+    default:null,
+    parseHTML:(el:HTMLElement)=>{const v=el.getAttribute(`data-border-${side.toLowerCase()}-mode`);return v&&["none","solid","dashed","dotted","double"].includes(v)?v:null;},
+    renderHTML:(attrs:Record<string,unknown>)=>{const v=String(attrs[`border${side}Mode`]);return ["none","solid","dashed","dotted","double"].includes(v)?{[`data-border-${side.toLowerCase()}-mode`]:v,style:`border-${side.toLowerCase()}-style:${v}`}:{};}
+  }])),
   cellVerticalAlign: {
     default:null,
     parseHTML:(el:HTMLElement)=>["top","middle","bottom"].includes(el.dataset.cellVerticalAlign??"")?el.dataset.cellVerticalAlign:null,
