@@ -17,6 +17,26 @@ declare module "@tiptap/core" {
 
 const PX_PER_MM = 96 / 25.4;
 
+/** Row boundaries that do not intersect a vertically merged cell. */
+export function safeTableRowBoundaries(table:PMNode):number[]{
+  const blocked=new Set<number>();
+  table.forEach((row,_offset,index)=>{
+    row.forEach(cell=>{
+      const span=Math.max(1,Number(cell.attrs.rowspan)||1);
+      for(let boundary=index+1;boundary<Math.min(table.childCount,index+span);boundary++)blocked.add(boundary);
+    });
+  });
+  return Array.from({length:Math.max(0,table.childCount-1)},(_,i)=>i+1).filter(i=>!blocked.has(i));
+}
+
+function measureTableRows(dom:HTMLElement,table:PMNode,zoom:number){
+  const element=dom.matches("table")?dom:dom.querySelector("table");
+  if(!(element instanceof HTMLTableElement))return null;
+  const rows=Array.from(element.rows);
+  if(rows.length!==table.childCount)return null;
+  return {heightsMm:rows.map(row=>row.getBoundingClientRect().height/zoom/PX_PER_MM),safeBoundaries:safeTableRowBoundaries(table)};
+}
+
 export type PageLayout = {
   pageHeightMm: number;
   marginTopMm: number;
@@ -118,7 +138,7 @@ export const Pagination = Extension.create({
       } as PageLayout,
       pages: 1,
       pageStarts: [] as number[],
-      oversizedTables: [] as {pos:number;heightMm:number;rows:number}[],
+      oversizedTables: [] as {pos:number;heightMm:number;rows:number;rowMetrics:ReturnType<typeof measureTableRows>}[],
       onPages: null as ((pages: number) => void) | null
     };
   },
@@ -144,7 +164,7 @@ export const Pagination = Extension.create({
       const zoom = Number(getComputedStyle(view.dom).getPropertyValue("--editor-zoom")) || 1;
       const items: PageItem[] = [];
       const positions: number[] = [];
-      const oversizedTables: {pos:number;heightMm:number;rows:number}[] = [];
+      const oversizedTables: {pos:number;heightMm:number;rows:number;rowMetrics:ReturnType<typeof measureTableRows>}[] = [];
       doc.forEach((node, offset) => {
         const dom = view.nodeDOM(offset);
         const isBreak = node.type.name === "pageBreak";
@@ -156,12 +176,12 @@ export const Pagination = Extension.create({
         visit?.(dom);
         const previous = measurements.get(dom);
         if (previous?.node === node) {
-          if(node.type.name==="table"&&previous.item.height>usable)oversizedTables.push({pos:offset,heightMm:previous.item.height/PX_PER_MM,rows:node.childCount});
+          if(node.type.name==="table"&&previous.item.height>usable)oversizedTables.push({pos:offset,heightMm:previous.item.height/PX_PER_MM,rows:node.childCount,rowMetrics:measureTableRows(dom,node,zoom)});
           items.push(previous.item);
           return;
         }
         const height = isBreak ? 0 : dom.getBoundingClientRect().height / zoom;
-        if(node.type.name==="table"&&height>usable)oversizedTables.push({pos:offset,heightMm:height/PX_PER_MM,rows:node.childCount});
+        if(node.type.name==="table"&&height>usable)oversizedTables.push({pos:offset,heightMm:height/PX_PER_MM,rows:node.childCount,rowMetrics:measureTableRows(dom,node,zoom)});
         const placement = dom.matches("[data-educational-style], [data-paragraph-format], [data-education-block]") ? getComputedStyle(dom) : null;
         const item = {
           height, breakAfter: isBreak,
