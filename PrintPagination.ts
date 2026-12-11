@@ -1,3 +1,4 @@
+import {safeRowBoundaries} from "./tablePagination";
 import {applyFurniture,type PageFurniture} from "./pageFurniture";
 import {createWatermarkLayer,watermarkOnPage,type Watermark} from "./watermark";
 import { studioPrintSources } from "./StudioImage";
@@ -262,6 +263,7 @@ export function paginateForPrint(
     const headers = headerRows.some((row, index) =>
       [...row.cells].some(cell => !cell.rowSpan || index + cell.rowSpan > headerCount)
     ) ? [] : headerRows;
+    const ends=[...safeRowBoundaries(rows.map(row=>Array.from(row.cells,cell=>cell.rowSpan))),rows.length];
     let fragment: HTMLTableElement;
     let rowBody: HTMLTableSectionElement;
     const startTable = () => {
@@ -274,12 +276,7 @@ export function paginateForPrint(
     startTable();
     for (let i = headers.length; i < rows.length;) {
       // A rowspan and all rows it touches belong to the same fragment.
-      let end = i + 1;
-      for (let row = i; row < end; row++) {
-        for (const cell of rows[row].cells) {
-          end = Math.max(end, Math.min(rows.length, row + (cell.rowSpan || rows.length)));
-        }
-      }
+      const end = ends.find(boundary=>boundary>i) ?? rows.length;
       const group = rows.slice(i, end);
       rowBody!.append(...group);
       if (!fits(fragment!)) {
