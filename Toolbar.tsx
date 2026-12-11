@@ -448,12 +448,15 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
 
             </Group>
             <Group title="الصفوف والأعمدة">
+              <Btn wide label="إضافة صف قبل" disabled={!editor.can().addRowBefore()} onClick={()=>chain().addRowBefore().run()}>+ صف قبل</Btn>
               <Btn wide label="إضافة صف بعد" onClick={() => chain().addRowAfter().run()}>+ صف</Btn>
               <Btn wide label="إضافة عمود قبل" onClick={() => chain().addColumnBefore().run()}>+ عمود قبل</Btn>
               <Btn wide label="إضافة عمود بعد" onClick={() => chain().addColumnAfter().run()}>+ عمود بعد</Btn>
               <Btn wide label="حذف الصف" onClick={() => chain().deleteRow().run()}>حذف صف</Btn>
               <Btn wide label="حذف العمود" onClick={() => chain().deleteColumn().run()}>حذف عمود</Btn>
               <Btn wide label="صف العناوين" onClick={() => chain().toggleHeaderRow().run()}>صف العناوين</Btn>
+              <Btn wide label="عمود العناوين" disabled={!editor.can().toggleHeaderColumn()} onClick={()=>chain().toggleHeaderColumn().run()}>عمود العناوين</Btn>
+              <Btn wide label="تبديل نوع الخلية" disabled={!editor.can().toggleHeaderCell()} onClick={()=>chain().toggleHeaderCell().run()}>خلية عنوان</Btn>
             </Group>
             <Group title="بنية الخلايا">
               <Btn wide label="دمج الخلايا المحددة" disabled={!editor.can().mergeCells()} onClick={() => chain().mergeCells().run()}>دمج</Btn>
@@ -467,6 +470,9 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
               <select aria-label="محاذاة الخلايا" value="" onChange={event=>chain().setCellAttribute("cellAlign",event.target.value || null).run()}>
                 <option value="">محاذاة الخلايا</option><option value="start">البداية</option><option value="center">الوسط</option><option value="end">النهاية</option>
               </select>
+            </Group>
+            <Group title="استعادة التنسيق">
+              <Btn wide label="إزالة تنسيق الخلايا المخصص" onClick={()=>chain().setCellAttribute("fill",null).setCellAttribute("ink",null).setCellAttribute("borderInk",null).setCellAttribute("borderWeight",null).setCellAttribute("cellAlign",null).run()}>تنسيق الهوية</Btn>
             </Group>
             <Group title="إدارة الجدول">
               <Btn wide label="حذف الجدول" onClick={() => chain().deleteTable().run()}>حذف الجدول</Btn>
