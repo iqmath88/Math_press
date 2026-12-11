@@ -7,6 +7,7 @@ import QuickCommands, { type QuickCommand } from "./QuickCommands";
 import { educationBlock, solvedExample } from "./creativeDesign";
 import type {Transaction} from "@tiptap/pm/state";
 import { NodeSelection } from "@tiptap/pm/state";
+import { TableMap } from "@tiptap/pm/tables";
 import { useEffect, useReducer, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
@@ -105,6 +106,35 @@ function Big(props: { label: string; text: string; onClick: () => void; children
       onClick={props.onClick}
     >{props.children}<span>{props.text}</span></button>
   );
+}
+
+function distributeTable(editor:Editor,axis:"columns"|"rows"){
+  const {state,view}=editor;
+  const $pos=state.selection.$from;
+  let depth=$pos.depth;
+  while(depth>0&&$pos.node(depth).type.name!=="table")depth--;
+  if(!depth)return;
+  const table=$pos.node(depth), start=$pos.start(depth);
+  const element=view.nodeDOM(start-1);
+  if(!(element instanceof HTMLElement))return;
+  const dom=element.matches("table")?element:element.querySelector("table");
+  if(!dom)return;
+  const map=TableMap.get(table);
+  const tr=state.tr;
+  if(axis==="columns"){
+    const parent=element.parentElement;
+    const available=parent?parent.clientWidth:element.clientWidth;
+    const width=Math.floor(Math.min(dom.offsetWidth,available)/map.width);
+    if(!Number.isFinite(width)||width<24)return;
+    for(const offset of new Set(map.map)){
+      const cell=table.nodeAt(offset);
+      if(cell)tr.setNodeMarkup(start+offset,undefined,{...cell.attrs,colwidth:Array(Number(cell.attrs.colspan)||1).fill(width)});
+    }
+  }else{
+    const height=Math.min(100,Math.max(5,Math.ceil(dom.offsetHeight/map.height*25.4/96)));
+    table.forEach((row,offset)=>tr.setNodeMarkup(start+offset,undefined,{...row.attrs,minHeightMm:height}));
+  }
+  if(tr.docChanged)view.dispatch(tr);
 }
 
 function Group(props: { title: string; children: ReactNode; rows?: boolean }) {
@@ -465,6 +495,10 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
               <label>ارتفاع الصف الأدنى (مم) <select aria-label="ارتفاع الصف الأدنى" value={editor.getAttributes("tableRow").minHeightMm??""} onChange={e=>chain().updateAttributes("tableRow",{minHeightMm:e.target.value?Number(e.target.value):null}).run()}>
                 <option value="">تلقائي</option>{[5,8,10,12,15,20,25,30,40,50].map(v=><option key={v} value={v}>{v}</option>)}
               </select></label>
+            </Group>
+            <Group title="توزيع الأبعاد">
+              <Btn wide label="توزيع الأعمدة بالتساوي" onClick={()=>distributeTable(editor,"columns")}>توزيع الأعمدة</Btn>
+              <Btn wide label="توزيع الصفوف بالتساوي" onClick={()=>distributeTable(editor,"rows")}>توزيع الصفوف</Btn>
             </Group>
             <Group title="بنية الخلايا">
               <Btn wide label="دمج الخلايا المحددة" disabled={!editor.can().mergeCells()} onClick={() => chain().mergeCells().run()}>دمج</Btn>
