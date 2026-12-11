@@ -513,8 +513,13 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
                 <option value="">محاذاة الخلايا</option><option value="start">البداية</option><option value="center">الوسط</option><option value="end">النهاية</option>
               </select>
             </Group>
+            <Group title="محاذاة محتوى الخلية" rows>
+              {(["top","middle","bottom"] as const).map((vertical,i)=><div className="rb-line" key={vertical}>
+                {(["start","center","end"] as const).map((horizontal,j)=><Btn key={horizontal} label={["أعلى","وسط","أسفل"][i]+" — "+["بداية","وسط","نهاية"][j]} onClick={()=>chain().setCellAttribute("cellAlign",horizontal).setCellAttribute("cellVerticalAlign",vertical).run()}>{["↗","↑","↖","→","•","←","↘","↓","↙"][i*3+j]}</Btn>)}
+              </div>)}
+            </Group>
             <Group title="استعادة التنسيق">
-              <Btn wide label="إزالة تنسيق الخلايا المخصص" onClick={()=>chain().setCellAttribute("fill",null).setCellAttribute("ink",null).setCellAttribute("borderInk",null).setCellAttribute("borderWeight",null).setCellAttribute("cellAlign",null).run()}>تنسيق الهوية</Btn>
+              <Btn wide label="إزالة تنسيق الخلايا المخصص" onClick={()=>chain().setCellAttribute("fill",null).setCellAttribute("ink",null).setCellAttribute("borderInk",null).setCellAttribute("borderWeight",null).setCellAttribute("cellAlign",null).setCellAttribute("cellVerticalAlign",null).run()}>تنسيق الهوية</Btn>
             </Group>
             <Group title="إدارة الجدول">
               <Btn wide label="حذف الجدول" onClick={() => chain().deleteTable().run()}>حذف الجدول</Btn>
