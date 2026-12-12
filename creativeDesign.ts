@@ -127,7 +127,7 @@ const conicGraph = (caption: string, branches: string[], from = "", to = ""): JS
 /** A native, editable reference example, using the existing layout and shape nodes. */
 export function academicReferenceExample():JSONContent {
  const root=premiumSolvedExample(9,academicLearningPaletteId,true);
- const [question,given,required,solution,result]=root.content!;
+ const [question,given,,solution,result]=root.content!;
  question.content=[paragraph("متوازي سطوح مستطيل قاعدته مربعة الشكل، يزداد طول ضلع قاعدته بمعدل 0.3 cm/s، ويتناقص ارتفاعه بمعدل 0.5 cm/s. جد معدل تغير حجمه عندما يكون طول ضلع القاعدة 4 cm والارتفاع 3 cm.")];
  question.attrs={...question.attrs,frame:"floating",hideTitle:true};
  root.attrs={...root.attrs,frame:"header",background:"#FFFFFF"};
@@ -147,7 +147,7 @@ export function academicReferenceExample():JSONContent {
  return {...root,content:[question,layout,result,idea]};
 }
 export const creativeTemplates: { id: string; name: string; category: string; design: string; schemaVersion?: 5 | 6; content: JSONContent[] }[] = [
-  {id:"academic-hamdani",name:"الملزمة الأكاديمية — تصميم الحمداني",category:"ملزمة",design:"academic",schemaVersion:6,content:[heading("المعدلات الزمنية"),academicReferenceExample()]},
+  {id:"academic-hamdani",name:"الملزمة الأكاديمية — تصميم الحمداني",category:"ملزمة",design:"academic",schemaVersion:6,content:[heading("المعدلات المرتبطة بالزمن"),academicReferenceExample()]},
   {id:"lesson", name:"تطبيقات التفاضل", category:"ملزمة", design:"academic", schemaVersion:5, content:[
     educationBlock("chapter",[heading("تطبيقات التفاضل"),paragraph("ملزمة الرياضيات"),
       paragraph("الصف: ______    إعداد: ______    العام الدراسي: ______")]),
