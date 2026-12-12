@@ -57,7 +57,7 @@ export default function BlockStyleLibrary({ open, setOpen, dock, selected, inser
   wrap: (kind:string, attrs?:Record<string,unknown>) => void;
   selected?: Record<string, unknown>;
   insert: (kind: string, attrs?: Record<string, unknown>) => void;
-  insertSolvedExample: (palette?:string,detailed?:boolean) => void;
+  insertSolvedExample: (palette?:string,detailed?:boolean,smart?:boolean) => void;
   apply: (attrs: Record<string, unknown>) => void;
   notice: (message: string) => void;
 }) {
@@ -154,7 +154,7 @@ export default function BlockStyleLibrary({ open, setOpen, dock, selected, inser
       <div className="block-style-scroll">
       <div className="block-style-actions">
         <button type="button" onClick={()=>{insertSolvedExample(appearance==="premium"?palette:undefined,false);finish();}}>إدراج مثال محلول</button>
-        {appearance==="premium"&&<button type="button" onClick={()=>{insertSolvedExample(palette,true);finish();}}>مثال مفصل (معطيات ومطلوب)</button>}
+        {appearance==="premium"&&<><button type="button" onClick={()=>{insertSolvedExample(palette,true);finish();}}>مثال مفصل (معطيات ومطلوب)</button><button type="button" onClick={()=>{insertSolvedExample(palette,true,true);finish();}}>مثال أكاديمي بعمودين</button></>}
         <button type="button" disabled={!styles.length} onClick={exportStyles}>تصدير أنماط الصناديق</button>
         <label>استيراد أنماط الصناديق <input type="file" accept=".json,application/json" onChange={event => {
           void importStyles(event.target.files?.[0]);
