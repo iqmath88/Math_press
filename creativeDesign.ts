@@ -1,4 +1,5 @@
-import {premiumBox,exampleSectionDesign} from "./boxStudio";
+import {createLayout} from "./layoutStudio";
+import {premiumBox,exampleSectionDesign,academicLearningPaletteId} from "./boxStudio";
 import { normalizeNewContent } from "./numerals";
 import type { JSONContent } from "@tiptap/core";
 import type { MathPressDocument } from "./types";
@@ -80,6 +81,8 @@ export function premiumExampleSection(role:string,palette="royal"):JSONContent {
  required:["concept","المطلوب","side",""],
  step:["solution","خطوة الحل","side",""],
  result:["summary","النتيجة النهائية","result",""],
+ idea:["idea","فكرة الحل","side",""],
+ diagram:["illustration","الرسم الهندسي","side","أدرج الرسم هنا."],
  note:["note","ملاحظة","alert",""]
  };
  const [kind,title,frame,placeholder]=sections[role]??sections.note;
@@ -89,6 +92,19 @@ export function premiumSolvedExample(number:number,palette="royal",detailed=fals
  const solution:JSONContent={type:"educationBlock",attrs:{kind:"solution",...exampleSectionDesign("solution","solution",palette,"steps"),title:"خطوات الحل",exampleRole:"solution",examplePalette:palette},content:[premiumExampleSection("step",palette)]};
  return {type:"educationBlock",attrs:{kind:"example",...premiumBox("example",palette,"floating"),exampleNumber:String(number),exampleRole:"root",examplePalette:palette},content:[
  premiumExampleSection("question",palette),...(detailed?[premiumExampleSection("given",palette),premiumExampleSection("required",palette)]:[]),solution,premiumExampleSection("result",palette)]};
+}
+
+/** Opt-in structured example using the existing editable column engine. */
+export function smartSolvedExample(number:number,palette:string=academicLearningPaletteId):JSONContent {
+ const root=premiumSolvedExample(number,palette,true);
+ const [question,given,required,solution,result]=root.content!;
+ const layout=createLayout("wide-right");
+ const idea=premiumExampleSection("idea",palette);
+ const diagram=premiumExampleSection("diagram",palette);
+ return {...root,content:[question,idea,{...layout,attrs:{...layout.attrs,gap:10},content:[
+  {type:"column",content:[solution]},
+  {type:"column",content:[diagram,given,required]}
+ ]},result]};
 }
 
 const conicGraph = (caption: string, branches: string[], from = "", to = ""): JSONContent => ({
