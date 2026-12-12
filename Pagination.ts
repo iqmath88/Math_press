@@ -4,7 +4,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { EditorView } from "@tiptap/pm/view";
 import type { Node as PMNode } from "@tiptap/pm/model";
-import { computeBreaks, type PageItem, type PaginationResult } from "./paginate";
+import { computeBreaks, isEducationalHeading, type PageItem, type PaginationResult } from "./paginate";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -162,7 +162,7 @@ export const Pagination = Extension.create({
         const item = {
           height, breakAfter: isBreak,
           breakBefore: placement?.getPropertyValue("--break-before").trim() === "1",
-          keepWithNext: placement?.getPropertyValue("--keep-with-next").trim() === "1"
+          keepWithNext: placement?.getPropertyValue("--keep-with-next").trim() === "1" || isEducationalHeading(dom.tagName,dom.dataset.educationBlock)
         };
         measurements.set(dom, { node, item });
         items.push(item);
