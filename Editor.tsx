@@ -689,7 +689,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
             }} />
           {selected && <fieldset className="selected-box-properties">
             <legend>خصائص الصندوق</legend>
-            <label>التصميم <select value={selected.node.attrs.appearance==="premium"?"premium":"legacy"} onChange={e=>editBlock(e.target.value==="premium"?premiumBox(selected.node.attrs.kind,"royal",selected.node.attrs.frame):{appearance:null})}><option value="legacy">التصميم السابق</option><option value="premium">Box Studio 2.1</option></select></label>
+            <label>التصميم <select value={selected.node.attrs.appearance==="premium"?"premium":"legacy"} onChange={e=>editBlock(e.target.value==="premium"?premiumBox(selected.node.attrs.kind,doc.publishingIdentity?.semantic?"academic-learning":"royal",selected.node.attrs.frame):{appearance:null})}><option value="legacy">التصميم السابق</option><option value="premium">Box Studio 2.1</option></select></label>
             <label>تطبيق هوية <select aria-label="تطبيق هوية الصندوق" value="" onChange={e=>{if(e.target.value)editBlock(premiumBox(selected.node.attrs.kind,e.target.value,selected.node.attrs.frame));}}><option value="">اختر هوية</option>{boxPalettes.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
             <label>النوع <select value={selected.node.attrs.kind} onChange={event=>editBlock({kind:event.target.value})}>
               {blockTypes.map(([id,label]) => <option key={id} value={id}>{label}</option>)}
@@ -736,6 +736,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
                 editor.chain().focus().insertContentAt(exampleSection.pos+exampleSection.parent.content.size,note).run();
               }}>إضافة ملاحظة للمثال</button>}
             </>}
+            <button type="button" onClick={()=>{const tr=editor.state.tr;const kind=selected.node.attrs.kind;editor.state.doc.descendants((n,pos)=>{if(n.type.name==="educationBlock"&&n.attrs.kind===kind)tr.setNodeMarkup(pos,undefined,{...n.attrs,numberingMode:"none",exampleNumber:null});});if(tr.docChanged)editor.view.dispatch(tr);}}>إلغاء ترقيم جميع الصناديق من هذا النوع</button>
             <button type="button" onClick={() => editBlock({appearance:null,headingColor:null,headingFinish:null,sourceTag:null,title:"",accent:null,background:null,padding:null,radius:null,hideTitle:false,frame:null,font:null,size:null,surface:null,shadow:null})}>استعادة التنسيق</button>
             <button type="button" onClick={() => {
               const block = findBlock();
