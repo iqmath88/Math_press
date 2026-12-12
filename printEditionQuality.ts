@@ -38,3 +38,11 @@ export function* printTiles(width: number, height: number, edge: number) {
     }
   }
 }
+
+export function pdfPageDimensions(widthMm:number,heightMm:number):[number,number]{
+ if(!Number.isFinite(widthMm)||!Number.isFinite(heightMm)||widthMm<=0||heightMm<=0)throw new Error("أبعاد الورق غير صالحة.");
+ return [widthMm*72/25.4,heightMm*72/25.4];
+}
+export function validatePdfPageSizes(actual:readonly {width:number;height:number}[],expected:readonly (readonly [number,number])[]):boolean{
+ return actual.length===expected.length&&actual.every((p,i)=>Number.isFinite(p.width)&&Number.isFinite(p.height)&&Math.abs(p.width-expected[i][0])<=0.05&&Math.abs(p.height-expected[i][1])<=0.05);
+}
