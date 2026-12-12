@@ -84,7 +84,7 @@ export default function PrintEditionDialog({ paper, pages, widthMm, heightMm, pa
 
   return <dialog ref={dialog} className="build-information print-edition-dialog no-print"
     aria-labelledby="print-edition-title" onClose={onClose}>
-    <h2 id="print-edition-title">تصدير PDF · جودة الطباعة</h2>
+    <h2 id="print-edition-title">تصدير PDF نقطي تجريبي</h2>
     <p>{pages} صفحة {paperSize} · {widthMm > heightMm ? "أفقي" : "عمودي"} · {widthMm} × {heightMm} مم</p>
     <p>تتحول الصفحات إلى صور داخل PDF. البحث ونسخ النص غير متاحين. قد تختلف بعض التأثيرات البصرية.</p>
     {coverImage&&<label><input type="checkbox" checked={includeCover} disabled={busy} onChange={e=>setIncludeCover(e.target.checked)}/> إضافة الغلاف المستقل A4 (300 DPI، دون ترقيم، بالألوان الأصلية)</label>}
