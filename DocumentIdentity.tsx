@@ -44,7 +44,7 @@ export default function DocumentIdentity({current,apply,notice}: {
     } catch { notice("تعذّر قراءة ملف الهوية."); }
   };
   return <details className="publishing-identity">
-    <summary>Document Identity Studio · هوية الملزمة</summary>
+    <summary>هوية مخصصة للملزمة</summary>
     <fieldset>
       <legend>ألوان وخط الملزمة</legend>
       <button type="button" onClick={()=>setDraft({...academicDocumentIdentity})}>تحميل الهوية الأكاديمية</button>
