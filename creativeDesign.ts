@@ -146,7 +146,22 @@ export function academicReferenceExample():JSONContent {
  layout.content=[{type:"column",content:[diagram,given]},{type:"column",content:[solution]}];
  return {...root,content:[question,layout,result,idea]};
 }
+/** Reusable starter lesson: native blocks, not a flattened PDF. */
+export function relatedRatesStarter():JSONContent[]{
+ const p=academicLearningPaletteId;
+ const block=(kind:string,title:string,content:JSONContent[]):JSONContent=>({type:"educationBlock",attrs:{kind,...premiumBox(kind,p),title},content});
+ return [
+  heading("المعدلات المرتبطة بالزمن"),
+  block("concept","المفهوم الأساسي",[paragraph("المعدل المرتبط بالزمن هو معدل تغير كمية بالنسبة إلى الزمن. نعبر عنه بالمشتقة بالنسبة إلى t."),equation("\\frac{dV}{dt},\\quad \\frac{dx}{dt}")]),
+  block("rule","خطوات الحل",[paragraph("1. نفرض رموزاً للكميات المتغيرة ونحدد المعطيات والمطلوب."),paragraph("2. نكتب العلاقة الرياضية بين الكميات."),paragraph("3. نشتق طرفي العلاقة بالنسبة للزمن."),paragraph("4. نعوض عن قيم الكميات ومعدلاتها في اللحظة المطلوبة."),paragraph("5. نفسر الإشارة ونكتب وحدة القياس.")]),
+  block("warning","انتبه",[paragraph("لا تعوض عن قيم الكميات المتغيرة قبل الاشتقاق. معدل التناقص سالب، ووحدات القياس يجب أن تكون متسقة.")]),
+  {type:"pageBreak"},heading("المعدلات المرتبطة بالزمن"),academicReferenceExample(),
+  {type:"pageBreak"},heading("تدريب وتطبيق"),smartSolvedExample(10,p),
+  block("exercise","تمرين",[paragraph("مكعب يزداد طول حرفه بمعدل 2 cm/s. جد معدل تغير حجمه عندما يكون طول حرفه 5 cm.")])
+ ];
+}
 export const creativeTemplates: { id: string; name: string; category: string; design: string; schemaVersion?: 5 | 6; content: JSONContent[] }[] = [
+  {id:"related-rates-starter",name:"المعدلات المرتبطة بالزمن — درس جاهز للتحرير",category:"ملزمة",design:"academic",schemaVersion:6,content:relatedRatesStarter()},
   {id:"academic-hamdani",name:"الملزمة الأكاديمية — تصميم الحمداني",category:"ملزمة",design:"academic",schemaVersion:6,content:[heading("المعدلات المرتبطة بالزمن"),academicReferenceExample()]},
   {id:"lesson", name:"تطبيقات التفاضل", category:"ملزمة", design:"academic", schemaVersion:5, content:[
     educationBlock("chapter",[heading("تطبيقات التفاضل"),paragraph("ملزمة الرياضيات"),
@@ -263,6 +278,6 @@ export function makeTemplate(doc: MathPressDocument, id: string): MathPressDocum
   const template = creativeTemplates.find(item => item.id === id);
   if (!template) return doc;
   return {...doc, title:template.name, schemaVersion:template.schemaVersion ?? 4,
-    ...(id==="academic-hamdani"?{page:{size:"A4" as const,orientation:"portrait" as const,marginsMm:{top:15,bottom:15,right:12,left:12}},headerText:"الفصل الثالث | تطبيقات التفاضل",footerText:"مدرس الرياضيات: فائز جواد الحمداني",showPageNumbers:true,background:null,pageFrame:undefined,watermark:undefined,publishingIdentity:structuredClone(academicDocumentIdentity),pageFurniture:{...defaultFurniture,preset:"academic" as const,numberStyle:"academic" as const,headerEnd:"السادس العلمي",rule:true,design:{...defaultFurnitureDesign}}}:{}),
+    ...((id==="academic-hamdani"||id==="related-rates-starter")?{page:{size:"A4" as const,orientation:"portrait" as const,marginsMm:{top:15,bottom:15,right:12,left:12}},headerText:"الفصل الثالث | تطبيقات التفاضل",footerText:"مدرس الرياضيات: فائز جواد الحمداني",showPageNumbers:true,background:null,pageFrame:undefined,watermark:undefined,publishingIdentity:structuredClone(academicDocumentIdentity),pageFurniture:{...defaultFurniture,preset:"academic" as const,numberStyle:"academic" as const,headerEnd:"السادس العلمي",rule:true,design:{...defaultFurnitureDesign}}}:{}),
     creativeDesign:template.design, content:normalizeNewContent({type:"doc",content:structuredClone(template.content)})};
 }
