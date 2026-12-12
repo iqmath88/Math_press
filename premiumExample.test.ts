@@ -6,3 +6,4 @@ describe("premium solved example",()=>{
  it("keeps legacy examples unchanged",()=>expect(solvedExample(2).attrs?.appearance).toBeUndefined());
  it("adds editable steps without fixed numbering",()=>{const s=premiumExampleSection("step");expect(s.attrs?.exampleNumber).toBeUndefined();expect(s.content![0].type).toBe("paragraph");});
 });
+it("preserves editable semantic sections in the academic learning identity",()=>{const e=premiumSolvedExample(9,"academic-learning",true);expect(e.content![1].attrs).toMatchObject({accent:"#B33340",background:"#FCF2F2"});expect(e.content![2].attrs?.accent).toBe("#B33340");expect(e.content![3].attrs?.accent).toBe("#203E70");expect(e.content![4].attrs?.accent).toBe("#287D65");expect(e.content![1].content![0].type).toBe("paragraph");});
