@@ -177,7 +177,10 @@ async function captureTable(browser) {
       return page.getByRole("dialog",{name:"إعدادات الصفحة"});
     };
     const settings=await configure();
-    await settings.getByText("خيارات الرأس والتذييل والترقيم",{exact:true}).click();
+    // The redesigned studio opens by default; expand only when collapsed.
+    const furnitureSection=settings.locator('details[data-page-design="furniture"]');
+    if(!(await furnitureSection.evaluate(el=>el.open))) await furnitureSection.locator("summary").click();
+    await settings.getByLabel("قالب الرأس والتذييل").waitFor({state:"visible"});
     await settings.getByLabel("قالب الرأس والتذييل").selectOption("academic");
     await settings.getByLabel("وسط الرأس").fill("المراجعة النهائية");
     await settings.getByLabel("وسط التذييل").fill("الفصل الأول");
