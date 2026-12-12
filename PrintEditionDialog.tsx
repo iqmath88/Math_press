@@ -1,4 +1,4 @@
-import { DEFAULT_PRINT_DPI, PRINT_RESOLUTIONS, canvasPixelLimit, pagePixels, printTileEdge, printTiles } from "./printEditionQuality";
+import { DEFAULT_PRINT_DPI, PRINT_RESOLUTIONS, canvasPixelLimit, pagePixels, printTileEdge, printTiles, pdfPageDimensions, validatePdfPageSizes } from "./printEditionQuality";
 import type { PrintOptions } from "./PrintPreview";
 import { useEffect, useRef, useState } from "react";
 
@@ -25,9 +25,10 @@ export default function PrintEditionDialog({ paper, pages, widthMm, heightMm, pa
   const [first, setFirst] = useState(1);
   const [last, setLast] = useState(pages);
   const [dpi, setDpi] = useState(DEFAULT_PRINT_DPI);
+  const [lossless,setLossless]=useState(false);
   const [filename, setFilename] = useState(documentName || "MathPress");
   const [progress, setProgress] = useState<number>();
-  const [result, setResult] = useState<{ file: File; url: string; count: number; dpi: number; elapsed: number; tiles: number; unique: number; reused: number; cover: boolean }>();
+  const [result, setResult] = useState<{ file: File; url: string; count: number; dpi: number; elapsed: number; tiles: number; unique: number; reused: number; cover: boolean; lossless:boolean }>();
   const [error, setError] = useState("");
   const busy = progress !== undefined;
   const valid = Number.isInteger(first) && Number.isInteger(last) && first >= 1 && last >= first && last <= pages;
@@ -58,15 +59,21 @@ export default function PrintEditionDialog({ paper, pages, widthMm, heightMm, pa
     try {
       const { renderPrintEdition } = await import("./printEditionRaster");
       let blob = await renderPrintEdition(paper, {
-        widthMm, heightMm, first, last, dpi, grayscale: !!options.grayscale, signal: controller.signal, onProgress: setProgress,
+        widthMm, heightMm, first, last, dpi, lossless, grayscale: !!options.grayscale, signal: controller.signal, onProgress: setProgress,
         onStats: value => { stats = value; },
         onTimings: timings => window.dispatchEvent(new CustomEvent("mathpress-pdf-timings", { detail: timings })),
       });
       controller.signal.throwIfAborted();
       if(coverImage&&includeCover){const {PDFDocument}=await import("pdf-lib");const pdf=await PDFDocument.load(await blob.arrayBuffer());const image=await pdf.embedPng(coverImage);const page=pdf.insertPage(0,[210/25.4*72,297/25.4*72]);page.drawImage(image,{x:0,y:0,width:page.getWidth(),height:page.getHeight()});blob=new Blob([new Uint8Array(await pdf.save()).buffer],{type:"application/pdf"});controller.signal.throwIfAborted();}
+      const {PDFDocument:VerifyPDF}=await import("pdf-lib");
+      const verified=await VerifyPDF.load(await blob.arrayBuffer());
+      const expected=Array.from({length:last-first+1},()=>pdfPageDimensions(widthMm,heightMm));
+      if(coverImage&&includeCover)expected.unshift(pdfPageDimensions(210,297));
+      if(!validatePdfPageSizes(verified.getPages().map(p=>p.getSize()),expected))throw new Error("لم يجتز PDF التحقق من عدد الصفحات وأبعاد الورق.");
+      controller.signal.throwIfAborted();
       const name = filename.trim().replace(/[\\/:*?"<>|]/g, "-").replace(/\.pdf$/i, "") || "MathPress";
       const file = new File([blob], name + ".pdf", { type: blob.type });
-      setResult({ file, url: URL.createObjectURL(file), count: last - first + 1 + (coverImage&&includeCover?1:0), dpi, elapsed: (performance.now()-started)/1000, ...stats, cover: !!(coverImage&&includeCover) });
+      setResult({ file, url: URL.createObjectURL(file), count: verified.getPageCount(), lossless, dpi, elapsed: (performance.now()-started)/1000, ...stats, cover: !!(coverImage&&includeCover) });
     } catch (cause) {
       setError(controller.signal.aborted ? "أُلغي التصدير." : cause instanceof Error ? cause.message : "تعذر إنشاء PDF.");
     } finally {
@@ -77,7 +84,7 @@ export default function PrintEditionDialog({ paper, pages, widthMm, heightMm, pa
 
   return <dialog ref={dialog} className="build-information print-edition-dialog no-print"
     aria-labelledby="print-edition-title" onClose={onClose}>
-    <h2 id="print-edition-title">تصدير PDF نقطي تجريبي</h2>
+    <h2 id="print-edition-title">تصدير PDF · جودة الطباعة</h2>
     <p>{pages} صفحة {paperSize} · {widthMm > heightMm ? "أفقي" : "عمودي"} · {widthMm} × {heightMm} مم</p>
     <p>تتحول الصفحات إلى صور داخل PDF. البحث ونسخ النص غير متاحين. قد تختلف بعض التأثيرات البصرية.</p>
     {coverImage&&<label><input type="checkbox" checked={includeCover} disabled={busy} onChange={e=>setIncludeCover(e.target.checked)}/> إضافة الغلاف المستقل A4 (300 DPI، دون ترقيم، بالألوان الأصلية)</label>}
@@ -103,6 +110,7 @@ export default function PrintEditionDialog({ paper, pages, widthMm, heightMm, pa
       {hasWatermark && <label><input type="checkbox" checked={options.watermark !== false && !options.economical}
         disabled={busy || options.economical} onChange={e => onOptions({ ...options, watermark: e.target.checked })} /> العلامة المائية</label>}
     </div>
+    <label><input type="checkbox" checked={lossless} disabled={busy} onChange={e=>setLossless(e.target.checked)}/> حفظ التفاصيل الدقيقة دون فقد (PNG؛ قد يزيد حجم الملف والذاكرة)</label>
     <section aria-label="تشخيص جودة PDF" style={{border:"1px solid #a9b8ca",borderRadius:8,padding:12,marginBlock:12}}>
       <h3>معلومات الدقة والذاكرة</h3>
       <p>أبعاد الصفحة: <bdi>{pixels.width} × {pixels.height}</bdi> بكسل · {dpi} DPI</p>
@@ -113,6 +121,7 @@ export default function PrintEditionDialog({ paper, pages, widthMm, heightMm, pa
     </section>
     {result && <section aria-live="polite" aria-label="تقرير التصدير" style={{border:"1px solid #a9b8ca",borderRadius:8,padding:12,marginBlock:12}}>
       <h3>تقرير التصدير المكتمل</h3>
+      <p>تم التحقق من عدد صفحات PDF وأبعادها الفعلية · {result.lossless?"PNG دون فقد":"JPEG عالي الجودة"}</p>
       <p>حجم الملف النهائي: {(result.file.size / 1048576).toFixed(2)} MiB · {result.file.size.toLocaleString()} بايت</p>
       <p>عدد الصفحات: {result.count} · دقة الرسم المطلوبة: {result.dpi} DPI · الزمن: {result.elapsed.toFixed(1)} ثانية</p>
       <p>الأجزاء المرسومة: {result.tiles} · الصور الفريدة: {result.unique} · الأجزاء المعاد استخدامها: {result.reused}</p>

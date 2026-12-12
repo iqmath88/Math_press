@@ -8,3 +8,4 @@ describe("Box Studio 2.0",()=>{
  it("honors explicit frame choices",()=>expect(premiumBox("example","royal","header").frame).toBe("header"));
  it("falls back to a valid palette",()=>expect(premiumBox("definition","unknown")).toEqual(premiumBox("definition","royal")));
 });
+it("uses flat semantic colors for the academic learning identity",()=>{expect(premiumBox("example","academic-learning")).toMatchObject({accent:"#203E70",headingFinish:null,radius:5});expect(premiumBox("warning","academic-learning").accent).toBe("#B33340");expect(premiumBox("note","academic-learning").accent).toBe("#287D65");});

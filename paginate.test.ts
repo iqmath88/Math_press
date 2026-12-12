@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeBreaks } from "./paginate";
+import { computeBreaks, isEducationalHeading, keepGroupHeight } from "./paginate";
 
 const items = (...hs: number[]) => hs.map(height => ({ height }));
 
@@ -59,4 +59,27 @@ describe("computeBreaks", () => {
     expect(computeBreaks([], 1000).pages).toBe(1);
     expect(computeBreaks(items(10, 10), 0).breaks).toEqual([]);
   });
+});
+
+describe("Smart Pagination Studio",()=>{
+ it("recognizes native headings and academic title boxes",()=>{
+  expect(isEducationalHeading("H2")).toBe(true);
+  expect(isEducationalHeading("SECTION","lesson")).toBe(true);
+  expect(isEducationalHeading("SECTION","example")).toBe(false);
+  expect(isEducationalHeading("P")).toBe(false);
+ });
+ it("moves a heading with a following block",()=>{
+  const r=computeBreaks([{height:800},{height:80,keepWithNext:true},{height:200}],1000);
+  expect(r.breaks).toEqual([{index:1,filler:200}]);
+ });
+ it("keeps a fitting prefix of an oversized heading chain together",()=>{
+  const blocks=[{height:800},{height:80,keepWithNext:true},{height:150,keepWithNext:true},{height:900}];
+  expect(keepGroupHeight(blocks,1,1000)).toBe(230);
+  expect(computeBreaks(blocks,1000).breaks[0]).toEqual({index:1,filler:200});
+ });
+ it("never joins headings across explicit page breaks",()=>{
+  const blocks=[{height:70,keepWithNext:true},{height:0,breakAfter:true},{height:400}];
+  expect(keepGroupHeight(blocks,0,1000)).toBe(70);
+  expect(computeBreaks(blocks,1000).breaks).toEqual([{index:2,filler:930}]);
+ });
 });

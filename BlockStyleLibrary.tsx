@@ -1,4 +1,4 @@
-import {boxPalettes,premiumBox} from "./boxStudio";
+import {boxPalettes,premiumBox,academicLearningPaletteId} from "./boxStudio";
 import { createPortal } from "react-dom";
 import { useState, type CSSProperties } from "react";
 import { blockMark, blockLabel, blockTypes, blockFonts, blockFrames } from "./creativeDesign";
@@ -57,7 +57,7 @@ export default function BlockStyleLibrary({ open, setOpen, dock, selected, inser
   wrap: (kind:string, attrs?:Record<string,unknown>) => void;
   selected?: Record<string, unknown>;
   insert: (kind: string, attrs?: Record<string, unknown>) => void;
-  insertSolvedExample: (palette?:string,detailed?:boolean) => void;
+  insertSolvedExample: (palette?:string,detailed?:boolean,smart?:boolean) => void;
   apply: (attrs: Record<string, unknown>) => void;
   notice: (message: string) => void;
 }) {
@@ -65,7 +65,7 @@ export default function BlockStyleLibrary({ open, setOpen, dock, selected, inser
   const [category,setCategory] = useState("");
   const [frame,setFrame] = useState("");
   const [appearance,setAppearance]=useState("premium");
-  const [palette,setPalette]=useState("royal");
+  const [palette,setPalette]=useState(academicLearningPaletteId);
   const preset=(kind:string)=>appearance==="premium"?premiumBox(kind,palette,frame):{appearance:null,frame:frame||null};
   const [mode,setMode] = useState("insert");
   const [pinned,setPinned] = useState(false);
@@ -129,7 +129,7 @@ export default function BlockStyleLibrary({ open, setOpen, dock, selected, inser
     <button type="button" aria-expanded={open} onClick={() => setOpen(!open)}>مكتبة أنماط الصناديق</button>
     {open && dock && createPortal(<section className={`block-style-library no-print ${wide?"box-studio-wide":""}`} aria-label="مكتبة أنماط الصناديق">
       <div className="block-style-actions block-style-heading">
-        <strong style={{flex:"1 1 auto"}}>Box Studio 2.1 · معرض الصناديق التعليمية</strong>
+        <strong style={{flex:"1 1 auto"}}>Academic Learning Studio · معرض الصناديق التعليمية</strong>
         <button type="button" aria-pressed={wide} onClick={()=>{setWide(v=>!v);if(!wide)setPinned(false);}}>{wide?"عرض جانبي":"توسيع المعرض"}</button>
         <button type="button" aria-pressed={pinned} onClick={()=>{setPinned(value=>!value);if(!pinned)setWide(false);}}>{pinned?"إلغاء التثبيت":"تثبيت"}</button>
         <button type="button" onClick={()=>{setFrame("");setOpen(false);}} aria-label="إغلاق معرض الصناديق">إغلاق ×</button>
@@ -154,7 +154,7 @@ export default function BlockStyleLibrary({ open, setOpen, dock, selected, inser
       <div className="block-style-scroll">
       <div className="block-style-actions">
         <button type="button" onClick={()=>{insertSolvedExample(appearance==="premium"?palette:undefined,false);finish();}}>إدراج مثال محلول</button>
-        {appearance==="premium"&&<button type="button" onClick={()=>{insertSolvedExample(palette,true);finish();}}>مثال مفصل (معطيات ومطلوب)</button>}
+        {appearance==="premium"&&<><button type="button" onClick={()=>{insertSolvedExample(palette,true);finish();}}>مثال مفصل (معطيات ومطلوب)</button><button type="button" onClick={()=>{insertSolvedExample(palette,true,true);finish();}}>مثال أكاديمي بعمودين</button></>}
         <button type="button" disabled={!styles.length} onClick={exportStyles}>تصدير أنماط الصناديق</button>
         <label>استيراد أنماط الصناديق <input type="file" accept=".json,application/json" onChange={event => {
           void importStyles(event.target.files?.[0]);

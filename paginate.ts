@@ -31,7 +31,7 @@ export function computeBreaks(items: PageItem[], usable: number): PaginationResu
       continue;
     }
     const h = Math.max(0, items[i].height);
-    const availableGroup = joinedHeights[i] <= usable + EPS ? joinedHeights[i] : h;
+    const availableGroup = joinedHeights[i] <= usable + EPS ? joinedHeights[i] : keepGroupHeight(items,i,usable);
     const needsNewPage = items[i].breakBefore || y + availableGroup > usable + EPS;
     if (i > 0 && (forceNext || (y > 0 && needsNewPage))) {
       breaks.push({ index: i, filler: Math.max(0, usable - y) });
@@ -48,4 +48,19 @@ export function computeBreaks(items: PageItem[], usable: number): PaginationResu
     }
   }
   return { breaks, pages, lastFiller: Math.max(0, usable - y) };
+}
+
+/** Shared semantic heading policy for editor and print. */
+export function isEducationalHeading(tag:string,kind?:string|null):boolean {
+ return /^(H[1-6])$/i.test(tag)||["chapter","lesson","subtitle"].includes(kind??"");
+}
+/** Keep a heading with its first following block even if the full chain is oversized. */
+export function keepGroupHeight(items:PageItem[],index:number,usable:number):number {
+ let height=Math.max(0,items[index]?.height??0);
+ for(let i=index;i+1<items.length&&items[i].keepWithNext&&!items[i].breakAfter&&!items[i+1].breakBefore&&!items[i+1].breakAfter;i++){
+  const next=height+Math.max(0,items[i+1].height);
+  if(next>usable+EPS)break;
+  height=next;
+ }
+ return height;
 }

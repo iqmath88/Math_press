@@ -2,7 +2,7 @@ import html2canvas from "html2canvas";
 import type { PDFImage } from "pdf-lib";
 import { PDFDocument, clip, endPath, popGraphicsState, pushGraphicsState, rectangle } from "pdf-lib";
 import { convertLatexToMarkup } from "mathlive";
-import { canvasPixelLimit, pagePixels, PRINT_RESOLUTIONS, printTileEdge, printTiles } from "./printEditionQuality";
+import { canvasPixelLimit, pagePixels, PRINT_RESOLUTIONS, printTileEdge, printTiles, pdfPageDimensions } from "./printEditionQuality";
 
 function encodeCanvas(canvas: HTMLCanvasElement, mime: "image/png" | "image/jpeg", quality?: number) {
   return new Promise<Blob>((resolve, reject) => canvas.toBlob(
@@ -84,6 +84,7 @@ type ExportOptions = {
   last: number;
   dpi: number;
   grayscale: boolean;
+  lossless?: boolean;
   signal: AbortSignal;
   onProgress: (done: number) => void;
   onStats?: (stats: { tiles: number; unique: number; reused: number }) => void;
@@ -120,8 +121,7 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
   }
   const document = await PDFDocument.create();
   document.setProducer("MathPress Print Edition (raster preview)");
-  const widthPt = widthMm * 72 / 25.4;
-  const heightPt = heightMm * 72 / 25.4;
+  const [widthPt,heightPt] = pdfPageDimensions(widthMm,heightMm);
   const owner = paper.ownerDocument;
   const stylesStart = performance.now();
   const stylesheet = owner.createElement("style");
@@ -170,7 +170,7 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
           const url = await prepareImage(sourceImages[i], image, scale, Math.min(pixelLimit, 9_000_000));
           if (url) objectUrls.push(url);
         }
-        for (const equation of clone.querySelectorAll<HTMLElement>(".math-node[data-latex]")) {
+        for (const [equationIndex,equation] of [...clone.querySelectorAll<HTMLElement>(".math-node[data-latex]")].entries()) {
           const latex = equation.dataset.latex ?? "";
           const block = equation.classList.contains("math-block");
           const key = (block ? "display:" : "inline:") + latex;
@@ -184,6 +184,9 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
           const replacement = owner.createElement("span");
           replacement.className = "math-visual";
           replacement.dir = "ltr";
+          const original=sheet.querySelectorAll<HTMLElement>(".math-node[data-latex]")[equationIndex];
+          const field=original?.querySelector("math-field");
+          if(field){const css=getComputedStyle(field);replacement.style.fontSize=css.fontSize;replacement.style.color=css.color;}
           replacement.innerHTML = markup;
           equation.replaceChildren(replacement);
         }
@@ -233,7 +236,7 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
               context.putImageData(band, 0, top);
             }
           }
-          const payload = await encodeCanvas(canvas, "image/jpeg", .95);
+          const payload = await encodeCanvas(canvas, options.lossless ? "image/png" : "image/jpeg", .95);
           const bytes = await payload.arrayBuffer();
           signal.throwIfAborted();
           const embedStart = performance.now();
@@ -246,7 +249,7 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
             compressedBytes += bytes.byteLength;
             if (compressedBytes > 96 * 1024 * 1024)
               throw new Error("تجاوزت الصفحات ميزانية PDF. صدّر نطاقاً أقصر أو اختر دقة أقل.");
-            image = await document.embedJpg(bytes);
+            image = options.lossless ? await document.embedPng(bytes) : await document.embedJpg(bytes);
             if (digest) embeddedImages.set(digest, image);
           } else { reused++; }
           if (tiles.length > 1) {

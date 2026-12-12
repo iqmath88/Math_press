@@ -15,7 +15,7 @@ import type { JSONContent } from "@tiptap/core";
 import type { MathfieldElement } from "mathlive";
 import { paperDimensions, type MathPressDocument } from "./types";
 import StudioMediaControls from "./StudioMediaControls";
-import { blockLabel, blockTypes, blockFonts, blockFrames, designVariables, designs, educationBlock, solvedExample, premiumSolvedExample, premiumExampleSection, type PublishingIdentity } from "./creativeDesign";
+import { blockLabel, blockTypes, blockFonts, blockFrames, designVariables, identityVariables, designs, educationBlock, solvedExample, premiumSolvedExample, smartSolvedExample, premiumExampleSection, type PublishingIdentity } from "./creativeDesign";
 import { createEditorSnapshot } from "./editorSnapshot";
 import { normalizeDocumentNumbers, WesternNumerals, westernDigits } from "./numerals";
 import { SmartMathInput } from "./SmartMathInput";
@@ -287,7 +287,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
 
   useEffect(() => {
     editor?.commands.repaginate();
-  }, [editor, styleSheet, zoom]);
+  }, [editor, styleSheet, zoom, doc.publishingIdentity, doc.creativeDesign]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -479,8 +479,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
   };
   const paperStyle = {
     ...designVariables(doc.creativeDesign ?? (doc.publishingIdentity ? "academic" : undefined)),
-    ...(doc.publishingIdentity ? {"--creative-accent":doc.publishingIdentity.accent,
-      "--creative-tint":doc.publishingIdentity.tint,"--creative-font":doc.publishingIdentity.font} : {}),
+    ...identityVariables(doc.publishingIdentity),
     "--editor-zoom": zoom,
     "--numbering-start": (doc.numberingStart ?? 1) - 1,
     "--pt": `${m.top}mm`,
@@ -660,7 +659,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
             <option value="">الافتراضية</option>
             {designs.map(([id,label]) => <option key={id} value={id}>{label}</option>)}
           </select></label>
-          <DocumentIdentity current={doc.publishingIdentity} apply={onIdentity} notice={onNotice} />
+          <DocumentIdentity key={doc.id} current={doc.publishingIdentity} apply={onIdentity} notice={onNotice} />
           <BlockStyleLibrary dock={galleryDock} open={showBoxGallery} setOpen={setShowBoxGallery} selected={selected?.node.attrs}
             apply={editBlock} notice={onNotice}
             wrap={(kind,attrs) => {
@@ -668,7 +667,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
               if (!editor.chain().focus().wrapIn("educationBlock",{kind,...attrs}).run())
                 onNotice("تعذر إحاطة هذا التحديد. اختر فقرات من المستوى نفسه.");
             }}
-            insertSolvedExample={(palette,detailed) => {
+            insertSolvedExample={(palette,detailed,smart) => {
               let number=0;
               editor.state.doc.descendants(node=>{
                 if (node.type.name==="educationBlock" && node.attrs.kind==="example" && /^[0-9]+$/.test(node.attrs.exampleNumber ?? ""))
@@ -676,8 +675,8 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
               });
               const target=findBlock(true);
               const edit=editor.chain().focus();
-              if(target) edit.insertContentAt(target.pos+target.node.nodeSize,(palette?premiumSolvedExample(number+1,palette,detailed):solvedExample(number+1))).run();
-              else edit.insertContent((palette?premiumSolvedExample(number+1,palette,detailed):solvedExample(number+1))).run();
+              if(target) edit.insertContentAt(target.pos+target.node.nodeSize,(smart?smartSolvedExample(number+1,palette):palette?premiumSolvedExample(number+1,palette,detailed):solvedExample(number+1))).run();
+              else edit.insertContent((smart?smartSolvedExample(number+1,palette):palette?premiumSolvedExample(number+1,palette,detailed):solvedExample(number+1))).run();
             }}
             insert={(kind, attrs) => {
               const block = educationBlock(kind);
@@ -707,7 +706,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
               onChange={event=>{const size=event.target.valueAsNumber;editBlock({size:Number.isInteger(size)?Math.max(10,Math.min(30,size)):null});}} /></label>
             <label>ترقيم الصندوق <select value={selected.node.attrs.numberingMode??(selected.node.attrs.exampleNumber?"manual":"none")} onChange={e=>editBlock({numberingMode:e.target.value,exampleNumber:e.target.value==="none"?null:selected.node.attrs.exampleNumber})}><option value="none">بدون رقم</option><option value="auto">تلقائي حسب النوع</option><option value="manual">يدوي</option></select></label>
             {(selected.node.attrs.numberingMode==="manual"||(!selected.node.attrs.numberingMode&&selected.node.attrs.exampleNumber))&&<label>رقم الصندوق <input inputMode="numeric" maxLength={8} value={selected.node.attrs.exampleNumber??""} onChange={e=>editBlock({numberingMode:"manual",exampleNumber:westernDigits(e.target.value).replace(/[^0-9]/g,"")||null})}/></label>}
-            <button type="button" onClick={()=>{const tr=editor.state.tr;const kind=selected.node.attrs.kind;editor.state.doc.descendants((n,pos)=>{if(n.type.name==="educationBlock"&&n.attrs.kind===kind&&!["step","solution","question","given","required","result","note"].includes(n.attrs.exampleRole))tr.setNodeMarkup(pos,undefined,{...n.attrs,numberingMode:"auto"});});if(tr.docChanged)editor.view.dispatch(tr);}}>ترقيم جميع الصناديق من هذا النوع</button>
+            <button type="button" onClick={()=>{const tr=editor.state.tr;const kind=selected.node.attrs.kind;editor.state.doc.descendants((n,pos)=>{if(n.type.name==="educationBlock"&&n.attrs.kind===kind&&!["step","solution","question","given","required","result","note","idea","diagram"].includes(n.attrs.exampleRole))tr.setNodeMarkup(pos,undefined,{...n.attrs,numberingMode:"auto"});});if(tr.docChanged)editor.view.dispatch(tr);}}>ترقيم جميع الصناديق من هذا النوع</button>
             {selected.node.attrs.appearance==="premium"&&<><label>لون العنوان <input type="color" value={selected.node.attrs.headingColor??selected.node.attrs.accent??"#17477d"} onChange={e=>editBlock({headingColor:e.target.value})}/></label><label>تعبئة العنوان <select value={selected.node.attrs.headingFinish??""} onChange={e=>editBlock({headingFinish:e.target.value||null})}><option value="">لون ثابت</option><option value="gradient">تدرج لوني</option></select></label><label>السنة والدور / الشارة <input maxLength={80} value={selected.node.attrs.sourceTag??""} onChange={e=>editBlock({sourceTag:e.target.value||null})} placeholder="2023 · التمهيدي"/></label></>}
             <label>اللون <input type="color" value={selected.node.attrs.accent ?? "#193c6b"} onChange={event=>editBlock({accent:event.target.value})}/></label>
             <label>الخلفية <input type="color" value={selected.node.attrs.background ?? "#eef4fa"} onChange={event=>editBlock({background:event.target.value})}/></label>
@@ -771,7 +770,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
           </button>)}
         </nav>}
         <article ref={paperRef} className={`paper${printOptions ? " preview-paper" : ""}${printOptions?.economical ? " economical-paper" : ""}${printOptions?.grayscale ? " grayscale-paper" : ""}`}
-          id="print-document" data-creative-design={doc.publishingIdentity ? "custom" : doc.creativeDesign} style={paperStyle}>
+          id="print-document" data-identity-typography={doc.publishingIdentity?.typography?"true":undefined} data-identity-semantic={doc.publishingIdentity?.semantic?"true":undefined} data-creative-design={doc.publishingIdentity ? "custom" : doc.creativeDesign} style={paperStyle}>
           <div className={`editor-source${showMargins && !printOptions ? " studio-margins" : ""}`}>
             <div className="paper-header" aria-hidden="true" data-furniture-rule={doc.pageFurniture?.rule || undefined} data-furniture-preset={doc.pageFurniture?.preset}>
               <span>{doc.headerText}</span>{doc.pageFurniture?.headerCenter && <span className="furniture-center">{doc.pageFurniture.headerCenter}</span>}{doc.pageFurniture?.headerEnd && <span>{doc.pageFurniture.headerEnd}</span>}
