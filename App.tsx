@@ -394,7 +394,7 @@ export default function App() {
           <dt>معرّف الالتزام</dt><dd><bdi>{import.meta.env.VITE_APP_BUILD}</bdi></dd>
           <dt>تاريخ البناء</dt><dd><bdi>{import.meta.env.VITE_APP_BUILD_DATE}</bdi></dd>
           <dt>محرك PDF</dt><dd>Print Edition · تصدير نقطي مستقل</dd>
-          <dt>سجل التغييرات</dt><dd>الهوية الأكاديمية، الأمثلة الذكية بعمودين، سبعة قوالب للملزمة، تنسيق المستند، تحسين توزيع الصفحات، وتصدير PDF دون فقد اختياري.</dd>
+          <dt>سجل التغييرات</dt><dd>استوديو الرأس والتذييل، قالب الملزمة الأكاديمية، ودرس المعدلات المرتبطة بالزمن القابل للتحرير.</dd>
         </dl>
         <form method="dialog"><button type="submit">إغلاق</button></form>
       </dialog>
