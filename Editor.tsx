@@ -15,7 +15,7 @@ import type { JSONContent } from "@tiptap/core";
 import type { MathfieldElement } from "mathlive";
 import { paperDimensions, type MathPressDocument } from "./types";
 import StudioMediaControls from "./StudioMediaControls";
-import { blockLabel, blockTypes, blockFonts, blockFrames, designVariables, designs, educationBlock, solvedExample, premiumSolvedExample, smartSolvedExample, premiumExampleSection, type PublishingIdentity } from "./creativeDesign";
+import { blockLabel, blockTypes, blockFonts, blockFrames, designVariables, identityVariables, designs, educationBlock, solvedExample, premiumSolvedExample, smartSolvedExample, premiumExampleSection, type PublishingIdentity } from "./creativeDesign";
 import { createEditorSnapshot } from "./editorSnapshot";
 import { normalizeDocumentNumbers, WesternNumerals, westernDigits } from "./numerals";
 import { SmartMathInput } from "./SmartMathInput";
@@ -287,7 +287,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
 
   useEffect(() => {
     editor?.commands.repaginate();
-  }, [editor, styleSheet, zoom]);
+  }, [editor, styleSheet, zoom, doc.publishingIdentity, doc.creativeDesign]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -479,8 +479,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
   };
   const paperStyle = {
     ...designVariables(doc.creativeDesign ?? (doc.publishingIdentity ? "academic" : undefined)),
-    ...(doc.publishingIdentity ? {"--creative-accent":doc.publishingIdentity.accent,
-      "--creative-tint":doc.publishingIdentity.tint,"--creative-font":doc.publishingIdentity.font} : {}),
+    ...identityVariables(doc.publishingIdentity),
     "--editor-zoom": zoom,
     "--numbering-start": (doc.numberingStart ?? 1) - 1,
     "--pt": `${m.top}mm`,
@@ -660,7 +659,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
             <option value="">الافتراضية</option>
             {designs.map(([id,label]) => <option key={id} value={id}>{label}</option>)}
           </select></label>
-          <DocumentIdentity current={doc.publishingIdentity} apply={onIdentity} notice={onNotice} />
+          <DocumentIdentity key={doc.id} current={doc.publishingIdentity} apply={onIdentity} notice={onNotice} />
           <BlockStyleLibrary dock={galleryDock} open={showBoxGallery} setOpen={setShowBoxGallery} selected={selected?.node.attrs}
             apply={editBlock} notice={onNotice}
             wrap={(kind,attrs) => {
@@ -771,7 +770,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
           </button>)}
         </nav>}
         <article ref={paperRef} className={`paper${printOptions ? " preview-paper" : ""}${printOptions?.economical ? " economical-paper" : ""}${printOptions?.grayscale ? " grayscale-paper" : ""}`}
-          id="print-document" data-creative-design={doc.publishingIdentity ? "custom" : doc.creativeDesign} style={paperStyle}>
+          id="print-document" data-identity-typography={doc.publishingIdentity?.typography?"true":undefined} data-identity-semantic={doc.publishingIdentity?.semantic?"true":undefined} data-creative-design={doc.publishingIdentity ? "custom" : doc.creativeDesign} style={paperStyle}>
           <div className={`editor-source${showMargins && !printOptions ? " studio-margins" : ""}`}>
             <div className="paper-header" aria-hidden="true" data-furniture-rule={doc.pageFurniture?.rule || undefined} data-furniture-preset={doc.pageFurniture?.preset}>
               <span>{doc.headerText}</span>{doc.pageFurniture?.headerCenter && <span className="furniture-center">{doc.pageFurniture.headerCenter}</span>}{doc.pageFurniture?.headerEnd && <span>{doc.pageFurniture.headerEnd}</span>}
