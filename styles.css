@@ -2449,3 +2449,8 @@ table[data-studio-table] :is(td,th)[data-cell-align="end"]{text-align:end;}
 .studio-image[data-image-layer="front"], .studio-image[data-image-layer="behind"] { position:relative; }
 .studio-image[data-image-layer="behind"].ProseMirror-selectednode { z-index:40!important; }
 .mp-editor:has(.studio-image[data-image-layer="behind"]) { isolation:isolate; }
+
+/* Academic examples: existing grid engine, shared editor/print styles. */
+.creative-block[data-example-role="root"][data-example-palette="academic-learning"] > .creative-block-content > .columns-block {margin-block:8px;}
+.creative-block[data-example-role="root"][data-example-palette="academic-learning"] .columns-block > .col > .creative-block {min-inline-size:0;max-inline-size:100%;}
+.creative-block[data-example-role="root"][data-example-palette="academic-learning"] > .creative-block-content > .creative-block[data-example-role="result"] {inline-size:100%;box-sizing:border-box;}
