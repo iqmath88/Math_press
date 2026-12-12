@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canvasPixelLimit, pagePixels, printTileEdge, printTiles } from "./printEditionQuality";
+import { canvasPixelLimit, pagePixels, printTileEdge, printTiles, pdfPageDimensions, validatePdfPageSizes } from "./printEditionQuality";
 
 describe("physical PDF raster resolution", () => {
   it.each([
@@ -32,4 +32,19 @@ describe("physical PDF raster resolution", () => {
     const limit = canvasPixelLimit({ userAgent: "Desktop", maxTouchPoints: 0, deviceMemory: 2 });
     expect(printTileEdge(4961, 7016, 600, limit)).toBe(512);
   });
+});
+
+describe("Professional PDF Fidelity",()=>{
+ it("validates physical page dimensions and orientation",()=>{
+  const [width,height]=pdfPageDimensions(210,297);
+  expect(width).toBeCloseTo(595.27559,4);
+  expect(height).toBeCloseTo(841.88976,4);
+  expect(validatePdfPageSizes([{width,height}],[[width,height]])).toBe(true);
+  expect(validatePdfPageSizes([{width:height,height:width}],[[width,height]])).toBe(false);
+ });
+ it("rejects wrong page counts and dimensions",()=>{
+  expect(validatePdfPageSizes([], [pdfPageDimensions(210,297)])).toBe(false);
+  expect(validatePdfPageSizes([{width:100,height:100}], [pdfPageDimensions(210,297)])).toBe(false);
+  expect(()=>pdfPageDimensions(0,297)).toThrow();
+ });
 });
