@@ -32,6 +32,6 @@ export function exampleSectionDesign(kind:string,role:string,palette:string,fram
  if(palette!==academicLearningPaletteId)return base;
  if(role==="given"||role==="required")return {...base,accent:"#B33340",background:"#FCF2F2"};
  if(role==="question")return {...base,accent:"#203E70",background:"#F3F6FA"};
- if(role==="result"||role==="note")return {...base,accent:"#287D65",background:"#F0F7F4"};
+ if(role==="result"||role==="note"||role==="idea")return {...base,accent:"#287D65",background:"#F0F7F4"};
  return {...base,accent:"#203E70",background:"#FFFFFF"};
 }
