@@ -1,3 +1,4 @@
+import {isEducationalHeading,keepGroupHeight,type PageItem} from "./paginate";
 import {applyFurniture,type PageFurniture} from "./pageFurniture";
 import {createWatermarkLayer,watermarkOnPage,type Watermark} from "./watermark";
 import { studioPrintSources } from "./StudioImage";
@@ -359,12 +360,27 @@ export function paginateForPrint(
     }
     body.append(block);
     if (fits(block)) return;
+    // A complete educational block that fits an empty sheet must remain intact.
+    const height=block.getBoundingClientRect().height;
+    const capacity=body.getBoundingClientRect().height;
+    if(body.childElementCount>1 && height<=capacity+0.01){
+      block.remove();
+      newSheet();
+      body.append(block);
+      if(fits(block))return;
+    }
     block.remove();
     const parts = [...content.children];
-    const fresh = () => {
+    const fresh = (continuation=false) => {
       const frame = block.cloneNode(false) as HTMLElement;
       const heading = block.querySelector(":scope > .creative-block-label");
       if (heading) frame.append(heading.cloneNode(true));
+      if (continuation) {
+        frame.classList.add("educational-block-continuation");
+        frame.removeAttribute("data-studio-print-anchor");
+        const title=frame.querySelector(".box-title-text");
+        if(title)title.append(" — تابع");
+      }
       const inner = content.cloneNode(false) as HTMLElement;
       frame.append(inner);
       return { frame, inner };
@@ -376,7 +392,7 @@ export function paginateForPrint(
       else if (!fits(fragment.frame)) {
         part.remove();
         newSheet();
-        fragment = fresh();
+        fragment = fresh(true);
         fragment.inner.append(part);
         place(fragment.frame);
       }
@@ -411,12 +427,19 @@ export function paginateForPrint(
       }
       anchor.setAttribute("data-studio-print-anchor", "");
     }
-    const next = blocks[index + 1];
-    if (body!.childElementCount && placement?.getPropertyValue("--keep-with-next").trim() === "1"
-      && next && !next.matches(".page-break-marker")) {
-      const zoom = body!.getBoundingClientRect().height / body!.offsetHeight || 1;
-      const needed = child.getBoundingClientRect().height + next.getBoundingClientRect().height;
-      if (needed <= body!.clientHeight * zoom && body!.lastElementChild!.getBoundingClientRect().bottom + needed > limit) newSheet();
+    if (body!.childElementCount && (placement?.getPropertyValue("--keep-with-next").trim() === "1" || isEducationalHeading(child.tagName,child.dataset.educationBlock))) {
+      const group:PageItem[]=[];
+      for(let i=index;i<blocks.length;i++){
+        const candidate=blocks[i];
+        const style=getComputedStyle(candidate);
+        const marker=candidate.matches(".page-break-marker");
+        const keep=style.getPropertyValue("--keep-with-next").trim()==="1"||isEducationalHeading(candidate.tagName,candidate.dataset.educationBlock);
+        group.push({height:candidate.getBoundingClientRect().height,keepWithNext:keep,breakAfter:marker,breakBefore:style.getPropertyValue("--break-before").trim()==="1"});
+        if(!keep||marker)break;
+      }
+      const capacity=body!.getBoundingClientRect().height;
+      const needed=keepGroupHeight(group,0,capacity);
+      if(group.length>1 && needed<=capacity && body!.lastElementChild!.getBoundingClientRect().bottom+needed>limit)newSheet();
     }
     if (block.matches(".creative-block")) placeCreativeBlock(block);
     else if (block.tagName === "P") placeParagraph(block);
