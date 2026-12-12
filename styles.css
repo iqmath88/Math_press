@@ -2454,3 +2454,29 @@ table[data-studio-table] :is(td,th)[data-cell-align="end"]{text-align:end;}
 .creative-block[data-example-role="root"][data-example-palette="academic-learning"] > .creative-block-content > .columns-block {margin-block:8px;}
 .creative-block[data-example-role="root"][data-example-palette="academic-learning"] .columns-block > .col > .creative-block {min-inline-size:0;max-inline-size:100%;}
 .creative-block[data-example-role="root"][data-example-palette="academic-learning"] > .creative-block-content > .creative-block[data-example-role="result"] {inline-size:100%;box-sizing:border-box;}
+
+/* Document Identity Studio: inherited defaults only, no rewriting of content. */
+.paper[data-identity-typography="true"] :is(.editor-source,.print-sheet-content) {
+ font-size:var(--identity-size); line-height:var(--creative-leading);
+}
+.paper[data-identity-typography="true"] .creative-block:not([data-block-size]) {
+ line-height:var(--creative-leading); margin-block:var(--creative-spacing);
+}
+.paper[data-identity-typography="true"] :is(.math-node math-field,.math-visual) {
+ font-size:var(--math-size,var(--educational-math-scale,var(--identity-math-scale)));
+}
+/* Explicit box colors and local font/size overrides remain authoritative. */
+.paper[data-identity-semantic="true"] .creative-block:not([data-block-accent]) {
+ --block-ink:var(--creative-accent);
+ --premium-ink:var(--creative-accent);
+}
+.paper[data-identity-semantic="true"] .creative-block:is([data-example-role="given"],[data-example-role="required"],[data-education-block="warning"]):not([data-block-accent]) {
+ --block-ink:#B33340; --premium-ink:#B33340;
+}
+.paper[data-identity-semantic="true"] .creative-block:is([data-example-role="result"],[data-example-role="idea"],[data-education-block="summary"],[data-education-block="idea"],[data-education-block="note"]):not([data-block-accent]) {
+ --block-ink:#287D65; --premium-ink:#287D65;
+}
+.paper[data-identity-semantic="true"] .creative-block[data-box-appearance="premium"]:not([data-block-background]) {--premium-surface:var(--creative-tint);}
+.paper[data-identity-semantic="true"] .creative-block:is([data-example-role="given"],[data-example-role="required"],[data-education-block="warning"]):not([data-block-background]) {--premium-surface:#FCF2F2;}
+.paper[data-identity-semantic="true"] .creative-block:is([data-example-role="result"],[data-example-role="idea"],[data-education-block="summary"],[data-education-block="idea"],[data-education-block="note"]):not([data-block-background]) {--premium-surface:#F0F7F4;}
+.economical-paper .print-sheet .creative-block {--premium-surface:#fff;}
