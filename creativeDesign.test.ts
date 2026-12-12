@@ -26,3 +26,29 @@ describe("Creative Studio documents", () => {
     expect(validateImportedContent(content,true)?.content?.[0].attrs?.exampleNumber).toBe("3");
   });
 });
+
+describe("Academic Hamdani book template",()=>{
+ it("creates a complete protected A4 publication",()=>{
+  const doc=makeTemplate(createDocument(),"academic-hamdani");
+  expect(doc.schemaVersion).toBe(6);
+  expect(doc.page).toEqual({size:"A4",orientation:"portrait",marginsMm:{top:15,bottom:15,right:12,left:12}});
+  expect(doc.pageFurniture?.headerEnd).toBe("السادس العلمي");
+  expect(doc.pageFurniture?.numberStyle).toBe("academic");
+  expect(doc.publishingIdentity?.typography?.size).toBe(14);
+  expect(parseDocument(doc)).toEqual(doc);
+ });
+ it("contains editable equations and shapes, with the idea following the result",()=>{
+  const doc=makeTemplate(createDocument(),"academic-hamdani");
+  const root=doc.content.content![1];
+  expect(root.content!.map(n=>n.attrs?.exampleRole??n.type)).toEqual(["question","columns","result","idea"]);
+  expect(root.content![1].attrs?.layout).toBe("wide-left");
+  const raw=JSON.stringify(root);
+  expect(raw).toContain("studioShape");
+  expect(raw).toContain("mathBlock");
+  expect(raw).toContain("-0.8");
+ });
+ it("does not mutate another document's page settings",()=>{
+  const base=createDocument();const before=structuredClone(base);
+  makeTemplate(base,"academic-hamdani");expect(base).toEqual(before);
+ });
+});
