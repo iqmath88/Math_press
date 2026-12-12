@@ -189,7 +189,7 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
           {bgError && <div className="gerror" role="alert">{bgError}</div>}
         </div>
 
-        <details className="setting-block" data-page-design="furniture" open={section === "furniture" || undefined}>
+        <details className="setting-block" data-page-design="furniture" open={true}>
           <summary>خيارات الرأس والتذييل والترقيم</summary>
           <div className="hf-studio" dir="rtl">
           <h3>استوديو الرأس والتذييل</h3>
