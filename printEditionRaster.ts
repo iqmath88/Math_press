@@ -63,6 +63,46 @@ async function prepareImage(source: HTMLImageElement, clone: HTMLImageElement, s
   }
 }
 
+
+// Normalize modern computed CSS colors to sRGB for html2canvas (Safari can
+// serialize even ordinary blended colors as color(srgb ...) or display-p3).
+function normalizeRasterColors(root:HTMLElement) {
+  const doc=root.ownerDocument, view=doc.defaultView;
+  const canvas=doc.createElement("canvas");canvas.width=canvas.height=1;
+  const ctx=canvas.getContext("2d",{willReadFrequently:true});
+  if(!view||!ctx)return;
+  const cache=new Map<string,string>();
+  const modern=/\b(?:color|color-mix|oklch|oklab|lch|lab|hwb)\(/gi;
+  const convert=(value:string)=>{
+    const cached=cache.get(value);if(cached!==undefined)return cached;
+    ctx.clearRect(0,0,1,1);ctx.fillStyle="#010203";ctx.fillStyle=value;
+    ctx.fillRect(0,0,1,1);
+    const [r,g,b,a]=ctx.getImageData(0,0,1,1).data;
+    const result="rgba("+r+","+g+","+b+","+(a/255)+")";
+    cache.set(value,result);return result;
+  };
+  const replace=(value:string)=>{
+    let output="",cursor=0;modern.lastIndex=0;
+    for(let match=modern.exec(value);match;match=modern.exec(value)){
+      let end=modern.lastIndex,depth=1;
+      while(end<value.length&&depth){const c=value[end++];if(c==="(")depth++;else if(c===")")depth--;}
+      if(depth)break;
+      output+=value.slice(cursor,match.index)+convert(value.slice(match.index,end));
+      cursor=end;modern.lastIndex=end;
+    }
+    return output+value.slice(cursor);
+  };
+  const props=["color","background-color","background-image","border-top-color","border-right-color","border-bottom-color","border-left-color","outline-color","text-decoration-color","box-shadow","text-shadow","fill","stroke","stop-color"];
+  for(const el of [root,...root.querySelectorAll<HTMLElement|SVGElement>("*")]){
+    const css=view.getComputedStyle(el);
+    for(const prop of props){
+      const value=css.getPropertyValue(prop);
+      modern.lastIndex=0;if(modern.test(value))el.style.setProperty(prop,replace(value),"important");
+    }
+  }
+  canvas.width=canvas.height=0;
+}
+
 type ExportTimings = {
   prepareMs: number;
   styleSetupMs: number;
@@ -199,6 +239,7 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
         timings.stagingFontWaitMs += imagesStart - fontsStart;
         await Promise.all([...clone.querySelectorAll("img")].map(image => image.decode()));
         timings.stagingImageWaitMs += performance.now() - imagesStart;
+        normalizeRasterColors(wrapper);
         timings.prepareMs += performance.now() - prepareStart;
         for (const [tileIndex, tile] of tiles.entries()) {
           signal.throwIfAborted();
