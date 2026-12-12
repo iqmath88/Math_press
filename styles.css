@@ -2503,3 +2503,16 @@ table[data-studio-table] :is(td,th)[data-cell-align="end"]{text-align:end;}
 .hf-preview-row .pg-footer-num{display:inline-block;margin-inline-start:6px}
 .hf-preview-body{min-height:110px;display:grid;place-items:center;color:#687587;font-size:12px}
 @media(max-width:560px){.hf-fields{grid-template-columns:1fr}.hf-gallery{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Opt-in custom furniture styles, shared by live preview and print sheets. */
+:is(.paper-header,.pg-header,.pg-footer,.hf-preview)[style*="--hf-ink"] {
+ --furniture-ink:var(--hf-ink);
+ color:var(--hf-ink);
+ font-family:var(--hf-font),serif;
+ font-size:var(--hf-size);
+ gap:var(--hf-gap);
+}
+:is(.paper-header,.pg-header)[data-furniture-rule="true"][style*="--hf-header-rule"]{border-block-end-width:var(--hf-header-rule);border-color:var(--hf-ink)}
+.pg-footer[data-furniture-rule="true"][style*="--hf-footer-rule"]{border-block-start-width:var(--hf-footer-rule);border-color:var(--hf-ink)}
+.hf-preview[style*="--hf-size"] .hf-preview-row{font-size:var(--hf-size);gap:var(--hf-gap)}
+.hf-studio input[type=range]{padding:0}
