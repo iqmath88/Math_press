@@ -48,7 +48,7 @@ export const educationBlock = (kind: string, content = [paragraph("")]): JSONCon
   ({type:"educationBlock",attrs:{kind},content});
 
 export const blockFonts = ["Cairo", "Amiri", "Noto Naskh Arabic"] as const;
-export type PublishingIdentity = {name:string;accent:string;tint:string;font:typeof blockFonts[number]};
+export type PublishingIdentity = {name:string;accent:string;tint:string;font:typeof blockFonts[number]; typography?:{size:number;leading:number;mathScale:number;spacing:number}; semantic?:boolean};
 
 export function readDocumentIdentity(input: unknown): PublishingIdentity | undefined {
   if (!input || typeof input!=="object") return;
@@ -57,8 +57,19 @@ export function readDocumentIdentity(input: unknown): PublishingIdentity | undef
   const validFont=blockFonts.find(value=>value===font);
   if (typeof name!=="string" || !name.trim() || name.trim().length>60 || !validFont ||
       typeof accent!=="string" || !color.test(accent) || typeof tint!=="string" || !color.test(tint)) return;
-  return {name:name.trim(),accent,tint,font:validFont};
+  const typography=(input as PublishingIdentity).typography;
+  const bounded=(v:unknown,min:number,max:number)=>typeof v==="number"&&Number.isFinite(v)&&v>=min&&v<=max;
+  if(typography!==undefined&&(!typography||!bounded(typography.size,10,22)||!bounded(typography.leading,1.2,2)||!bounded(typography.mathScale,80,150)||!bounded(typography.spacing,3,20)))return;
+  return {name:name.trim(),accent,tint,font:validFont,...(typography?{typography:{size:typography.size,leading:typography.leading,mathScale:typography.mathScale,spacing:typography.spacing}}:{}),...((input as PublishingIdentity).semantic===true?{semantic:true}:{})};
 }
+
+export function identityVariables(identity?:PublishingIdentity):Record<string,string>{
+ if(!identity)return {};
+ const t=identity.typography;
+ return {"--creative-accent":identity.accent,"--creative-tint":identity.tint,"--creative-font":identity.font,
+ ...(t?{"--identity-size":t.size+"pt","--creative-leading":String(t.leading),"--identity-math-scale":t.mathScale/100+"em","--creative-spacing":t.spacing+"px"}:{})};
+}
+export const academicDocumentIdentity:PublishingIdentity={name:"التعلم الأكاديمي",accent:"#203E70",tint:"#F3F6FA",font:"Noto Naskh Arabic",semantic:true,typography:{size:14,leading:1.5,mathScale:110,spacing:9}};
 
 export const blockFrames = ["header", "side", "floating", "double", "steps", "comparison", "result", "alert"] as const;
 
