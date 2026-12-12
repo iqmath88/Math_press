@@ -196,13 +196,17 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
           <div className="hf-gallery" aria-label="معرض قوالب الرأس والتذييل">{furniturePresets.map(([id,label,rule])=><button type="button" key={id} aria-pressed={furniture?.preset===id} onClick={()=>setFurniture({...defaultFurniture,...furniture,preset:id,rule})}>
             <span className="hf-mini" data-furniture-preset={id}><span className="hf-mini-head" style={{borderBottom:rule?"2px solid currentColor":"none"}}>الفصل الثالث　 الرياضيات</span><span className="hf-mini-lines"/><span className="hf-mini-foot" style={{borderTop:rule?"1px solid currentColor":"none"}}>مدرس المادة　 1</span></span><span>{label}</span>
           </button>)}</div>
-          <button type="button" onClick={()=>{setFurniture({...defaultFurniture,...furniture,preset:"academic",numberStyle:"academic",rule:true});setNumbers(true);}}>اعتماد تنسيق الملزمة الأكاديمية</button>
+          <button type="button" onClick={()=>{setFurniture({...defaultFurniture,...furniture,preset:"academic",numberStyle:"academic",rule:true,design:{...defaultFurnitureDesign}});setNumbers(true);}}>اعتماد تنسيق الملزمة الأكاديمية</button>
           <p className="muted">يغيّر التصميم والترقيم دون استبدال النصوص الحالية.</p>
-          <div className="hf-fields">
-          <h4>رأس الصفحة</h4>
+          <div className="hf-fields hf-text-fields">
+          <h4>رأس الصفحة — يمين، وسط، يسار</h4>
           <label><span>رأس الصفحة (اسم المدرسة، المادة، التاريخ…)</span><input value={header} onChange={e=>setHeader(westernDigits(e.target.value))} placeholder="الجانب الأيمن"/></label>
-          <h4>تذييل الصفحة</h4>
+          <label>وسط الرأس <input maxLength={140} value={furniture?.headerCenter ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,headerCenter:westernDigits(e.target.value)})}/></label>
+          <label>النص المقابل في الرأس <input maxLength={140} value={furniture?.headerEnd ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,headerEnd:westernDigits(e.target.value)})}/></label>
+          <h4>تذييل الصفحة — يمين، وسط، يسار</h4>
           <label><span>تذييل الصفحة</span><input value={footer} onChange={e=>setFooter(westernDigits(e.target.value))} placeholder="الجانب الأيمن"/></label>
+          <label>وسط التذييل <input maxLength={140} value={furniture?.footerCenter ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,footerCenter:westernDigits(e.target.value)})}/></label>
+          <label>النص المقابل في التذييل <input maxLength={140} value={furniture?.footerEnd ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,footerEnd:westernDigits(e.target.value)})}/></label>
           </div>
           <label>قالب الرأس والتذييل <select aria-label="قالب الرأس والتذييل" value={furniture?.preset ?? ""} onChange={event=>{
             const theme=furniturePresets.find(item=>item[0]===event.target.value);
@@ -216,10 +220,7 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
             <div className="hf-preview-body">مساحة المحتوى الرياضي</div>
             <div className="hf-preview-row" style={{borderTop:furniture?.rule?"var(--hf-footer-rule, 1px) solid currentColor":"none"}}><span>{footer}</span><span>{furniture?.footerCenter}</span><span>{furniture?.footerEnd}{numbers&&<span className="pg-footer-num" data-number-style={furniture?.numberStyle??"classic"}>{pageNumber(1,12,furniture)}</span>}</span></div>
           </div>
-          <div className="hf-fields"><label>وسط الرأس <input maxLength={140} value={furniture?.headerCenter ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,headerCenter:westernDigits(e.target.value)})}/></label>
-          <label>وسط التذييل <input maxLength={140} value={furniture?.footerCenter ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,footerCenter:westernDigits(e.target.value)})}/></label>
-          <label>النص المقابل في الرأس <input maxLength={140} value={furniture?.headerEnd ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,headerEnd:westernDigits(e.target.value)})}/></label>
-          <label>النص المقابل في التذييل <input maxLength={140} value={furniture?.footerEnd ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,footerEnd:westernDigits(e.target.value)})}/></label>
+          <div className="hf-fields">
           <label>شكل رقم الصفحة <select aria-label="شكل رقم الصفحة" value={furniture?.numberStyle ?? "classic"} onChange={e=>{const style=numberStyles.find(item=>item[0]===e.target.value);if(style)setFurniture({...defaultFurniture,...furniture,numberStyle:style[0]});}}>
             {numberStyles.map(([id,label])=><option key={id} value={id}>{label}</option>)}
           </select></label>
