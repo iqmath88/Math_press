@@ -1,4 +1,4 @@
-import {premiumBox} from "./boxStudio";
+import {premiumBox,exampleSectionDesign} from "./boxStudio";
 import { normalizeNewContent } from "./numerals";
 import type { JSONContent } from "@tiptap/core";
 import type { MathPressDocument } from "./types";
@@ -83,10 +83,10 @@ export function premiumExampleSection(role:string,palette="royal"):JSONContent {
  note:["note","ملاحظة","alert",""]
  };
  const [kind,title,frame,placeholder]=sections[role]??sections.note;
- return {type:"educationBlock",attrs:{kind,...premiumBox(kind,palette,frame),title,exampleRole:role,examplePalette:palette},content:[paragraph(placeholder)]};
+ return {type:"educationBlock",attrs:{kind,...exampleSectionDesign(kind,role,palette,frame),title,exampleRole:role,examplePalette:palette},content:[paragraph(placeholder)]};
 }
 export function premiumSolvedExample(number:number,palette="royal",detailed=false):JSONContent {
- const solution:JSONContent={type:"educationBlock",attrs:{kind:"solution",...premiumBox("solution",palette,"steps"),title:"خطوات الحل",exampleRole:"solution",examplePalette:palette},content:[premiumExampleSection("step",palette)]};
+ const solution:JSONContent={type:"educationBlock",attrs:{kind:"solution",...exampleSectionDesign("solution","solution",palette,"steps"),title:"خطوات الحل",exampleRole:"solution",examplePalette:palette},content:[premiumExampleSection("step",palette)]};
  return {type:"educationBlock",attrs:{kind:"example",...premiumBox("example",palette,"floating"),exampleNumber:String(number),exampleRole:"root",examplePalette:palette},content:[
  premiumExampleSection("question",palette),...(detailed?[premiumExampleSection("given",palette),premiumExampleSection("required",palette)]:[]),solution,premiumExampleSection("result",palette)]};
 }
