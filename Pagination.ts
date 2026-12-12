@@ -53,7 +53,7 @@ function buildBreak(
   root.appendChild(f);
 
   const foot = el("div", "pg-footer", mb);
-  applyFurniture(foot,footer,layout.furniture?.footerEnd,layout.furniture?.rule,layout.furniture?.footerCenter,layout.furniture?.preset);
+  applyFurniture(foot,footer,layout.furniture?.footerEnd,layout.furniture?.rule,layout.furniture?.footerCenter,layout.furniture?.preset,layout.furniture);
   const right = el("span", "pg-footer-num");
   renderPageNumber(right,page,total,layout.furniture,layout.showPageNumbers);
   foot.append(right);
@@ -62,7 +62,7 @@ function buildBreak(
   if (!last) {
     root.appendChild(el("div", "pg-gap"));
     const head = el("div", "pg-header", mt);
-    applyFurniture(head,layout.headerText,layout.furniture?.headerEnd,layout.furniture?.rule,layout.furniture?.headerCenter,layout.furniture?.preset);
+    applyFurniture(head,layout.headerText,layout.furniture?.headerEnd,layout.furniture?.rule,layout.furniture?.headerCenter,layout.furniture?.preset,layout.furniture);
     root.appendChild(head);
   }
   return root;

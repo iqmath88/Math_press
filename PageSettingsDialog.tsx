@@ -2,10 +2,10 @@ import PublishingProfiles from "./PublishingProfiles";
 import { publishingSettings, type PublishingSettings } from "./publishingProfiles";
 import { defaultPageFrame, frameKinds, frameSafeInset, pageFrameUrl, decorationThemes } from "./pageFrame";
 import { westernDigits } from "./numerals";
-import {defaultFurniture,readPageFurniture,furniturePresets,numberStyles,pageNumber} from "./pageFurniture";
+import {defaultFurniture,readPageFurniture,furniturePresets,numberStyles,pageNumber,defaultFurnitureDesign,furnitureStyle,readFurnitureDesign,type FurnitureDesign} from "./pageFurniture";
 import WatermarkSettings from "./WatermarkSettings";
 import {readWatermark} from "./watermark";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { fileToDataUrl } from "./imageUtil";
 import type { MathPressDocument } from "./types";
 
@@ -47,6 +47,12 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
   const [appearance, setAppearance] = useState(() => publishingSettings(doc));
   const [guides, setGuides] = useState(true);
   const [furniture,setFurniture]=useState(doc.pageFurniture);
+  const design=furniture?.design??defaultFurnitureDesign;
+  const updateDesign=(patch:Partial<FurnitureDesign>)=>setFurniture(prev=>({...defaultFurniture,...prev,design:{...(prev?.design??defaultFurnitureDesign),...patch}}));
+  const [designName,setDesignName]=useState("");
+  const [savedDesigns,setSavedDesigns]=useState<Record<string,FurnitureDesign>>(()=>{try{const raw=JSON.parse(localStorage.getItem("mathpress:furniture-designs:1")??"{}");return Object.fromEntries(Object.entries(raw).filter(([,v])=>!!readFurnitureDesign(v)).slice(0,50)) as Record<string,FurnitureDesign>;}catch{return {};}});
+  const [designError,setDesignError]=useState("");
+  const saveDesign=()=>{const name=designName.trim().slice(0,60);if(!name)return;const next={...savedDesigns,[name]:design};if(Object.keys(next).length>50){setDesignError("الحد الأقصى 50 تصميماً.");return;}try{localStorage.setItem("mathpress:furniture-designs:1",JSON.stringify(next));setSavedDesigns(next);setDesignError("");}catch{setDesignError("تعذر حفظ التصميم.");}};
   const [watermarkRevision, setWatermarkRevision] = useState(0);
   const [watermark,setWatermark] = useState(doc.watermark);
   const [bgError, setBgError] = useState("");
@@ -138,14 +144,6 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
           {!valid && <div className="gerror" role="alert">الهوامش يجب أن تكون بين {MIN} و{MAX} مم.</div>}
         </div>
 
-        <label className="gfield grow"><span>رأس الصفحة (اسم المدرسة، المادة، التاريخ…)</span>
-          <input value={header} onChange={e => setHeader(westernDigits(e.target.value))} placeholder="يظهر أعلى كل صفحة" />
-        </label>
-        <label className="gfield grow"><span>تذييل الصفحة</span>
-          <input value={footer} onChange={e => setFooter(westernDigits(e.target.value))} placeholder="يظهر أسفل كل صفحة" />
-        </label>
-        <label className="check"><input type="checkbox" checked={numbers} onChange={e => setNumbers(e.target.checked)} /> إظهار ترقيم الصفحات</label>
-
         <div className="setting-block" data-page-design="background">
           <span className="setting-title">إطار الصفحة / خلفية شخصية</span>
           <strong>معرض زخارف الصفحة</strong>
@@ -191,8 +189,25 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
           {bgError && <div className="gerror" role="alert">{bgError}</div>}
         </div>
 
-        <details className="setting-block" data-page-design="furniture" open={section === "furniture" || undefined}>
+        <details className="setting-block" data-page-design="furniture" open={true}>
           <summary>خيارات الرأس والتذييل والترقيم</summary>
+          <div className="hf-studio" dir="rtl">
+          <h3>استوديو الرأس والتذييل</h3>
+          <div className="hf-gallery" aria-label="معرض قوالب الرأس والتذييل">{furniturePresets.map(([id,label,rule])=><button type="button" key={id} aria-pressed={furniture?.preset===id} onClick={()=>setFurniture({...defaultFurniture,...furniture,preset:id,rule})}>
+            <span className="hf-mini" data-furniture-preset={id}><span className="hf-mini-head" style={{borderBottom:rule?"2px solid currentColor":"none"}}>الفصل الثالث　 الرياضيات</span><span className="hf-mini-lines"/><span className="hf-mini-foot" style={{borderTop:rule?"1px solid currentColor":"none"}}>مدرس المادة　 1</span></span><span>{label}</span>
+          </button>)}</div>
+          <button type="button" onClick={()=>{setFurniture({...defaultFurniture,...furniture,preset:"academic",numberStyle:"academic",rule:true,design:{...defaultFurnitureDesign}});setNumbers(true);}}>اعتماد تنسيق الملزمة الأكاديمية</button>
+          <p className="muted">يغيّر التصميم والترقيم دون استبدال النصوص الحالية.</p>
+          <div className="hf-fields hf-text-fields">
+          <h4>رأس الصفحة — يمين، وسط، يسار</h4>
+          <label><span>رأس الصفحة (اسم المدرسة، المادة، التاريخ…)</span><input value={header} onChange={e=>setHeader(westernDigits(e.target.value))} placeholder="الجانب الأيمن"/></label>
+          <label>وسط الرأس <input maxLength={140} value={furniture?.headerCenter ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,headerCenter:westernDigits(e.target.value)})}/></label>
+          <label>النص المقابل في الرأس <input maxLength={140} value={furniture?.headerEnd ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,headerEnd:westernDigits(e.target.value)})}/></label>
+          <h4>تذييل الصفحة — يمين، وسط، يسار</h4>
+          <label><span>تذييل الصفحة</span><input value={footer} onChange={e=>setFooter(westernDigits(e.target.value))} placeholder="الجانب الأيمن"/></label>
+          <label>وسط التذييل <input maxLength={140} value={furniture?.footerCenter ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,footerCenter:westernDigits(e.target.value)})}/></label>
+          <label>النص المقابل في التذييل <input maxLength={140} value={furniture?.footerEnd ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,footerEnd:westernDigits(e.target.value)})}/></label>
+          </div>
           <label>قالب الرأس والتذييل <select aria-label="قالب الرأس والتذييل" value={furniture?.preset ?? ""} onChange={event=>{
             const theme=furniturePresets.find(item=>item[0]===event.target.value);
             setFurniture({...defaultFurniture,...furniture,preset:theme?.[0],rule:theme?.[2] ?? furniture?.rule ?? false});
@@ -200,24 +215,39 @@ export default function PageSettingsDialog({ doc, onApply, onClose, section = "l
             <option value="">افتراضي</option>
             {furniturePresets.map(([id,label])=><option key={id} value={id}>{label}</option>)}
           </select></label>
-          {furniture?.preset && <div className="furniture-sample" data-furniture-preset={furniture.preset}
-            data-furniture-rule={furniture.rule || undefined}>
-            <span>{header || "رأس الصفحة"}</span><span>{furniture.headerCenter || "عنوان الملزمة"}</span><span>{furniture.headerEnd || "الرياضيات"}</span>
-          </div>}
-          <label>وسط الرأس <input maxLength={140} value={furniture?.headerCenter ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,headerCenter:westernDigits(e.target.value)})}/></label>
-          <label>وسط التذييل <input maxLength={140} value={furniture?.footerCenter ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,footerCenter:westernDigits(e.target.value)})}/></label>
-          <label>النص المقابل في الرأس <input maxLength={140} value={furniture?.headerEnd ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,headerEnd:westernDigits(e.target.value)})}/></label>
-          <label>النص المقابل في التذييل <input maxLength={140} value={furniture?.footerEnd ?? ""} onChange={e=>setFurniture({...defaultFurniture,...furniture,footerEnd:westernDigits(e.target.value)})}/></label>
+          <div className="hf-preview" aria-label="معاينة حية للرأس والتذييل" data-furniture-preset={furniture?.preset} style={furnitureStyle(furniture) as CSSProperties}>
+            <div className="hf-preview-row" style={{borderBottom:furniture?.rule?"var(--hf-header-rule, 1px) solid currentColor":"none"}}><span>{header}</span><span>{furniture?.headerCenter}</span><span>{furniture?.headerEnd}</span></div>
+            <div className="hf-preview-body">مساحة المحتوى الرياضي</div>
+            <div className="hf-preview-row" style={{borderTop:furniture?.rule?"var(--hf-footer-rule, 1px) solid currentColor":"none"}}><span>{footer}</span><span>{furniture?.footerCenter}</span><span>{furniture?.footerEnd}{numbers&&<span className="pg-footer-num" data-number-style={furniture?.numberStyle??"classic"}>{pageNumber(1,12,furniture)}</span>}</span></div>
+          </div>
+          <div className="hf-fields">
           <label>شكل رقم الصفحة <select aria-label="شكل رقم الصفحة" value={furniture?.numberStyle ?? "classic"} onChange={e=>{const style=numberStyles.find(item=>item[0]===e.target.value);if(style)setFurniture({...defaultFurniture,...furniture,numberStyle:style[0]});}}>
             {numberStyles.map(([id,label])=><option key={id} value={id}>{label}</option>)}
           </select></label>
-          <div className="furniture-sample" data-furniture-preset={furniture?.preset}><span className="pg-footer-num" data-number-style={furniture?.numberStyle ?? "classic"}>{pageNumber(1,12,furniture)}</span></div>
+          </div><label className="check"><input type="checkbox" checked={numbers} onChange={e=>setNumbers(e.target.checked)}/> إظهار ترقيم الصفحات</label><div className="furniture-sample" data-furniture-preset={furniture?.preset}><span className="pg-footer-num" data-number-style={furniture?.numberStyle ?? "classic"}>{pageNumber(1,12,furniture)}</span></div>
           <label>بداية ترقيم الصفحات <input type="number" min="1" max="9999" value={furniture?.numberStart ?? 1}
             onChange={e=>{if(Number.isInteger(e.target.valueAsNumber)) setFurniture({...defaultFurniture,...furniture,numberStart:Math.max(1,Math.min(9999,e.target.valueAsNumber))});}} /></label>
           {doc.pageFurniture?.arabicDigits && <label><input type="checkbox" checked={furniture?.arabicDigits ?? false}
             onChange={e=>setFurniture({...defaultFurniture,...furniture,arabicDigits:e.target.checked})}/> الإبقاء على ترقيم المستند القديم</label>}
           <label><input type="checkbox" checked={furniture?.rule ?? false} onChange={e=>setFurniture({...defaultFurniture,...furniture,rule:e.target.checked})}/> خط فاصل للرأس والتذييل</label>
+          <h4>تخصيص الخط والفواصل</h4>
+          <label className="check"><input type="checkbox" checked={!!furniture?.design} onChange={e=>setFurniture(prev=>({...defaultFurniture,...prev,design:e.target.checked?{...defaultFurnitureDesign}:undefined}))}/> تخصيص مظهر الرأس والتذييل</label>
+          {furniture?.design&&<div className="hf-fields">
+            <label>لون النص والفواصل <input type="color" value={design.color} onChange={e=>updateDesign({color:e.target.value})}/></label>
+            <label>نوع الخط <select value={design.font} onChange={e=>updateDesign({font:e.target.value})}>{["Noto Naskh Arabic","Cairo","Amiri"].map(font=><option key={font}>{font}</option>)}</select></label>
+            <label>حجم الخط ({design.size} نقطة)<input type="range" min={8} max={16} step={0.5} value={design.size} onChange={e=>updateDesign({size:e.target.valueAsNumber})}/></label>
+            <label>سماكة خط الرأس ({design.headerRule} px)<input type="range" min={0.5} max={4} step={0.5} value={design.headerRule} onChange={e=>updateDesign({headerRule:e.target.valueAsNumber})}/></label>
+            <label>سماكة خط التذييل ({design.footerRule} px)<input type="range" min={0.5} max={4} step={0.5} value={design.footerRule} onChange={e=>updateDesign({footerRule:e.target.valueAsNumber})}/></label>
+            <label>المسافة بين عناصر الرأس والتذييل ({design.gap} px)<input type="range" min={0} max={12} value={design.gap} onChange={e=>updateDesign({gap:e.target.valueAsNumber})}/></label>
+          </div>}
+          <div className="hf-fields">
+            <label>اسم التصميم المخصص<input maxLength={60} value={designName} onChange={e=>setDesignName(e.target.value)}/></label>
+            <button type="button" disabled={!designName.trim()} onClick={saveDesign}>حفظ تصميم الرأس والتذييل</button>
+            <label>التصاميم المحفوظة<select value="" onChange={e=>{const d=savedDesigns[e.target.value];if(d){updateDesign(d);setDesignName(e.target.value);}}}><option value="">اختر تصميماً</option>{Object.keys(savedDesigns).map(name=><option key={name}>{name}</option>)}</select></label>
+          </div>
+          {designError&&<p role="alert">{designError}</p>}
           <button type="button" onClick={()=>setFurniture(undefined)}>استعادة الإعداد البسيط</button>
+          </div>
         </details>
         <div data-page-design="watermark"><WatermarkSettings key={watermarkRevision} value={watermark} onChange={setWatermark}/></div>
         <div className="setting-block">

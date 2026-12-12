@@ -1,3 +1,4 @@
+import {defaultFurniture,defaultFurnitureDesign} from "./pageFurniture";
 import {createLayout} from "./layoutStudio";
 import {premiumBox,exampleSectionDesign,academicLearningPaletteId} from "./boxStudio";
 import { normalizeNewContent } from "./numerals";
@@ -123,7 +124,45 @@ const conicGraph = (caption: string, branches: string[], from = "", to = ""): JS
     items:branches.map((expr,index)=>({id:`conic-${index}`,type:"function",expr,color:"#193c6b",dashed:false,from,to}))}}
 });
 
-export const creativeTemplates: { id: string; name: string; category: string; design: string; schemaVersion?: 5; content: JSONContent[] }[] = [
+/** A native, editable reference example, using the existing layout and shape nodes. */
+export function academicReferenceExample():JSONContent {
+ const root=premiumSolvedExample(9,academicLearningPaletteId,true);
+ const [question,given,,solution,result]=root.content!;
+ question.content=[paragraph("متوازي سطوح مستطيل قاعدته مربعة الشكل، يزداد طول ضلع قاعدته بمعدل 0.3 cm/s، ويتناقص ارتفاعه بمعدل 0.5 cm/s. جد معدل تغير حجمه عندما يكون طول ضلع القاعدة 4 cm والارتفاع 3 cm.")];
+ question.attrs={...question.attrs,frame:"floating",hideTitle:true};
+ root.attrs={...root.attrs,frame:"header",background:"#FFFFFF"};
+ given.content=[equation("\\frac{dx}{dt}=0.3\\,\\mathrm{cm/s}"),equation("\\frac{dh}{dt}=-0.5\\,\\mathrm{cm/s}"),equation("x=4,\\quad h=3"),paragraph("المطلوب"),equation("\\frac{dV}{dt}=?")];
+ given.attrs={...given.attrs,title:"المعطيات والمطلوب"};
+ const diagram=premiumExampleSection("diagram",academicLearningPaletteId);
+ diagram.attrs={...diagram.attrs,hideTitle:true,background:"#FFFFFF"};
+ diagram.content=[{type:"studioShape",attrs:{kind:"cuboid",widthMm:45,stroke:"#203E70",weight:2,label:"x × x × h"}}];
+ solution.attrs={...solution.attrs,frame:"floating",background:"#FFFFFF"};
+ solution.content=[paragraph("نفرض x طول ضلع القاعدة، و h الارتفاع، و V الحجم."),paragraph("بناء العلاقة الرياضية"),equation("V=x^2h"),paragraph("نشتق الطرفين بالنسبة للزمن"),equation("\\frac{dV}{dt}=x^2\\frac{dh}{dt}+2xh\\frac{dx}{dt}"),paragraph("بالتعويض عن المعطيات"),equation("=16(-0.5)+2(4)(3)(0.3)"),equation("=-8+7.2"),equation("\\frac{dV}{dt}=-0.8\\,\\mathrm{cm^3/s}")];
+ result.content=[paragraph("يتناقص الحجم بمعدل 0.8 cm³/s.")];
+ const idea=premiumExampleSection("idea",academicLearningPaletteId);
+ idea.attrs={...idea.attrs,title:"فكرة المثال"};
+ idea.content=[paragraph("عندما يكون الحجم حاصل ضرب متغيرين يعتمدان على الزمن، نستخدم قاعدة اشتقاق حاصل الضرب، ولا نعوض عن الأبعاد المتغيرة قبل الاشتقاق.")];
+ const layout=createLayout("wide-left");
+ layout.content=[{type:"column",content:[diagram,given]},{type:"column",content:[solution]}];
+ return {...root,content:[question,layout,result,idea]};
+}
+/** Reusable starter lesson: native blocks, not a flattened PDF. */
+export function relatedRatesStarter():JSONContent[]{
+ const p=academicLearningPaletteId;
+ const block=(kind:string,title:string,content:JSONContent[]):JSONContent=>({type:"educationBlock",attrs:{kind,...premiumBox(kind,p),title},content});
+ return [
+  heading("المعدلات المرتبطة بالزمن"),
+  block("concept","المفهوم الأساسي",[paragraph("المعدل المرتبط بالزمن هو معدل تغير كمية بالنسبة إلى الزمن. نعبر عنه بالمشتقة بالنسبة إلى t."),equation("\\frac{dV}{dt},\\quad \\frac{dx}{dt}")]),
+  block("rule","خطوات الحل",[paragraph("1. نفرض رموزاً للكميات المتغيرة ونحدد المعطيات والمطلوب."),paragraph("2. نكتب العلاقة الرياضية بين الكميات."),paragraph("3. نشتق طرفي العلاقة بالنسبة للزمن."),paragraph("4. نعوض عن قيم الكميات ومعدلاتها في اللحظة المطلوبة."),paragraph("5. نفسر الإشارة ونكتب وحدة القياس.")]),
+  block("warning","انتبه",[paragraph("لا تعوض عن قيم الكميات المتغيرة قبل الاشتقاق. معدل التناقص سالب، ووحدات القياس يجب أن تكون متسقة.")]),
+  {type:"pageBreak"},heading("المعدلات المرتبطة بالزمن"),academicReferenceExample(),
+  {type:"pageBreak"},heading("تدريب وتطبيق"),smartSolvedExample(10,p),
+  block("exercise","تمرين",[paragraph("مكعب يزداد طول حرفه بمعدل 2 cm/s. جد معدل تغير حجمه عندما يكون طول حرفه 5 cm.")])
+ ];
+}
+export const creativeTemplates: { id: string; name: string; category: string; design: string; schemaVersion?: 5 | 6; content: JSONContent[] }[] = [
+  {id:"related-rates-starter",name:"المعدلات المرتبطة بالزمن — درس جاهز للتحرير",category:"ملزمة",design:"academic",schemaVersion:6,content:relatedRatesStarter()},
+  {id:"academic-hamdani",name:"الملزمة الأكاديمية — تصميم الحمداني",category:"ملزمة",design:"academic",schemaVersion:6,content:[heading("المعدلات المرتبطة بالزمن"),academicReferenceExample()]},
   {id:"lesson", name:"تطبيقات التفاضل", category:"ملزمة", design:"academic", schemaVersion:5, content:[
     educationBlock("chapter",[heading("تطبيقات التفاضل"),paragraph("ملزمة الرياضيات"),
       paragraph("الصف: ______    إعداد: ______    العام الدراسي: ______")]),
@@ -239,5 +278,6 @@ export function makeTemplate(doc: MathPressDocument, id: string): MathPressDocum
   const template = creativeTemplates.find(item => item.id === id);
   if (!template) return doc;
   return {...doc, title:template.name, schemaVersion:template.schemaVersion ?? 4,
+    ...((id==="academic-hamdani"||id==="related-rates-starter")?{page:{size:"A4" as const,orientation:"portrait" as const,marginsMm:{top:15,bottom:15,right:12,left:12}},headerText:"الفصل الثالث | تطبيقات التفاضل",footerText:"مدرس الرياضيات: فائز جواد الحمداني",showPageNumbers:true,background:null,pageFrame:undefined,watermark:undefined,publishingIdentity:structuredClone(academicDocumentIdentity),pageFurniture:{...defaultFurniture,preset:"academic" as const,numberStyle:"academic" as const,headerEnd:"السادس العلمي",rule:true,design:{...defaultFurnitureDesign}}}:{}),
     creativeDesign:template.design, content:normalizeNewContent({type:"doc",content:structuredClone(template.content)})};
 }

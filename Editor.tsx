@@ -1,3 +1,4 @@
+import {furnitureStyle} from "./pageFurniture";
 import {layoutPresets,normalizeLayoutWidths,defaultLayoutWidths,resizeLayoutBoundary} from "./layoutStudio";
 import {premiumBox,boxPalettes} from "./boxStudio";
 import { pageFrameUrl } from "./pageFrame";
@@ -772,7 +773,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
         <article ref={paperRef} className={`paper${printOptions ? " preview-paper" : ""}${printOptions?.economical ? " economical-paper" : ""}${printOptions?.grayscale ? " grayscale-paper" : ""}`}
           id="print-document" data-identity-typography={doc.publishingIdentity?.typography?"true":undefined} data-identity-semantic={doc.publishingIdentity?.semantic?"true":undefined} data-creative-design={doc.publishingIdentity ? "custom" : doc.creativeDesign} style={paperStyle}>
           <div className={`editor-source${showMargins && !printOptions ? " studio-margins" : ""}`}>
-            <div className="paper-header" aria-hidden="true" data-furniture-rule={doc.pageFurniture?.rule || undefined} data-furniture-preset={doc.pageFurniture?.preset}>
+            <div className="paper-header" style={furnitureStyle(doc.pageFurniture) as React.CSSProperties} aria-hidden="true" data-furniture-rule={doc.pageFurniture?.rule || undefined} data-furniture-preset={doc.pageFurniture?.preset}>
               <span>{doc.headerText}</span>{doc.pageFurniture?.headerCenter && <span className="furniture-center">{doc.pageFurniture.headerCenter}</span>}{doc.pageFurniture?.headerEnd && <span>{doc.pageFurniture.headerEnd}</span>}
             </div>
             <EditorContent editor={editor} />
