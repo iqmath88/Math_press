@@ -16,7 +16,7 @@ import {
   AlignRight, AlignCenter, AlignLeft, AlignJustify, Table as TableIcon, ImagePlus, Sigma,
   Highlighter, Palette, SeparatorHorizontal, Quote, Minus, Code2, Eraser, RemoveFormatting,
   LineChart, Columns2, FilePlus2, FolderOpen, Download, Printer, SlidersHorizontal,
-  RectangleHorizontal, RectangleVertical, ChevronUp, ChevronDown, FileUp, FileText
+  RectangleHorizontal, RectangleVertical, ChevronUp, ChevronDown, FileUp, FileText, Search, Eye, House, Plus, Ruler
 } from "lucide-react";
 import type { PageSettings } from "./types";
 import type { PageDesignSection } from "./PageSettingsDialog";
@@ -73,6 +73,7 @@ type Props = {
 
 type TabId = "file" | "home" | "insert" | "layout" | "styles" | "view" | "math" | "ctx";
 type CtxId = "graph" | "table" | "image" | "columns";
+const TAB_ICONS = {file:FileText,home:House,insert:Plus,math:Sigma,styles:Palette,layout:Ruler,view:Eye,ctx:SlidersHorizontal};
 const CTX_LABEL: Record<CtxId, string> = { graph: "الرسم", table: "الجدول", image: "الصورة", columns: "الأعمدة" };
 
 function Btn(props: {
@@ -124,6 +125,7 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
   const [tab, setTab] = useState<TabId>("home");
   const [collapsed, setCollapsed] = useState(() => typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches);
   const [commandsOpen, setCommandsOpen] = useState(false);
+  const [pinned, setPinned] = useState(false);
   useEffect(() => {
     const dom = editor.view.dom;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -207,7 +209,7 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
   ];
 
   const selectTab = (id: TabId) => {
-    if (id === tab) setCollapsed(c => !c);
+    if (id === tab) setCollapsed(c => pinned ? false : !c);
     else { setTab(id); setCollapsed(false); }
   };
 
@@ -224,7 +226,7 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
     { label: "إدراج فاصل صفحة", keywords: "page break", run: () => { chain().insertPageBreak().run(); } },
   ] : [];
   return (
-    <div className="ribbon no-print">
+    <div className="ribbon royal-ribbon no-print" data-ribbon-collapsed={collapsed}>
       {commandsOpen && <QuickCommands commands={commands} close={command => {
         setCommandsOpen(false);
         if (command) command.run();
@@ -249,11 +251,13 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
               onMouseDown={e => e.preventDefault()}
               onClick={() => selectTab(t.id)}
               title={t.label}
-            >{t.label}</button>
+              aria-controls="royal-ribbon-panel"
+            >{(() => { const Icon=TAB_ICONS[t.id]; return <Icon size={15} aria-hidden="true"/>; })()}<span>{t.label}</span></button>
           ))}
         </div>
         <div className="rb-quick">
           {designToggle}
+          <Btn label="الأوامر السريعة" onClick={()=>setCommandsOpen(true)}><Search size={18}/></Btn>
           {actions.onNewBlank && <Btn label="مستند فارغ" onClick={actions.onNewBlank}><FilePlus2 size={18} /></Btn>}
           {mathTools && <>
             <Btn label="معادلة سطرية" wide onClick={() => {
@@ -265,6 +269,7 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
           <Btn label="تراجع" disabled={!editor.can().undo()} onClick={() => chain().undo().run()}><Undo2 size={18} /></Btn>
           <Btn label="إعادة" disabled={!editor.can().redo()} onClick={() => chain().redo().run()}><Redo2 size={18} /></Btn>
           <Btn label="طباعة / PDF" wide primary onClick={actions.onPrint}><Printer size={17} /><span>طباعة / PDF</span></Btn>
+          <Btn label="تثبيت شريط الأدوات" active={pinned} onClick={()=>{setPinned(v=>!v);setCollapsed(false);}}><span aria-hidden="true">⌖</span></Btn>
           {onProperties && <Btn label="خصائص المستند" active={propertiesOpen} onClick={onProperties}>
             <span>خصائص</span>
           </Btn>}
@@ -275,7 +280,7 @@ export default function Toolbar({ editor, page, actions, onOpenLatex, onSearch, 
       </div>
 
       {!collapsed && (
-        <div className="rb-panel" role="tabpanel">
+        <div className="rb-panel" id="royal-ribbon-panel" role="tabpanel" aria-label={tabs.find(t=>t.id===tab)?.label}>
           {tab === "file" && (<>
             <Group title="المستند">
               <Big label="حفظ المستند" text="حفظ" onClick={actions.onSave}><Save size={24} /></Big>
