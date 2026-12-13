@@ -400,7 +400,7 @@ export default function App() {
           <dt>معرّف الالتزام</dt><dd><bdi>{import.meta.env.VITE_APP_BUILD}</bdi></dd>
           <dt>تاريخ البناء</dt><dd><bdi>{import.meta.env.VITE_APP_BUILD_DATE}</bdi></dd>
           <dt>محرك PDF</dt><dd>Print Edition · تصدير نقطي مستقل</dd>
-          <dt>سجل التغييرات</dt><dd>استوديو الرأس والتذييل، قالب الملزمة الأكاديمية، ودرس المعدلات المرتبطة بالزمن القابل للتحرير.</dd>
+          <dt>سجل التغييرات</dt><dd>الهوية الملكية الزجاجية، مساحة العمل، مكتبة المستندات والقوالب، شريط الأدوات، النوافذ، وتحسين التنسيق العربي.</dd>
         </dl>
         <form method="dialog"><button type="submit">إغلاق</button></form>
       </dialog>
