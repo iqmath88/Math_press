@@ -86,6 +86,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
   const [zoomMode, setZoomMode] = useState<ZoomMode>(1);
   const [fitZoom, setFitZoom] = useState(1);
   const [focusMode, setFocusMode] = useState(false);
+  const [workspaceNav, setWorkspaceNav] = useState(false);
   const [showPages, setShowPages] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [wordCount, setWordCount] = useState(0);
@@ -749,7 +750,25 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
           </fieldset>}
         </>}
       </section>}
+      {!focusMode&&!printOptions&&<div className="royal-workspace-strip no-print">
+        <button type="button" aria-expanded={workspaceNav} aria-controls="royal-workspace-nav" onClick={()=>setWorkspaceNav(v=>!v)}>{workspaceNav?"طي مساحة العمل":"مساحة العمل"}</button>
+        <span>استوديو التأليف الرياضي</span>
+        <button type="button" onClick={()=>setZoomMode("width")}>ملاءمة الورقة</button>
+      </div>}
       <div className="publishing-workspace">
+        {!focusMode&&!printOptions&&workspaceNav&&<aside id="royal-workspace-nav" className="royal-workspace-nav no-print" aria-label="الوصول السريع لمساحة العمل">
+          <div className="royal-nav-heading"><strong>مساحة العمل</strong><small>الوصول السريع</small></div>
+          <button type="button" aria-pressed={showPages} onClick={()=>setShowPages(v=>!v)}>لوحة الصفحات</button>
+          <button type="button" onClick={()=>actions.onPageSettings("layout")}>إعدادات الورقة</button>
+          <button type="button" onClick={()=>actions.onPageSettings("furniture")}>تصميم الرأس والتذييل</button>
+          <button type="button" aria-expanded={showCreative} onClick={()=>setShowCreative(v=>!v)}>هوية الملزمة</button>
+          <button type="button" aria-pressed={showBoxGallery} onClick={()=>{setShowCreative(true);setShowBoxGallery(v=>!v);}}>معرض الصناديق</button>
+          <button type="button" onClick={openNewLatex}>إدراج معادلة</button>
+          <button type="button" onClick={()=>setShowParagraphFormat(true)}>تنسيق الفقرات</button>
+          <button type="button" aria-pressed={properties} onClick={()=>setProperties(v=>!v)}>خصائص المستند</button>
+          <button type="button" onClick={()=>setFocusMode(true)}>تركيز على الكتابة</button>
+          <button type="button" className="primary-action" onClick={openPrint}>معاينة وإخراج PDF</button>
+        </aside>}
       <div className="gallery-dock no-print" ref={setGalleryDock} />
         {properties && !focusMode && !printOptions && <aside className="studio-properties no-print" aria-label="خصائص المستند" onKeyDown={event => {
           if (event.key === "Escape") { setProperties(false); editor.commands.focus(); }
