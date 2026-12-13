@@ -86,6 +86,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
   const [zoomMode, setZoomMode] = useState<ZoomMode>(1);
   const [fitZoom, setFitZoom] = useState(1);
   const [focusMode, setFocusMode] = useState(false);
+  const [workspaceNav, setWorkspaceNav] = useState(false);
   const [showPages, setShowPages] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [wordCount, setWordCount] = useState(0);
@@ -689,7 +690,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
             }} />
           {selected && <fieldset className="selected-box-properties">
             <legend>خصائص الصندوق</legend>
-            <label>التصميم <select value={selected.node.attrs.appearance==="premium"?"premium":"legacy"} onChange={e=>editBlock(e.target.value==="premium"?premiumBox(selected.node.attrs.kind,"royal",selected.node.attrs.frame):{appearance:null})}><option value="legacy">التصميم السابق</option><option value="premium">Box Studio 2.1</option></select></label>
+            <label>التصميم <select value={selected.node.attrs.appearance==="premium"?"premium":"legacy"} onChange={e=>editBlock(e.target.value==="premium"?premiumBox(selected.node.attrs.kind,doc.publishingIdentity?.semantic?"academic-learning":"royal",selected.node.attrs.frame):{appearance:null})}><option value="legacy">التصميم السابق</option><option value="premium">Box Studio 2.1</option></select></label>
             <label>تطبيق هوية <select aria-label="تطبيق هوية الصندوق" value="" onChange={e=>{if(e.target.value)editBlock(premiumBox(selected.node.attrs.kind,e.target.value,selected.node.attrs.frame));}}><option value="">اختر هوية</option>{boxPalettes.map(p=><option key={p.id} value={p.id}>{p.label}</option>)}</select></label>
             <label>النوع <select value={selected.node.attrs.kind} onChange={event=>editBlock({kind:event.target.value})}>
               {blockTypes.map(([id,label]) => <option key={id} value={id}>{label}</option>)}
@@ -736,6 +737,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
                 editor.chain().focus().insertContentAt(exampleSection.pos+exampleSection.parent.content.size,note).run();
               }}>إضافة ملاحظة للمثال</button>}
             </>}
+            <button type="button" onClick={()=>{const tr=editor.state.tr;const kind=selected.node.attrs.kind;editor.state.doc.descendants((n,pos)=>{if(n.type.name==="educationBlock"&&n.attrs.kind===kind)tr.setNodeMarkup(pos,undefined,{...n.attrs,numberingMode:"none",exampleNumber:null});});if(tr.docChanged)editor.view.dispatch(tr);}}>إلغاء ترقيم جميع الصناديق من هذا النوع</button>
             <button type="button" onClick={() => editBlock({appearance:null,headingColor:null,headingFinish:null,sourceTag:null,title:"",accent:null,background:null,padding:null,radius:null,hideTitle:false,frame:null,font:null,size:null,surface:null,shadow:null})}>استعادة التنسيق</button>
             <button type="button" onClick={() => {
               const block = findBlock();
@@ -748,7 +750,25 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
           </fieldset>}
         </>}
       </section>}
+      {!focusMode&&!printOptions&&<div className="royal-workspace-strip no-print">
+        <button type="button" aria-expanded={workspaceNav} aria-controls="royal-workspace-nav" onClick={()=>setWorkspaceNav(v=>!v)}>{workspaceNav?"طي مساحة العمل":"مساحة العمل"}</button>
+        <span>استوديو التأليف الرياضي</span>
+        <button type="button" onClick={()=>setZoomMode("width")}>ملاءمة الورقة</button>
+      </div>}
       <div className="publishing-workspace">
+        {!focusMode&&!printOptions&&workspaceNav&&<aside id="royal-workspace-nav" className="royal-workspace-nav no-print" aria-label="الوصول السريع لمساحة العمل">
+          <div className="royal-nav-heading"><strong>مساحة العمل</strong><small>الوصول السريع</small></div>
+          <button type="button" aria-pressed={showPages} onClick={()=>setShowPages(v=>!v)}>لوحة الصفحات</button>
+          <button type="button" onClick={()=>actions.onPageSettings("layout")}>إعدادات الورقة</button>
+          <button type="button" onClick={()=>actions.onPageSettings("furniture")}>تصميم الرأس والتذييل</button>
+          <button type="button" aria-expanded={showCreative} onClick={()=>setShowCreative(v=>!v)}>هوية الملزمة</button>
+          <button type="button" aria-pressed={showBoxGallery} onClick={()=>{setShowCreative(true);setShowBoxGallery(v=>!v);}}>معرض الصناديق</button>
+          <button type="button" onClick={()=>openNewLatex()}>إدراج معادلة</button>
+          <button type="button" onClick={()=>setShowParagraphFormat(true)}>تنسيق الفقرات</button>
+          <button type="button" aria-pressed={properties} onClick={()=>setProperties(v=>!v)}>خصائص المستند</button>
+          <button type="button" onClick={()=>setFocusMode(true)}>تركيز على الكتابة</button>
+          <button type="button" className="primary-action" onClick={openPrint}>معاينة وإخراج PDF</button>
+        </aside>}
       <div className="gallery-dock no-print" ref={setGalleryDock} />
         {properties && !focusMode && !printOptions && <aside className="studio-properties no-print" aria-label="خصائص المستند" onKeyDown={event => {
           if (event.key === "Escape") { setProperties(false); editor.commands.focus(); }
