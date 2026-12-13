@@ -2,7 +2,7 @@ import { normalizeNewContent, westernDigits } from "./numerals";
 import { localizeImages, portableImages } from "./imageAssets";
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
-import { Sigma, Check, AlertTriangle, Trash2, FileText, RotateCcw, Moon, Sun, Layers } from "lucide-react";
+import { Sigma, Check, AlertTriangle, Trash2, FileText, RotateCcw, Moon, Sun, Layers, BookOpen, Search, LayoutTemplate, Download } from "lucide-react";
 import type { EducationalStyle } from "./educationalStyles";
 import type { MathPressDocument } from "./types";
 import { createDocument, parseDocument, protectEducationalDocument } from "./document";
@@ -76,6 +76,12 @@ export default function App() {
   const [showTemplates,setShowTemplates] = useState(false);
   const [showCoverStudio,setShowCoverStudio] = useState(false);
   const [templateQuery,setTemplateQuery] = useState("");
+  const [libraryQuery,setLibraryQuery] = useState("");
+  const [librarySort,setLibrarySort] = useState("recent");
+  const [templateCategory,setTemplateCategory] = useState("");
+  const visibleDocs=useMemo(()=>savedDocs.filter(item=>item.title.toLocaleLowerCase().includes(libraryQuery.trim().toLocaleLowerCase())).sort((a,b)=>librarySort==="name"?a.title.localeCompare(b.title,"ar"):b.updatedAt.localeCompare(a.updatedAt)),[savedDocs,libraryQuery,librarySort]);
+  const visibleTemplates=creativeTemplates.filter(item=>(!templateCategory||item.category===templateCategory)&&`${item.name} ${item.category}`.includes(templateQuery.trim()));
+
   const [savedTemplates,setSavedTemplates] = useState<SavedCreativeTemplate[]>(() => {
     try {
       const values: unknown = JSON.parse(localStorage.getItem("mathpress-creative-templates") ?? "[]");
@@ -400,17 +406,17 @@ export default function App() {
       </dialog>
 
 
-      {showTemplates && <section className="creative-gallery library-panel no-print" aria-label="مكتبة القوالب">
-        <div className="panel-heading"><strong>مكتبة القوالب</strong><button type="button" onClick={()=>setShowTemplates(false)}>إغلاق</button></div>
+      {showTemplates && <section className="creative-gallery library-panel royal-library no-print" aria-label="مكتبة القوالب">
+        <div className="panel-heading"><strong><LayoutTemplate size={20} aria-hidden="true"/> مكتبة القوالب</strong><button type="button" onClick={()=>setShowTemplates(false)}>إغلاق</button></div>
         <button type="button" className="primary-action" onClick={()=>setShowCoverStudio(true)}>استوديو الأغلفة الاحترافية</button>{doc.coverImage&&<div className="grow-row"><img src={doc.coverImage} alt="الغلاف المعتمد" style={{width:65,height:"auto"}}/><button type="button" onClick={()=>{if(confirm("إزالة الغلاف من المستند الحالي؟"))setDoc(old=>{const next={...old};delete next.coverImage;return next;});}}>إزالة غلاف المستند</button></div>}
-        <label>البحث <input type="search" value={templateQuery} onChange={event=>setTemplateQuery(event.target.value)}/></label>
+        <div className="royal-library-tools"><label><Search size={16} aria-hidden="true"/> البحث <input type="search" value={templateQuery} onChange={event=>setTemplateQuery(event.target.value)}/></label><label>تصنيف القوالب<select value={templateCategory} onChange={e=>setTemplateCategory(e.target.value)}><option value="">جميع التصنيفات</option>{[...new Set(creativeTemplates.map(item=>item.category))].map(category=><option key={category}>{category}</option>)}</select></label></div>
         <div className="creative-gallery-grid">
-          {creativeTemplates.filter(item=>`${item.name} ${item.category}`.includes(templateQuery)).map(item=>
+          {visibleTemplates.map(item=>
             <button type="button" key={item.id} onClick={()=>{replaceDocument(makeTemplate(createDocument(),item.id));setShowTemplates(false);}}>
-              <small>{item.category}</small><strong>{item.name}</strong>
+              <span className="royal-template-preview" aria-hidden="true"><span/><span/><span/><span/></span><small>{item.category}</small><strong>{item.name}</strong>
               <span>{item.content.find(node=>node.type==="educationBlock")?.content?.[0]?.content?.[0]?.text}</span>
             </button>)}
-          {savedTemplates.filter(item=>item.name.includes(templateQuery)).map(item=>
+          {savedTemplates.filter(item=>!templateCategory&&item.name.includes(templateQuery.trim())).map(item=>
             <div className="creative-template-entry" key={item.name}><button type="button" onClick={()=>{
               replaceDocument(protectEducationalDocument({...createDocument(item.name),content:structuredClone(item.content),creativeDesign:item.design,publishingIdentity:readDocumentIdentity(item.identity)}));
               setShowTemplates(false);
@@ -440,19 +446,21 @@ export default function App() {
         }}>حفظ المستند قالبًا</button>
       </section>}
 
-      {showLibrary && <section className="library-panel no-print">
-        <div className="panel-heading"><strong>المستندات المحفوظة على هذا الجهاز</strong><button className="icon-button" onClick={() => setShowLibrary(false)}>إغلاق</button></div>
+      {showLibrary && <section className="library-panel royal-library no-print" aria-label="مكتبة المستندات">
+        <div className="panel-heading"><strong><BookOpen size={20} aria-hidden="true"/> المستندات المحفوظة على هذا الجهاز</strong><button className="icon-button" onClick={() => setShowLibrary(false)}>إغلاق</button></div>
         {recovery.map(({ document: item, base, writer: recoveryWriter }) => <div className="library-item" key={`recovery-${item.id}`}>
           <span>مسودة قابلة للاسترداد · {item.title}</span>
           <button type="button" onClick={() => void exportMathDoc(item)}>تصدير المسودة</button>
           <button type="button" onClick={() => void replaceDocument({ ...item, id: crypto.randomUUID(), title: `${item.title} (استرداد)` })}>استعادة كنسخة</button>
           {(revisions.current.get(item.id) ?? null) === base && <button type="button" onClick={() => void replaceDocument(item, false, { writer: recoveryWriter, base })}>استعادة التقدم</button>}
         </div>)}
+        <div className="royal-library-tools"><label><Search size={16} aria-hidden="true"/> البحث في المستندات<input type="search" value={libraryQuery} onChange={e=>setLibraryQuery(e.target.value)}/></label><label>ترتيب المستندات<select value={librarySort} onChange={e=>setLibrarySort(e.target.value)}><option value="recent">الأحدث تعديلاً</option><option value="name">الاسم</option></select></label><span role="status">{visibleDocs.length} من {savedDocs.length} مستند</span></div>
         {savedDocs.length === 0 ? <p className="muted">لا توجد مستندات محفوظة بعد، أو أن التخزين المحلي غير متاح.</p> :
-          savedDocs.map(item => <div className="library-item" key={item.id}>
+          visibleDocs.length===0?<p className="muted">لا توجد نتائج مطابقة للبحث.</p>:visibleDocs.map(item => <div className="library-item royal-document-card" key={item.id}>
             <button className="library-open" onClick={() => { void (async () => { if (item.id !== latest.current.id && !await replaceDocument(item, true)) return; setShowLibrary(false); setNotice(`تم فتح: ${item.title}`); })(); }}>
-              <FileText size={18} /><span><b>{item.title}</b><small>{new Date(item.updatedAt).toLocaleString("ar-IQ", { numberingSystem: "latn" })}</small></span>
+              <FileText size={22} /><span><b>{item.title}</b>{item.id===doc.id&&<small className="royal-current-doc">المستند الحالي</small>}<small>{new Date(item.updatedAt).toLocaleString("ar-IQ", { numberingSystem: "latn" })}</small></span>
             </button>
+            <button type="button" aria-label={`تصدير نسخة من ${item.title}`} onClick={()=>void exportMathDoc(item)}><Download size={16} aria-hidden="true"/> نسخة</button>
             {migrationBackups.has(item.id) && <button type="button" onClick={() => {
               const original = migrationBackups.get(item.id);
               downloadBlob(new Blob([JSON.stringify(original, null, 2)], { type: "application/json" }),
