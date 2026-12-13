@@ -2599,3 +2599,26 @@ table[data-studio-table] :is(td,th)[data-cell-align="end"]{text-align:end;}
  @media(max-width:520px){.royal-workspace-strip>span{display:none}.royal-workspace-strip{justify-content:space-between}}
 }
 @media print{.royal-workspace-strip,.royal-workspace-nav{display:none!important}}
+
+@media screen {
+ .royal-library{padding:16px;max-height:65dvh;overflow:auto;overscroll-behavior:contain}
+ .royal-library .panel-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .royal-library .panel-heading strong{display:flex;align-items:center;gap:8px}
+ .royal-library-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:12px 0}
+ .royal-library-tools label{display:flex;flex-direction:column;gap:5px;flex:1 1 180px;min-width:0}
+ .royal-library-tools :is(input,select){min-height:44px;max-width:100%;width:100%;box-sizing:border-box}
+ .royal-library-tools [role=status]{font-size:12px;color:var(--studio-muted)}
+ .royal-library .creative-gallery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:10px}
+ .royal-library .creative-gallery-grid>button{display:grid;gap:6px;text-align:start;padding:12px;align-content:start;white-space:normal;min-width:0;overflow-wrap:anywhere}
+ .royal-template-preview{display:grid;gap:6px;padding:10px;min-height:92px;background:#fff;border:1px solid #c4d1e6;border-radius:5px}
+ .royal-template-preview>span{display:block;background:#e3eaf6;height:5px;border-radius:2px}
+ .royal-template-preview>span:first-child{height:3px;background:#203e70}
+ .royal-template-preview>span:nth-child(2){height:12px;background:#203e70}
+ .royal-template-preview>span:last-child{background:#d9ece4}
+ .royal-document-card{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px;margin-block:8px;border:1px solid var(--studio-rule);border-radius:12px;background:var(--studio-glass)}
+ .royal-document-card .library-open{flex:1 1 200px;min-width:0;text-align:start;overflow-wrap:anywhere}
+ .royal-document-card button{min-height:44px}
+ .royal-document-card .royal-current-doc{color:var(--studio-muted);font-weight:600}
+ .app-shell[data-theme=light]:not([data-effects=low]) .royal-document-card{background:linear-gradient(135deg,#ffffffed,#e1ebfc);box-shadow:inset 0 1px 0 white,0 4px 14px #203e7012}
+ .app-shell[data-effects=low] .royal-document-card{box-shadow:none}
+}
