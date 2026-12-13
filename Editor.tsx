@@ -763,7 +763,7 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
           <button type="button" onClick={()=>actions.onPageSettings("furniture")}>تصميم الرأس والتذييل</button>
           <button type="button" aria-expanded={showCreative} onClick={()=>setShowCreative(v=>!v)}>هوية الملزمة</button>
           <button type="button" aria-pressed={showBoxGallery} onClick={()=>{setShowCreative(true);setShowBoxGallery(v=>!v);}}>معرض الصناديق</button>
-          <button type="button" onClick={openNewLatex}>إدراج معادلة</button>
+          <button type="button" onClick={()=>openNewLatex()}>إدراج معادلة</button>
           <button type="button" onClick={()=>setShowParagraphFormat(true)}>تنسيق الفقرات</button>
           <button type="button" aria-pressed={properties} onClick={()=>setProperties(v=>!v)}>خصائص المستند</button>
           <button type="button" onClick={()=>setFocusMode(true)}>تركيز على الكتابة</button>
