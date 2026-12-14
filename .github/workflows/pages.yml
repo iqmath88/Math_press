@@ -5,6 +5,9 @@ on:
   pull_request:
     branches: [main, 'feature/v0.6.0-math-authoring-studio', 'feature/v0.6.0-educational-authoring', 'feature/v0.6.0-professional-studio', 'feature/v0.6.1-smart-math-input', 'feature/v0.7.0-creative-studio']
   workflow_dispatch:
+concurrency:
+  group: mathpress-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -230,12 +233,19 @@ jobs:
     needs: [build, smart-math]
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - name: Reject stale production build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api repos/${{ github.repository }}/git/ref/heads/main --jq .object.sha)
+          test "$current" = "$GITHUB_SHA"
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
