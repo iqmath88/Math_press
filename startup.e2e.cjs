@@ -299,6 +299,18 @@ async function run() {
     assert.equal(await center.getByRole("button",{name:"تنزيل MathDoc: مستند إصدار مستقبلي"}).count(),0);
     const unknown = await downloadItem("تنزيل نسخة خام: مستند إصدار مستقبلي");
     assert.equal(unknown.data.record.schemaVersion,99);
+    const archiveEvent = safePage.waitForEvent("download");
+    await center.getByRole("button",{name:"تنزيل نسخة احتياطية للمكتبة"}).click();
+    const archiveFile = await archiveEvent;
+    const archiveBuffer = await readFile(await archiveFile.path());
+    const envelope = JSON.parse(archiveBuffer.toString());
+    assert.equal(envelope.format,"mathpress-library-backup");
+    assert.equal(require("node:crypto").createHash("sha256").update(envelope.payload).digest("hex"),envelope.sha256);
+    const archive = JSON.parse(envelope.payload);
+    assert.equal(archive.records.length,5);
+    assert.equal(archive.assets[imageId].original,draftFile.data.content.content[1].attrs.src);
+    assert.deepEqual(archive.missingAssets,[missingId]);
+    assert.ok(archive.records.some(x=>x.record.schemaVersion===99));
     await center.getByRole("searchbox").fill("مسودة اختبار");
     assert.equal(await center.locator("article").count(),1);
     await center.getByRole("searchbox").clear();
@@ -331,6 +343,48 @@ async function run() {
     await importPage.goto(url);
     await importPage.locator(".editor-source .tiptap").waitFor();
     await importPage.getByRole("tab",{name:"ملف"}).click();
+    if (!await importPage.locator(".library-panel").isVisible()) await importPage.getByRole("button",{name:"المستندات المحفوظة على هذا الجهاز"}).click();
+    const libraryBackup = importPage.locator("fieldset[aria-label=\"النسخ الاحتياطي والاستعادة\"]");
+    const fileInput = libraryBackup.locator('input[type=file]');
+    const restoreButton = libraryBackup.getByRole("button",{name:"استعادة المستندات الصالحة كنسخ جديدة"});
+    const restoreBefore = await records();
+    const setArchive = buffer => fileInput.setInputFiles({name:"test.mathbackup",mimeType:"application/json",buffer});
+    await setArchive(Buffer.from(JSON.stringify({...envelope,payload:envelope.payload+" "})));
+    await libraryBackup.getByRole("status").getByText(/تعذّرت العملية/).waitFor();
+    assert.deepEqual(await records(),restoreBefore);
+    await setArchive(archiveBuffer);
+    await libraryBackup.getByText(/صالحة للاستعادة: /).waitFor();
+    assert.equal(await restoreButton.isEnabled(),true);
+    await libraryBackup.getByRole("button",{name:"إلغاء الاستعادة"}).click();
+    assert.deepEqual(await records(),restoreBefore);
+    await setArchive(archiveBuffer);
+    await restoreButton.waitFor();
+    // Fail the second add in the transaction. The first pending add must roll back.
+    await importPage.evaluate(()=>{
+      const add=IDBObjectStore.prototype.add;
+      let count=0;
+      IDBObjectStore.prototype.add=function(...args){
+        if(this.name==="documents" && ++count===2) throw new Error("QA rollback");
+        return add.apply(this,args);
+      };
+      window.undoAddFault=()=>{IDBObjectStore.prototype.add=add;};
+    });
+    await restoreButton.click();
+    await libraryBackup.getByRole("status").getByText(/تعذّرت العملية/).waitFor();
+    assert.deepEqual(await records(),restoreBefore);
+    await importPage.evaluate(()=>window.undoAddFault());
+    await restoreButton.click();
+    await libraryBackup.getByRole("status").getByText(/تمت استعادة/).waitFor();
+    const batch = await records();
+    for(const original of restoreBefore) assert.deepEqual(batch.find(x=>x.id===original.id),original);
+    const restored = batch.filter(x=>!restoreBefore.some(y=>y.id===x.id));
+    assert.ok(restored.length>=2);
+    const restoredDraft = restored.find(x=>x.title==="مسودة اختبار الاسترداد (نسخة مستعادة)");
+    assert.equal(restoredDraft.content.content[1].attrs.src,draftFile.data.content.content[1].attrs.src);
+    assert.equal(await importPage.getByLabel("عنوان المستند").inputValue(),"PRIVATE-DOCUMENT");
+    assert.deepEqual(await assetRecord(page),assetBefore);
+    await importPage.getByRole("region",{name:"مكتبة المستندات"}).getByRole("button",{name:"إغلاق",exact:true}).click();
+    console.log(engine.name(),"bulk archive checksum, cancel, injected rollback, non-overwrite restore passed");
     await importPage.locator('input[accept^=".mathdoc,.json"]').setInputFiles({
       name:"recovered.mathdoc",mimeType:"application/json",buffer:await readFile(await draftFile.file.path())
     });

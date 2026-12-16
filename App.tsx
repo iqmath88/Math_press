@@ -9,6 +9,7 @@ import { createDocument, parseDocument, protectEducationalDocument } from "./doc
 import { creativeTemplates, makeTemplate, readDocumentIdentity, type SavedCreativeTemplate } from "./creativeDesign";
 import { deleteDocument, DocumentConflict, loadLibrary, rememberActiveDocument, saveDocument } from "./storage";
 import DocumentEditor from "./Editor";
+import LibraryBackup from "./LibraryBackup";
 import { startup } from "./startup";
 import PageSettingsDialog, { type PageDesignSection } from "./PageSettingsDialog";
 import { MAX_IMPORT_BYTES, preservesSuppliedContent, validateImportedContent } from "./importValidation";
@@ -452,6 +453,7 @@ export default function App() {
 
       {showLibrary && <section className="library-panel royal-library no-print" aria-label="مكتبة المستندات">
         <div className="panel-heading"><strong><BookOpen size={20} aria-hidden="true"/> المستندات المحفوظة على هذا الجهاز</strong><button className="icon-button" onClick={() => setShowLibrary(false)}>إغلاق</button></div>
+        <LibraryBackup flush={flush} refresh={refreshLibrary} download={downloadBlob}/>
         {recovery.map(({ document: item, base, writer: recoveryWriter }) => <div className="library-item" key={`recovery-${item.id}`}>
           <span>مسودة قابلة للاسترداد · {item.title}</span>
           <button type="button" onClick={() => void exportMathDoc(item)}>تصدير المسودة</button>

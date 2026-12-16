@@ -61,3 +61,34 @@ while the editor asset is unavailable, no write/schema operations, record
 and image equality, complete MathDoc draft and raw exports, missing images,
 future schemas, empty profile, and import as a distinct copy. The existing
 recovery E2E and offline upgrade checks are retained.
+
+## Recovery & Stability Studio 1.3 — library backup / safe restore
+
+- Recovery center can export a versioned `.mathbackup` archive using only readonly
+  transactions, even when the editor cannot load. The normal library also offers
+  backup after flushing pending current-document changes.
+- The archive includes saved documents, journals, migration backups and unknown
+  JSON records, with original local image bytes (plus available previews) keyed
+  by asset ID. The active pointer is intentionally excluded. No settings,
+  custom templates, unreferenced image assets or other origins are included.
+- SHA-256 verifies the exact payload against accidental corruption, not authenticity.
+  Archive files contain private material in plain text; keep them in a trusted location.
+- Bounds: 500 records, 64 MiB archive, 32 MiB per restorable MathDoc. Unsupported
+  structured-clone values or oversized archives fail explicitly, never truncate.
+  Missing local assets are listed in the archive; affected documents are excluded
+  from automated restore rather than silently dropping images.
+- Normal-library restore first checks the file and previews eligible/excluded
+  records. Legacy schemas 1/2, future or invalid records remain in the original
+  archive for manual recovery. The user must explicitly confirm eligible copies.
+- Eligible records are validated against the editor schema with supplied-content
+  preservation. Original images are embedded as data URLs, avoiding writes to
+  the separate asset store. One IndexedDB transaction uses add (not put) with
+  new UUIDs and a restored-title suffix. Any failure aborts the whole batch;
+  neither the active pointer, source records, nor original image assets are touched.
+- A single readonly document transaction captures the stored records; assets are
+  read separately (normal image IDs are immutable). Save/close other editing tabs
+  before backup to capture their latest edits. Unsaved work on other devices is
+  not included. No automatic storage migrations or recovery writes in safe mode.
+- The startup browser suite checks checksum rejection, cancel, injected failure
+  after the first queued add, complete rollback, successful non-overwriting batch,
+  original-image preservation and earlier recovery regressions in both engines.

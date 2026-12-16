@@ -1,4 +1,4 @@
-import { exportRecovery, listRecovery, RecoveryError, type RecoveryItem } from "./recoveryData";
+import { exportArchive, exportRecovery, listRecovery, RecoveryError, type RecoveryItem } from "./recoveryData";
 
 const labels = { document: "مستند محفوظ", draft: "مسودة استرداد", backup: "نسخة قبل الترقية", unknown: "سجل غير معروف" };
 const errors: Record<RecoveryError["code"], string> = {
@@ -8,7 +8,7 @@ const errors: Record<RecoveryError["code"], string> = {
   schema: "بنية التخزين غير معروفة. لم تُجرَ أي ترقية أو إصلاح تلقائي.",
   missing: "لم يعد السجل موجودًا. حدّث القائمة وحاول مجددًا.",
   unsupported: "صيغة هذا السجل غير مدعومة بهذا النوع من التصدير. جرّب النسخة الخام.",
-  oversize: "يتجاوز الملف حد التصدير الآمن (32 ميغابايت لـ MathDoc و64 للنسخة الخام). لم تُنزّل نسخة ناقصة.",
+  oversize: "يتجاوز الملف حد التصدير الآمن (32 ميغابايت لـ MathDoc و64 للنسخة الخام أو الجماعية). لم تُنزّل نسخة ناقصة.",
   asset: "تعذّر العثور على أصل صورة محلية. يمكنك تنزيل النسخة الخام مع قائمة الصور المفقودة."
 };
 const message = (error: unknown) => error instanceof RecoveryError ? errors[error.code] : "تعذّر تنفيذ العملية. بقيت السجلات المحلية دون تعديل.";
@@ -55,6 +55,17 @@ export function mountRecoveryCenter(host: HTMLElement) {
   search.setAttribute("aria-label", search.placeholder);
   search.style.cssText = "font:inherit;width:100%;box-sizing:border-box;padding:8px;margin:10px 0;border:1px solid #b4a48f;border-radius:6px";
   search.oninput = () => { filter = search.value.trim(); render(); };
+  const bulk = button("تنزيل نسخة احتياطية للمكتبة", () => void (async () => {
+    if (busy) return;
+    lock(true);
+    status.textContent = "جارٍ تجهيز النسخة الجماعية…";
+    try {
+      const result = await exportArchive();
+      download(result.blob,"MathPress-library.mathbackup");
+      status.textContent = "تم تجهيز النسخة الجماعية: "+result.count+" سجل؛ أصول صور مفقودة: "+result.missing+".";
+    } catch(error) { status.textContent = message(error); }
+    finally { lock(false); }
+  })());
   const refresh = button("تحديث قائمة الاسترداد", () => void load());
   function lock(value: boolean) {
     busy = value;
@@ -108,6 +119,6 @@ export function mountRecoveryCenter(host: HTMLElement) {
       status.textContent = message(error);
     } finally { lock(false); }
   }
-  host.append(heading, info, refresh, search, status, list);
+  host.append(heading, info, refresh, bulk, search, status, list);
   void load();
 }

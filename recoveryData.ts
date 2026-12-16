@@ -135,6 +135,7 @@ async function getAsset(id: string, includePreview: boolean): Promise<PortableAs
     const req = store.get(id);
     req.onsuccess = () => set(req.result);
   });
+  if ((value instanceof Blob && value.size > MAX_RAW_BYTES) || (obj(value)?.bytes instanceof ArrayBuffer && (obj(value)?.bytes as ArrayBuffer).byteLength > MAX_RAW_BYTES)) throw new RecoveryError("oversize");
   if (value instanceof Blob && TYPES.has(value.type)) return { original: await dataUrl(value) };
   const asset = obj(value);
   if (!(asset?.bytes instanceof ArrayBuffer) || typeof asset.type !== "string" || !TYPES.has(asset.type)) return null;
@@ -212,4 +213,87 @@ export async function exportRecovery(key: IDBValidKey, rawMode: boolean): Promis
   const blob = new Blob([stringify(payload)], {type: "application/json;charset=utf-8"});
   if (blob.size > (rawMode ? MAX_RAW_BYTES : MAX_PORTABLE_BYTES)) throw new RecoveryError("oversize");
   return {blob, missing: missing.length};
+}
+
+// A bulk archive captures all document records in one readonly transaction.
+// Asset IDs are immutable in the normal editor; original pixels are embedded
+// once, independent of the local asset database on the destination device.
+export const MAX_ARCHIVE_BYTES = 64 * 1024 * 1024;
+export const MAX_ARCHIVE_RECORDS = 500;
+export type ArchiveRecord = {key: string; record: unknown};
+export type ArchivePayload = {records: ArchiveRecord[]; assets: Record<string, PortableAsset>; missingAssets: string[]};
+export async function archiveDigest(payload: string): Promise<string> {
+  const bytes = new TextEncoder().encode(payload);
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)), x => x.toString(16).padStart(2,"0")).join("");
+}
+export async function exportArchive(): Promise<{blob: Blob; count: number; missing: number}> {
+  const records: ArchiveRecord[] = [];
+  let length = 0;
+  let failure: RecoveryError | undefined;
+  await read(DOC_DB, DOC_STORE, records, (store, set) => {
+    const req = store.openCursor();
+    req.onsuccess = () => {
+      const cursor = req.result;
+      if (!cursor) { set(records); return; }
+      try {
+        if (cursor.primaryKey !== ACTIVE) {
+          if (typeof cursor.primaryKey !== "string") throw new RecoveryError("unsupported");
+          const item = {key:cursor.primaryKey, record:cursor.value};
+          length += stringify(item).length;
+          if (length > MAX_ARCHIVE_BYTES || records.length >= MAX_ARCHIVE_RECORDS) throw new RecoveryError("oversize");
+          records.push(item);
+        }
+        cursor.continue();
+      } catch (error) {
+        failure = error instanceof RecoveryError ? error : new RecoveryError("unsupported");
+        store.transaction.abort();
+      }
+    };
+  }).catch(error => { throw failure ?? error; });
+  const ids = new Set(records.flatMap(item => imageNodes(obj(sourceOf(item.record))?.content).map(node => String(node.src))));
+  const assets: Record<string, PortableAsset> = Object.create(null);
+  const missingAssets: string[] = [];
+  for (const id of ids) {
+    const asset = await getAsset(id, true);
+    if (!asset) { missingAssets.push(id); continue; }
+    length += asset.original.length + (asset.preview?.length ?? 0);
+    if (length > MAX_ARCHIVE_BYTES) throw new RecoveryError("oversize");
+    assets[id] = asset;
+  }
+  const payload = stringify({records, assets, missingAssets});
+  const blob = new Blob([JSON.stringify({format:"mathpress-library-backup", version:1,
+    sha256:await archiveDigest(payload), payload})], {type:"application/json"});
+  if (blob.size > MAX_ARCHIVE_BYTES) throw new RecoveryError("oversize");
+  return {blob, count:records.length, missing:missingAssets.length};
+}
+
+export function portableArchiveRecord(record: unknown, assets: ArchivePayload["assets"]): unknown {
+  const source = obj(structuredClone(sourceOf(record)));
+  if (!source || source.format !== "mathpress" || ![3,4,5,6].includes(Number(source.schemaVersion))) throw new RecoveryError("unsupported");
+  for (const node of imageNodes(source.content)) {
+    const id = String(node.src);
+    const asset = Object.hasOwn(assets,id) ? assets[id] : null;
+    if (!asset || typeof asset.original !== "string" || !/^data:image\/(png|jpeg|webp|svg\+xml);base64,[a-z\d+/]+=*$/i.test(asset.original))
+      throw new RecoveryError("asset");
+    node.src = asset.original;
+  }
+  cleanNullableExportFields(source.content);
+  return source;
+}
+
+export async function readArchive(file: Blob): Promise<ArchivePayload> {
+  if (file.size > MAX_ARCHIVE_BYTES) throw new RecoveryError("oversize");
+  const envelope = obj(JSON.parse(await file.text()));
+  if (envelope?.format !== "mathpress-library-backup" || envelope.version !== 1 || typeof envelope.payload !== "string" ||
+      typeof envelope.sha256 !== "string" || await archiveDigest(envelope.payload) !== envelope.sha256) throw new RecoveryError("unsupported");
+  const payload = obj(JSON.parse(envelope.payload));
+  if (!payload || !Array.isArray(payload.records) || payload.records.length > MAX_ARCHIVE_RECORDS ||
+      !obj(payload.assets) || !Array.isArray(payload.missingAssets)) throw new RecoveryError("unsupported");
+  const seen = new Set<string>();
+  for (const entry of payload.records) {
+    if (!obj(entry) || typeof entry.key !== "string" || entry.key === ACTIVE || seen.has(entry.key) || !Object.hasOwn(entry,"record"))
+      throw new RecoveryError("unsupported");
+    seen.add(entry.key);
+  }
+  return payload as ArchivePayload;
 }

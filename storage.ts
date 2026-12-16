@@ -174,3 +174,27 @@ export async function deleteDocument(id: string): Promise<void> {
     db.close();
   }
 }
+
+/** Add independent copies in one transaction. Never put/delete records, touch
+ * the active pointer, or write to the separate image store. Images are inline
+ * in the validated portable documents, so quota failure rolls back the batch. */
+export async function restoreDocumentCopies(documents: readonly MathPressDocument[]): Promise<number> {
+  if (!documents.length) return 0;
+  const copies = documents.map(doc => ({...doc,id:crypto.randomUUID(),title:doc.title+" (نسخة مستعادة)",updatedAt:new Date().toISOString()}));
+  const db = await openDb();
+  try {
+    await new Promise<void>((resolve,reject) => {
+      const tx = db.transaction(STORE,"readwrite");
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error ?? new Error("تم إلغاء استعادة الدفعة"));
+      try {
+        const store = tx.objectStore(STORE);
+        for (const copy of copies) store.add(copy);
+      } catch (error) {
+        try { tx.abort(); } catch { /* already aborted */ }
+        reject(error);
+      }
+    });
+    return copies.length;
+  } finally { db.close(); }
+}
