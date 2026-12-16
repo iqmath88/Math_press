@@ -179,6 +179,7 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
   }).join("\n");
   const host = owner.createElement("iframe");
   host.setAttribute("aria-hidden", "true");
+  host.dataset.mathpressPrintStage = "";
   host.tabIndex = -1;
   host.style.cssText = "position:fixed;left:-100000px;top:0;border:0;pointer-events:none";
   host.width = String(owner.defaultView?.innerWidth ?? 1024);
@@ -201,6 +202,7 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
       pages.className = "mp-editor print-pages";
       const clone = sheet.cloneNode(true) as HTMLElement;
       const sourceImages = [...sheet.querySelectorAll("img")];
+      const sourceEquations = sheet.querySelectorAll<HTMLElement>(".math-node[data-latex]");
       const objectUrls: string[] = [];
       const canvas = owner.createElement("canvas");
       const page = document.addPage([widthPt, heightPt]);
@@ -224,7 +226,7 @@ export async function renderPrintEdition(paper: HTMLElement, options: ExportOpti
           const replacement = owner.createElement("span");
           replacement.className = "math-visual";
           replacement.dir = "ltr";
-          const original=sheet.querySelectorAll<HTMLElement>(".math-node[data-latex]")[equationIndex];
+          const original=sourceEquations[equationIndex];
           const field=original?.querySelector("math-field");
           if(field){const css=getComputedStyle(field);replacement.style.fontSize=css.fontSize;replacement.style.color=css.color;}
           replacement.innerHTML = markup;
