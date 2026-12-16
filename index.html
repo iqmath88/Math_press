@@ -6,7 +6,137 @@
 <meta name="theme-color" content="#6e5137">
 <link rel="manifest" href="%BASE_URL%manifest.webmanifest">
 <link rel="apple-touch-icon" href="%BASE_URL%apple-touch-icon.png">
+<style>#mp-startup[hidden], #root[hidden] { display:none !important; }</style>
 <title>MathPress | محرر الرياضيات</title>
 </head>
-<body><div id="root"></div><noscript>يرجى تفعيل JavaScript.</noscript><script type="module" src="./main.tsx"></script></body>
+<body>
+<div id="root"></div>
+<section id="mp-startup" dir="rtl" aria-labelledby="mp-startup-title" style="position:fixed;inset:0;z-index:2147483647;overflow:auto;background:#f8f5ef;color:#29251f;font:16px/1.7 system-ui,sans-serif;padding:clamp(16px,5vw,64px);box-sizing:border-box">
+  <div style="max-width:520px;margin:8vh auto;background:#fff;border:1px solid #d8cbb9;border-radius:14px;padding:24px;box-shadow:0 12px 36px #392b1714">
+    <p style="color:#795a3b;font-weight:700;margin:0">MathPress Studio</p>
+    <h1 id="mp-startup-title" style="font-size:24px;margin:8px 0">جارٍ بدء التشغيل</h1>
+    <p id="mp-startup-status" role="status" aria-live="polite">جارٍ تحميل التطبيق…</p>
+    <div id="mp-startup-actions" hidden>
+      <p>لم يحذف نظام التشخيص أي مستند أو نسخة احتياطية. قد لا تكون آخر التعديلات غير المحفوظة قد حُفظت. لا تمسح بيانات الموقع.</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px">
+        <button id="mp-startup-retry" type="button" style="font:inherit;padding:8px 14px">إعادة التشغيل العادي</button>
+        <button id="mp-startup-safe" type="button" style="font:inherit;padding:8px 14px">وضع التشخيص الآمن</button>
+        <button id="mp-startup-report" type="button" style="font:inherit;padding:8px 14px">تنزيل تقرير التشخيص</button>
+      </div>
+      <button id="mp-startup-center" type="button" hidden style="font:inherit;padding:8px 14px;margin-top:12px">فتح مركز الاسترداد</button>
+      <section id="mp-recovery-center" hidden aria-label="مركز استرداد المستندات"></section>
+      <p id="mp-startup-detail" dir="ltr" style="font:13px/1.6 monospace;overflow-wrap:anywhere"></p>
+    </div>
+    <noscript>يرجى تفعيل JavaScript ثم إعادة تحميل الصفحة.</noscript>
+  </div>
+</section>
+<script>
+(function () {
+  // This small shell must run before any application dependencies. No storage access.
+  const panel = document.getElementById("mp-startup");
+  const root = document.getElementById("root");
+  const title = document.getElementById("mp-startup-title");
+  const status = document.getElementById("mp-startup-status");
+  const actions = document.getElementById("mp-startup-actions");
+  const detail = document.getElementById("mp-startup-detail");
+  const safe = document.getElementById("mp-startup-safe");
+  const start = performance.now();
+  const recovery = new URL(location.href).searchParams.get("mp-recovery") === "1";
+  const labels = {
+    "html": "جارٍ تحميل ملفات التطبيق…",
+    "module-loading": "جارٍ تحميل محرك التحرير والرياضيات…",
+    "react-render": "جارٍ إنشاء واجهة التطبيق…",
+    "library-read": "جارٍ قراءة المستندات المحفوظة…",
+    "active-restore": "جارٍ استعادة المستند الأخير…",
+    "editor-init": "جارٍ تهيئة المحرر…",
+    "ready": "اكتمل بدء التشغيل"
+  };
+  const events = [];
+  let stage = "html", state = "starting", failure = null, version = null, build = null;
+  let timer;
+  function record(code) {
+    if (events.length < 32) events.push({code, elapsedMs: Math.round(performance.now() - start)});
+  }
+  function show(message, heading) {
+    panel.hidden = false;
+    root.hidden = state === "failed" || recovery;
+    title.textContent = heading;
+    status.textContent = message;
+    actions.hidden = false;
+    detail.textContent = [stage, failure, version, build].filter(Boolean).join(" · ");
+  }
+  function fail(code) {
+    if (state === "failed" || recovery) return;
+    // Ignore arbitrary background errors after successful startup, but surface React boundary failures.
+    if (state === "ready" && code !== "render-error") return;
+    state = "failed";
+    failure = code;
+    clearTimeout(timer);
+    record(code);
+    show("تعذّر إكمال تشغيل التطبيق. يمكنك تنزيل تقرير أو فتح وضع التشخيص الآمن.", "تعذّر تشغيل MathPress");
+    status.setAttribute("role", "alert");
+  }
+  function navigate(isSafe) {
+    const url = new URL(location.href);
+    if (isSafe) url.searchParams.set("mp-recovery", "1");
+    else url.searchParams.delete("mp-recovery");
+    if (url.href === location.href) location.reload();
+    else location.assign(url.href);
+  }
+  document.getElementById("mp-startup-retry").onclick = () => navigate(false);
+  safe.onclick = () => navigate(true);
+  document.getElementById("mp-startup-report").onclick = () => {
+    // Never collect raw exception messages, document titles, IDs, URLs, or stored records.
+    const report = {schema:1, version, build, stage, state, failure, events,
+      online:navigator.onLine, serviceWorkerControlled:!!navigator.serviceWorker?.controller,
+      indexedDBAvailable:typeof indexedDB !== "undefined"};
+    const url = URL.createObjectURL(new Blob([JSON.stringify(report, null, 2)], {type:"application/json"}));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "mathpress-startup-report.json";
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+  window.mathpressStartup = {
+    recovery,
+    metadata(v, b) { version = v; build = b; if (!actions.hidden) detail.textContent = [stage, failure, version, build].filter(Boolean).join(" · "); },
+    stage(next) {
+      if (recovery || state === "failed" || state === "ready" || !Object.prototype.hasOwnProperty.call(labels, next)) return;
+      if (stage !== next) { stage = next; record(next); }
+      if (next === "ready") {
+        state = "ready";
+        clearTimeout(timer);
+        panel.hidden = true;
+        root.hidden = false;
+      } else {
+        status.textContent = labels[next];
+        if (state === "slow") detail.textContent = [stage, version, build].filter(Boolean).join(" · ");
+      }
+    },
+    fail
+  };
+  record("html");
+  if (recovery) {
+    state = "recovery";
+    safe.hidden = true;
+    show("المحرر متوقف في هذا الوضع. لن تُقرأ المستندات إلا إذا اخترت مركز الاسترداد، ولن تُعدّل بياناتها. يمكنك العودة للتشغيل العادي.", "وضع التشخيص الآمن");
+    return;
+  }
+  window.addEventListener("error", event => {
+    if (event.target === window) fail("runtime-error");
+    else if (event.target instanceof HTMLScriptElement && event.target.type === "module") fail("module-load");
+  }, true);
+  window.addEventListener("unhandledrejection", () => fail("unhandled-rejection"));
+  timer = setTimeout(() => {
+    if (state !== "starting") return;
+    state = "slow";
+    record("timeout");
+    show("استغرق بدء التشغيل وقتًا أطول من المتوقع. يمكنك الانتظار أو فتح وضع التشخيص الآمن.", "بدء التشغيل بطيء");
+  }, 30000);
+})();
+</script>
+<script type="module" src="./bootstrap.ts"></script>
+</body>
 </html>

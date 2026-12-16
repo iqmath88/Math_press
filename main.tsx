@@ -1,4 +1,5 @@
 import React from "react";
+import { startup } from "./startup";
 import { createRoot } from "react-dom/client";
 import { MathfieldElement } from "mathlive";
 import "mathlive/fonts.css";
@@ -20,9 +21,18 @@ import App from "./App";
 import { loadJXG } from "./graph";
 MathfieldElement.fontsDirectory = null;
 MathfieldElement.soundsDirectory = null;
-createRoot(document.getElementById("root")!).render(<React.StrictMode><App /></React.StrictMode>);
+class StartupErrorBoundary extends React.Component<React.PropsWithChildren, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { startup.fail("render-error"); }
+  render() { return this.state.failed ? null : this.props.children; }
+}
+startup.stage("react-render");
+createRoot(document.getElementById("root")!).render(
+  <React.StrictMode><StartupErrorBoundary><App /></StartupErrorBoundary></React.StrictMode>
+);
 if ("serviceWorker" in navigator && import.meta.env.PROD) {
-  window.addEventListener("load", () => {
+  const register = () => {
     const worker = new URL(import.meta.env.BASE_URL + "sw.js", document.baseURI);
     navigator.serviceWorker.register(worker, {updateViaCache:"none"}).then(reg => {
       const notify = () => {
@@ -52,5 +62,7 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
       void reg.update().catch(console.warn);
     }).catch(console.error);
     setTimeout(() => { void loadJXG().catch(() => undefined); }, 4000);
-  });
+  };
+  if (document.readyState === "complete") register();
+  else window.addEventListener("load", register, { once: true });
 }

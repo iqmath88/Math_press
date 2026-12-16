@@ -1,3 +1,4 @@
+import { startup } from "./startup";
 import {furnitureStyle} from "./pageFurniture";
 import {layoutPresets,normalizeLayoutWidths,defaultLayoutWidths,resizeLayoutBoundary} from "./layoutStudio";
 import {premiumBox,boxPalettes} from "./boxStudio";
@@ -394,6 +395,18 @@ export default function DocumentEditor({ doc, onChange, onDraft, onDesign, onIde
     window.addEventListener("keydown", saveShortcut, true);
     return () => window.removeEventListener("keydown", saveShortcut, true);
   });
+  useEffect(() => {
+    if (!editor) return;
+    let frame = 0;
+    const check = () => {
+      if (editor.isDestroyed) return;
+      if (editor.view.dom.isConnected) startup.stage("ready");
+      else frame = requestAnimationFrame(check);
+    };
+    frame = requestAnimationFrame(check);
+    return () => cancelAnimationFrame(frame);
+  }, [editor]);
+
   if (!editor) return null;
 
   const openNewLatex = (latex = "") => {
