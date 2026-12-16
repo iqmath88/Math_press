@@ -9,6 +9,7 @@ import { createDocument, parseDocument, protectEducationalDocument } from "./doc
 import { creativeTemplates, makeTemplate, readDocumentIdentity, type SavedCreativeTemplate } from "./creativeDesign";
 import { deleteDocument, DocumentConflict, loadLibrary, rememberActiveDocument, saveDocument } from "./storage";
 import DocumentEditor from "./Editor";
+import { startup } from "./startup";
 import PageSettingsDialog, { type PageDesignSection } from "./PageSettingsDialog";
 import { MAX_IMPORT_BYTES, preservesSuppliedContent, validateImportedContent } from "./importValidation";
 import type { ImportResult } from "./docxImport";
@@ -141,9 +142,11 @@ export default function App() {
   }, [showStored]);
   const boot = useCallback(async (cancelled: () => boolean) => {
     setStartupError(false);
+    startup.stage("library-read");
     try {
       const library = await loadLibrary();
       if (cancelled()) return;
+      startup.stage("active-restore");
       showStored(library);
       revisions.current = new Map(library.revisions);
       const active = library.documents.find(item => item.id === library.activeId);
@@ -154,9 +157,10 @@ export default function App() {
         setSaveState("saved");
       }
       setShowLibrary((!active && library.documents.length > 0) || library.recovery.length > 0);
+      startup.stage("editor-init");
       setReady(true);
     } catch {
-      if (!cancelled()) setStartupError(true);
+      if (!cancelled()) { setStartupError(true); startup.fail("storage-read"); }
     }
   }, [showStored]);
   useEffect(() => {
