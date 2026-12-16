@@ -72,7 +72,7 @@
     clearTimeout(timer);
     record(code);
     show("تعذّر إكمال تشغيل التطبيق. يمكنك تنزيل تقرير أو فتح وضع التشخيص الآمن.", "تعذّر تشغيل MathPress");
-    title.setAttribute("role", "alert");
+    status.setAttribute("role", "alert");
   }
   function navigate(isSafe) {
     const url = new URL(location.href);
