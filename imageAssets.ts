@@ -128,13 +128,33 @@ export async function portableImages(node: JSONContent, cache = new Map<string,P
   return {...node,...(attrs ? {attrs} : {}),...(node.content ? {content:await Promise.all(node.content.map(child => portableImages(child,cache)))} : {})};
 }
 
+/**
+ * Localize in document order rather than starting every image decoder/canvas
+ * at once. Repeated source bytes share an immutable asset ID within this import.
+ * The cache is scoped to this invocation, never shared across documents.
+ */
 export async function localizeImages(node: JSONContent): Promise<JSONContent> {
-  let attrs = node.attrs;
-  if (node.type === "image" && typeof attrs?.src === "string" && assetReference.test(attrs.src)) {
-    throw new Error("النسخة الاحتياطية تشير إلى أصل محلي غير مضمن. احتُفظ بالمستند المفتوح.");
+  const cache = new Map<string,string>();
+  async function visit(current: JSONContent): Promise<JSONContent> {
+    let attrs = current.attrs;
+    if (current.type === "image" && typeof attrs?.src === "string" && assetReference.test(attrs.src)) {
+      throw new Error("النسخة الاحتياطية تشير إلى أصل محلي غير مضمن. احتُفظ بالمستند المفتوح.");
+    }
+    if (current.type === "image" && typeof attrs?.src === "string" && /^data:image\/(png|jpeg|webp|svg\+xml);base64,/i.test(attrs.src)) {
+      const source = attrs.src;
+      let id = cache.get(source);
+      if (!id) {
+        id = await storeImage(await (await fetch(source)).blob());
+        cache.set(source,id);
+      }
+      attrs = {...attrs,src:id};
+    }
+    let content: JSONContent[] | undefined;
+    if (current.content) {
+      content = [];
+      for (const child of current.content) content.push(await visit(child));
+    }
+    return {...current,...(attrs ? {attrs} : {}),...(content ? {content} : {})};
   }
-  if (node.type === "image" && typeof attrs?.src === "string" && /^data:image\/(png|jpeg|webp|svg\+xml);base64,/i.test(attrs.src)) {
-    attrs = {...attrs,src:await storeImage(await (await fetch(attrs.src)).blob())};
-  }
-  return {...node,...(attrs ? {attrs} : {}),...(node.content ? {content:await Promise.all(node.content.map(localizeImages))} : {})};
+  return visit(node);
 }

@@ -92,3 +92,34 @@ recovery E2E and offline upgrade checks are retained.
 - The startup browser suite checks checksum rejection, cancel, injected failure
   after the first queued add, complete rollback, successful non-overwriting batch,
   original-image preservation and earlier recovery regressions in both engines.
+
+## Recovery & Stability Studio 1.4 — stress acceptance and bounded image import
+
+- Imported portable images are localized sequentially, so the decoder, preview
+  canvas and asset write for one image complete before the next begins.
+  Identical image data URLs in the same import reuse one immutable original
+  asset ID; placement/size/crop attributes remain independent per node.
+  No existing assets are deleted. A failed import can still leave unreferenced
+  new assets, as before; automatic garbage collection is not introduced.
+- The raster exporter indexes each sheet's equation nodes once rather than
+  repeating a DOM query for every equation.
+- `stressStudio.e2e.cjs` tests built production assets, in disposable browser
+  contexts, at 10, 50, 100 and 200 explicit A4 pages. Each page has Arabic text,
+  a unique equation and every tenth page contains an original image. It checks
+  image deduplication and original bytes, document persistence, editing and
+  autosave, reload, all-page preview order, injected storage failure at 50
+  pages, cancellation at 200 pages, and PDF count/physical page size. It uses
+  full 10/50-page PDFs at 150 DPI and the last three pages at 100/200; this is
+  **not** proof of full 200-page high-DPI export or visual print fidelity.
+- A JSON artifact per size/engine records import, autosave, reload, preview and
+  PDF duration, file bytes, and sampled Chromium **JavaScript heap only**.
+  WebKit reports null heap rather than an invented number. These are observations
+  on the CI host, not device memory or latency guarantees. A failing assertion
+  fails the workflow; thresholds are generous liveness bounds, not speed SLAs.
+- Both browser engines use a 1080x810 touch viewport. Before release on an actual
+  iPad, export a personal MathDoc backup, open a fresh synthetic test document,
+  repeat 10/50/100-page editing and export in Safari (including 300 DPI with a
+  short range), background and reopen the app after the saved indicator, verify
+  page count and original images, and test cancellation. Record iPad model,
+  OS version, observed times, visual PDF quality and any OS termination.
+  Do not clear website data or use irreplaceable original documents for testing.

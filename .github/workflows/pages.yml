@@ -94,6 +94,10 @@ jobs:
           fi
           node startup.e2e.cjs chromium
           node startup.e2e.cjs webkit
+          if [[ "$MATHPRESS_BRANCH" == feature/recovery-stability-1.4 || "$MATHPRESS_BRANCH" == main ]]; then
+            node stressStudio.e2e.cjs chromium
+            node stressStudio.e2e.cjs webkit
+          fi
           if [[ "$MATHPRESS_BRANCH" == feature/recovery-stability-1.1 || "$MATHPRESS_BRANCH" == feature/recovery-stability-1.2 ]]; then
             node recovery.e2e.cjs chromium
             node recovery.e2e.cjs webkit
