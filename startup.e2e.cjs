@@ -12,9 +12,15 @@ const upstream = new URL(process.env.MATHPRESS_QA_URL ?? "http://127.0.0.1:4174/
 async function faultServer() {
   let blocked = null;
   let hits = 0;
+  let generation = 0;
   const server = http.createServer(async (request, response) => {
     try {
       const target = new URL(request.url, upstream);
+      // WebKit can retain ES modules in its memory cache even on reload and
+      // with no-store. Namespace each document's built asset graph by path,
+      // while keeping the page origin (and IndexedDB) unchanged. Relative
+      // imports, styles and fonts retain the same hierarchy.
+      target.pathname = target.pathname.replace(/\/assets\/qa-\d+\//, "/assets/");
       response.setHeader("Cache-Control", "no-store, max-age=0");
       if (target.pathname.endsWith("/sw.js") || (blocked && blocked(target.pathname))) {
         if (!target.pathname.endsWith("/sw.js")) hits++;
@@ -24,8 +30,14 @@ async function faultServer() {
       }
       const fetched = await fetch(target, { cache: "no-store" });
       // Forward the real production output, not a mock bootstrap or editor.
-      response.writeHead(fetched.status, { "Content-Type": fetched.headers.get("content-type") || "application/octet-stream" });
-      response.end(Buffer.from(await fetched.arrayBuffer()));
+      const type = fetched.headers.get("content-type") || "application/octet-stream";
+      response.writeHead(fetched.status, { "Content-Type": type });
+      if (type.includes("text/html")) {
+        const html = await fetched.text();
+        response.end(html.replaceAll("./assets/", "./assets/qa-" + (++generation) + "/"));
+      } else {
+        response.end(Buffer.from(await fetched.arrayBuffer()));
+      }
     } catch {
       response.writeHead(502);
       response.end();
@@ -140,8 +152,8 @@ async function run() {
 
     // The shell also survives failure of the tiny bootstrap entry itself.
     const entry = await page.locator('script[type="module"][src]').getAttribute("src");
-    const entryPath = new URL(entry, url).pathname;
-    server.block(path => path === entryPath);
+    const entryName = new URL(entry, url).pathname.split("/").pop();
+    server.block(path => path.endsWith("/" + entryName));
     await page.reload();
     await fault("module-load");
     assert.ok(server.hits() > 0, "the missing asset was actually requested");
