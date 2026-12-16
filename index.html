@@ -23,6 +23,8 @@
         <button id="mp-startup-safe" type="button" style="font:inherit;padding:8px 14px">وضع التشخيص الآمن</button>
         <button id="mp-startup-report" type="button" style="font:inherit;padding:8px 14px">تنزيل تقرير التشخيص</button>
       </div>
+      <button id="mp-startup-center" type="button" hidden style="font:inherit;padding:8px 14px;margin-top:12px">فتح مركز الاسترداد</button>
+      <section id="mp-recovery-center" hidden aria-label="مركز استرداد المستندات"></section>
       <p id="mp-startup-detail" dir="ltr" style="font:13px/1.6 monospace;overflow-wrap:anywhere"></p>
     </div>
     <noscript>يرجى تفعيل JavaScript ثم إعادة تحميل الصفحة.</noscript>
@@ -119,7 +121,7 @@
   if (recovery) {
     state = "recovery";
     safe.hidden = true;
-    show("المحرر متوقف في هذا الوضع. لن تُفتح قاعدة المستندات أو تُعدّل بياناتها. يمكنك العودة للتشغيل العادي.", "وضع التشخيص الآمن");
+    show("المحرر متوقف في هذا الوضع. لن تُقرأ المستندات إلا إذا اخترت مركز الاسترداد، ولن تُعدّل بياناتها. يمكنك العودة للتشغيل العادي.", "وضع التشخيص الآمن");
     return;
   }
   window.addEventListener("error", event => {

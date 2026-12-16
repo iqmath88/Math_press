@@ -207,6 +207,142 @@ async function run() {
     assert.equal(await safePage.locator(".editor-source").count(), 0);
     assert.deepEqual(await records(), before);
     console.log(engine.name(), "startup readiness, module failure, safe mode, retry, storage failure, render crash and record preservation passed");
+
+    // Recovery center: seed test-only draft, original image, lost image and future-format record.
+    const imageId = "mathpress-asset:11111111-1111-4111-8111-111111111111";
+    const missingId = "mathpress-asset:22222222-2222-4222-8222-222222222222";
+    const imageBytes = Array.from(await readFile(require("node:path").join(__dirname, "icon-192.png")));
+    await page.evaluate(async ({imageId, missingId, imageBytes}) => {
+      const open = (name, store, keyPath) => new Promise((resolve, reject) => {
+        const request = indexedDB.open(name, 1);
+        request.onupgradeneeded = () => request.result.createObjectStore(store, keyPath ? {keyPath} : undefined);
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+      const assets = await open("mathpress-assets", "images");
+      await new Promise((resolve, reject) => {
+        const tx = assets.transaction("images", "readwrite");
+        tx.objectStore("images").put({type:"image/png", bytes:Uint8Array.from(imageBytes).buffer, width:192}, imageId);
+        tx.oncomplete = resolve; tx.onabort = () => reject(tx.error);
+      }); assets.close();
+      const db = await open("mathpress-local","documents","id");
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction("documents","readwrite"), store = tx.objectStore("documents");
+        const request = store.getAll();
+        request.onsuccess = () => {
+          const existing = request.result.find(x => x.title === "PRIVATE-DOCUMENT");
+          const draft = { ...existing, title: "مسودة اختبار الاسترداد", schemaVersion:6,
+            content: {type:"doc", content:[{type:"paragraph",content:[{type:"text",text:"معادلة محفوظة"}]},
+              {type:"image",attrs:{src:imageId}}]} };
+          store.put({id:"\u0000mathpress-recovery:"+existing.id, format:"mathpress-recovery", base:existing.updatedAt,
+            writer:"qa-writer", document:draft});
+          store.put({...draft, id:"qa-lost-image", title:"مستند صورة مفقودة",content:{type:"doc",content:[{type:"image",attrs:{src:missingId}}]}});
+          store.put({id:"qa-future",format:"mathpress",schemaVersion:99,title:"مستند إصدار مستقبلي",content:{type:"doc",content:[]}});
+        };
+        tx.oncomplete = resolve; tx.onabort = () => reject(tx.error);
+      }); db.close();
+    }, {imageId,missingId,imageBytes});
+    const centerBefore = await records();
+    const assetRecord = tab => tab.evaluate(id => new Promise((resolve,reject) => {
+      const request = indexedDB.open("mathpress-assets");
+      request.onerror = () => reject(request.error);
+      request.onsuccess = () => {
+        const db = request.result, tx = db.transaction("images","readonly"), get = tx.objectStore("images").get(id);
+        tx.oncomplete = () => { const item = get.result; db.close(); resolve({...item,bytes:Array.from(new Uint8Array(item.bytes))}); };
+        tx.onabort = () => { db.close(); reject(tx.error); };
+      };
+    }), imageId);
+    const assetBefore = await assetRecord(page);
+    server.block(path => /\/assets\/main-[^/]+\.js$/.test(path));
+    // Assert no write or schema-change method can run from the actual recovery UI.
+    await safePage.evaluate(() => {
+      window.recoveryWrites = 0;
+      const tx = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (names, mode, ...args) {
+        if (mode && mode !== "readonly") { window.recoveryWrites++; throw new Error("write attempt"); }
+        return tx.call(this, names, mode, ...args);
+      };
+      for (const name of ["put","add","delete","clear"]) IDBObjectStore.prototype[name] = function() {
+        window.recoveryWrites++; throw new Error("write attempt");
+      };
+      IDBDatabase.prototype.createObjectStore = function() { window.recoveryWrites++; throw new Error("schema change"); };
+      IDBFactory.prototype.deleteDatabase = function() { window.recoveryWrites++; throw new Error("delete attempt"); };
+    });
+    await safePage.getByRole("button",{name:"فتح مركز الاسترداد"}).click();
+    const center = safePage.getByRole("region",{name:"مركز استرداد المستندات"});
+    await center.getByText("السجلات المتاحة للاسترداد: 5", {exact:true}).waitFor();
+    const downloadItem = async name => {
+      const event = safePage.waitForEvent("download");
+      await center.getByRole("button",{name,exact:true}).click();
+      const saved = await event;
+      return {file: saved, data: JSON.parse(await readFile(await saved.path(),"utf8"))};
+    };
+    const savedEvent = safePage.waitForEvent("download");
+    await center.locator("article").filter({hasText:"مستند محفوظ"}).getByRole("button",{name:"تنزيل MathDoc: PRIVATE-DOCUMENT",exact:true}).click();
+    const savedDoc = {data:JSON.parse(await readFile(await (await savedEvent).path(),"utf8"))};
+    assert.equal(savedDoc.data.title,"PRIVATE-DOCUMENT");
+    const draftFile = await downloadItem("تنزيل MathDoc: مسودة اختبار الاسترداد");
+    assert.equal(draftFile.data.content.content[1].attrs.src, "data:image/png;base64,"+Buffer.from(imageBytes).toString("base64"));
+    const backup = await center.locator("article").filter({hasText:"نسخة قبل الترقية"}).getByRole("button",{name:"تنزيل نسخة خام: PRIVATE-DOCUMENT"});
+    const backupDownload = safePage.waitForEvent("download");
+    await backup.click();
+    const backupPayload = JSON.parse(await readFile(await (await backupDownload).path(),"utf8"));
+    assert.equal(backupPayload.record.format,"mathpress-migration-backup");
+    const rawDraft = await downloadItem("تنزيل نسخة خام: مسودة اختبار الاسترداد");
+    assert.equal(rawDraft.data.record.writer,"qa-writer");
+    assert.equal(rawDraft.data.record.document.content.content[1].attrs.src,imageId);
+    assert.equal(rawDraft.data.assets[imageId].original,draftFile.data.content.content[1].attrs.src);
+    await center.getByRole("button",{name:"تنزيل MathDoc: مستند صورة مفقودة"}).click();
+    await center.getByRole("status").getByText(/تعذّر العثور على أصل صورة محلية/).waitFor();
+    const rawLost = await downloadItem("تنزيل نسخة خام: مستند صورة مفقودة");
+    assert.deepEqual(rawLost.data.missingAssets,[missingId]);
+    assert.equal(await center.getByRole("button",{name:"تنزيل MathDoc: مستند إصدار مستقبلي"}).count(),0);
+    const unknown = await downloadItem("تنزيل نسخة خام: مستند إصدار مستقبلي");
+    assert.equal(unknown.data.record.schemaVersion,99);
+    await center.getByRole("searchbox").fill("مسودة اختبار");
+    assert.equal(await center.locator("article").count(),1);
+    await center.getByRole("searchbox").clear();
+    assert.equal(await safePage.evaluate(()=>window.recoveryWrites),0);
+    assert.equal(await safePage.locator(".editor-source").count(),0);
+    assert.equal(server.hits(),0, "recovery center never requested the editor");
+    assert.deepEqual(await records(),centerBefore);
+    assert.deepEqual(await assetRecord(page),assetBefore);
+    server.block(null);
+
+    // A fresh browser profile must not acquire a DB as a side effect of inspection.
+    const emptyContext = await browser.newContext({serviceWorkers:"block"});
+    const emptyPage = await emptyContext.newPage();
+    await emptyPage.goto(safeUrl.href);
+    await emptyPage.getByRole("button",{name:"فتح مركز الاسترداد"}).click();
+    await emptyPage.getByText("لا توجد مستندات محفوظة في هذا المتصفح.", {exact:true}).waitFor();
+    const absent = await emptyPage.evaluate(() => new Promise((resolve,reject) => {
+      const request = indexedDB.open("mathpress-local");
+      let created = false;
+      request.onupgradeneeded = () => { created = true; request.transaction.abort(); };
+      request.onerror = () => resolve(created);
+      request.onsuccess = () => { request.result.close(); resolve(false); };
+      request.onblocked = () => reject(new Error("blocked"));
+    }));
+    assert.equal(absent,true);
+    await emptyContext.close();
+
+    // The normal importer accepts the portable draft as a separate document.
+    const importPage = await context.newPage();
+    await importPage.goto(url);
+    await importPage.locator(".editor-source .tiptap").waitFor();
+    await importPage.getByRole("tab",{name:"ملف"}).click();
+    await importPage.locator('input[accept^=".mathdoc,.json"]').setInputFiles({
+      name:"recovered.mathdoc",mimeType:"application/json",buffer:await readFile(await draftFile.file.path())
+    });
+    await importPage.getByLabel("عنوان المستند").waitFor();
+    await importPage.waitForFunction(() => document.querySelector('input[aria-label="عنوان المستند"]')?.value === "مسودة اختبار الاسترداد");
+    await importPage.keyboard.press("Control+s");
+    await importPage.getByText("محفوظ محليًا",{exact:true}).waitFor();
+    const afterImport = await records();
+    const source = centerBefore.find(x=>x.title==="PRIVATE-DOCUMENT");
+    assert.deepEqual(afterImport.find(x=>x.id===source.id),source);
+    assert.ok(afterImport.some(x=>x.title==="مسودة اختبار الاسترداد" && x.id!==source.id));
+    console.log(engine.name(), "read-only recovery center, original image, draft, raw backup, missing image, empty DB and separate import passed");
   } finally {
     await browser.close();
     if (server) await server.close();
