@@ -1,13 +1,59 @@
 const assert = require("node:assert/strict");
 const { readFile } = require("node:fs/promises");
+const http = require("node:http");
 const { chromium, webkit } = require("playwright-core");
 const engine = process.argv[2] === "webkit" ? webkit : chromium;
-const url = process.env.MATHPRESS_QA_URL ?? "http://127.0.0.1:4174/";
+const upstream = new URL(process.env.MATHPRESS_QA_URL ?? "http://127.0.0.1:4174/");
+
+// Fail real HTTP asset requests at the server rather than page.route(), which can
+// miss cached module responses or service-worker requests in WebKit.
+// Every response is non-cacheable; SW registration is prevented on this isolated
+// test origin only. Normal offline/PWA behavior is exercised by its own suite.
+async function faultServer() {
+  let blocked = null;
+  let hits = 0;
+  const server = http.createServer(async (request, response) => {
+    try {
+      const target = new URL(request.url, upstream);
+      response.setHeader("Cache-Control", "no-store, max-age=0");
+      if (target.pathname.endsWith("/sw.js") || (blocked && blocked(target.pathname))) {
+        if (!target.pathname.endsWith("/sw.js")) hits++;
+        response.writeHead(404, { "Content-Type": "text/plain" });
+        response.end("QA: asset missing");
+        return;
+      }
+      const fetched = await fetch(target, { cache: "no-store" });
+      // Forward the real production output, not a mock bootstrap or editor.
+      response.writeHead(fetched.status, { "Content-Type": fetched.headers.get("content-type") || "application/octet-stream" });
+      response.end(Buffer.from(await fetched.arrayBuffer()));
+    } catch {
+      response.writeHead(502);
+      response.end();
+    }
+  });
+  await new Promise((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const local = new URL(upstream);
+  local.protocol = "http:";
+  local.hostname = "127.0.0.1";
+  local.port = String(server.address().port);
+  return {
+    url: local.href,
+    block(predicate) { blocked = predicate; hits = 0; },
+    hits: () => hits,
+    close: () => new Promise(resolve => server.close(resolve))
+  };
+}
 
 async function run() {
   const browser = await engine.launch(engine === chromium && process.env.MATHPRESS_CHROMIUM
     ? { executablePath: process.env.MATHPRESS_CHROMIUM } : {});
+  let server;
   try {
+    server = await faultServer();
+    const url = server.url;
     // Disable the service worker only in this fault-injection suite so routing is deterministic.
     const context = await browser.newContext({ serviceWorkers: "block", acceptDownloads: true });
     const page = await context.newPage();
@@ -35,7 +81,14 @@ async function run() {
       return JSON.parse(raw);
     };
     const fault = async code => {
-      await panel.getByRole("heading", { name: "تعذّر تشغيل MathPress" }).waitFor();
+      try {
+        await panel.getByRole("heading", { name: "تعذّر تشغيل MathPress" }).waitFor();
+      } catch (error) {
+        console.error("Startup fault diagnostic:", { code, blockedRequests: server.hits(),
+          panel: await panel.innerText().catch(() => "unavailable"),
+          panelVisible: await panel.isVisible().catch(() => false) });
+        throw error;
+      }
       assert.equal((await readReport()).failure, code);
     };
     await page.goto(url);
@@ -69,17 +122,17 @@ async function run() {
     assert.ok(before.some(r => r.format === "mathpress-migration-backup"));
 
     // A missing main module must surface even without React or its CSS.
-    const failModule = route => route.abort();
-    await page.route(/\/assets\/main-[^/]+\.js(?:\?.*)?$/, failModule);
+    server.block(path => /\/assets\/main-[^/]+\.js$/.test(path));
     await page.reload();
     await fault("module-load");
+    assert.ok(server.hits() > 0, "the missing asset was actually requested");
     assert.deepEqual(await records(), before);
     await page.getByRole("button", { name: "وضع التشخيص الآمن" }).click();
     await panel.getByRole("heading", { name: "وضع التشخيص الآمن" }).waitFor();
     assert.equal(await editor.count(), 0);
     assert.equal((await readReport()).state, "recovery");
     assert.deepEqual(await records(), before);
-    await page.unroute(/\/assets\/main-[^/]+\.js(?:\?.*)?$/, failModule);
+    server.block(null);
     await page.getByRole("button", { name: "إعادة التشغيل العادي" }).click();
     await ready();
     assert.equal(await title.inputValue(), "PRIVATE-DOCUMENT");
@@ -87,12 +140,13 @@ async function run() {
 
     // The shell also survives failure of the tiny bootstrap entry itself.
     const entry = await page.locator('script[type="module"][src]').getAttribute("src");
-    const entryUrl = new URL(entry, url).href;
-    await page.route(entryUrl, failModule);
+    const entryPath = new URL(entry, url).pathname;
+    server.block(path => path === entryPath);
     await page.reload();
     await fault("module-load");
+    assert.ok(server.hits() > 0, "the missing asset was actually requested");
     assert.deepEqual(await records(), before);
-    await page.unroute(entryUrl, failModule);
+    server.block(null);
     await page.reload();
     await ready();
 
@@ -141,6 +195,9 @@ async function run() {
     assert.equal(await safePage.locator(".editor-source").count(), 0);
     assert.deepEqual(await records(), before);
     console.log(engine.name(), "startup readiness, module failure, safe mode, retry, storage failure, render crash and record preservation passed");
-  } finally { await browser.close(); }
+  } finally {
+    await browser.close();
+    if (server) await server.close();
+  }
 }
 run().catch(error => { console.error(error); process.exitCode = 1; });
